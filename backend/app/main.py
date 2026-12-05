@@ -1,21 +1,22 @@
 from datetime import datetime, timezone
-from fastapi import FastAPI, HTTPException
+import hmac
+import os
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from app.zabbix import ZabbixClient, ZabbixError
 
-app = FastAPI(
-    title="SL Monitor API",
-    version="0.2.0",
-    description="API de inventário e monitoramento da rede Sem Limite Telecom.",
-)
+app = FastAPI(title="SL Monitor API", version="0.3.0",
+              description="API de inventário e monitoramento da rede Sem Limite Telecom.")
+app.add_middleware(CORSMiddleware, allow_origins=[], allow_credentials=True,
+                   allow_methods=["GET", "POST"],
+                   allow_headers=["Authorization", "Content-Type", "X-Connector-Key"])
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[],
-    allow_credentials=True,
-    allow_methods=["GET"],
-    allow_headers=["Authorization", "Content-Type"],
-)
+_latest_connector_report: dict | None = None
+
+def _authorize_connector(candidate: str | None) -> None:
+    expected = os.getenv("CONNECTOR_SHARED_SECRET", "")
+    if not expected or not candidate or not hmac.compare_digest(candidate, expected):
+        raise HTTPException(status_code=401, detail="Conector não autorizado.")
 
 @app.get("/health", tags=["system"])
 def health():
@@ -23,52 +24,49 @@ def health():
 
 @app.get("/api/v1/dashboard/summary", tags=["dashboard"])
 def dashboard_summary():
-    return {
-        "environment": "development",
-        "source_connected": False,
-        "source_version": "4.4.10",
-        "hosts_total": 0,
-        "hosts_available": 0,
-        "links_total": 0,
-        "active_alerts": 0,
-        "notice": "Aguardando autenticação segura com o Zabbix.",
-    }
+    report = _latest_connector_report or {}
+    hosts = report.get("hosts", [])
+    return {"environment": "development", "source_connected": bool(report),
+            "source_version": report.get("zabbix_version", "4.4.10"),
+            "hosts_total": len(hosts),
+            "hosts_available": sum(1 for h in hosts if str(h.get("status")) == "0"),
+            "links_total": 0, "active_alerts": 0,
+            "last_connector_seen": report.get("received_at"),
+            "notice": "Dados recebidos pelo conector local." if report else
+                      "Aguardando o primeiro envio do conector local."}
 
 @app.get("/api/v1/integrations/zabbix/status", tags=["integrations"])
 async def zabbix_status():
     client = ZabbixClient()
     if not client.configured:
-        return {
-            "configured": False,
-            "connected": False,
-            "expected_version": "4.4.10",
-            "mode": "read-only",
-            "message": "Defina ZABBIX_USERNAME e ZABBIX_PASSWORD como variáveis secretas no Railway.",
-        }
+        return {"configured": False, "connected": bool(_latest_connector_report),
+                "expected_version": "4.4.10", "mode": "local-connector",
+                "last_connector_seen": (_latest_connector_report or {}).get("received_at"),
+                "message": "Aguardando comunicação do conector instalado na rede local."}
     try:
         version = await client.version()
-        return {
-            "configured": True,
-            "connected": True,
-            "version": version,
-            "mode": "read-only",
-        }
+        return {"configured": True, "connected": True, "version": version, "mode": "read-only"}
     except Exception:
-        return {
-            "configured": True,
-            "connected": False,
-            "expected_version": "4.4.10",
-            "mode": "read-only",
-            "message": "Não foi possível alcançar a API Zabbix a partir deste serviço. Verifique VPN/rede privada e credenciais.",
-        }
+        return {"configured": True, "connected": False, "expected_version": "4.4.10",
+                "mode": "read-only", "message": "Falha de acesso direto. Utilize o conector local."}
 
 @app.get("/api/v1/integrations/zabbix/hosts", tags=["integrations"])
 async def zabbix_hosts():
-    client = ZabbixClient()
     try:
-        hosts = await client.host_summary()
+        hosts = await ZabbixClient().host_summary()
         return {"count": len(hosts), "hosts": hosts}
     except ZabbixError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     except Exception:
-        raise HTTPException(status_code=502, detail="Falha ao consultar Zabbix. Verifique conectividade e configuração.")
+        raise HTTPException(status_code=502, detail="Falha ao consultar Zabbix.")
+
+@app.post("/api/v1/connector/report", tags=["connector"])
+def connector_report(payload: dict, x_connector_key: str | None = Header(default=None)):
+    global _latest_connector_report
+    _authorize_connector(x_connector_key)
+    if not isinstance(payload.get("hosts"), list) or not payload.get("agent_version"):
+        raise HTTPException(status_code=422, detail="Relatório do conector inválido.")
+    _latest_connector_report = {"agent_version": str(payload["agent_version"])[:40],
+        "zabbix_version": str(payload.get("zabbix_version", "unknown"))[:40],
+        "hosts": payload["hosts"][:5000], "received_at": datetime.now(timezone.utc).isoformat()}
+    return {"accepted": True, "received_at": _latest_connector_report["received_at"]}
