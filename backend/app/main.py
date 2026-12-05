@@ -51,14 +51,22 @@ async def zabbix_status():
                 "mode": "read-only", "message": "Falha de acesso direto. Utilize o conector local."}
 
 @app.get("/api/v1/integrations/zabbix/hosts", tags=["integrations"])
-async def zabbix_hosts():
-    try:
-        hosts = await ZabbixClient().host_summary()
-        return {"count": len(hosts), "hosts": hosts}
-    except ZabbixError as exc:
-        raise HTTPException(status_code=503, detail=str(exc))
-    except Exception:
-        raise HTTPException(status_code=502, detail="Falha ao consultar Zabbix.")
+def zabbix_hosts():
+    """Retorna os equipamentos coletados pelo conector dentro da rede local."""
+    report = _latest_connector_report
+    if not report:
+        raise HTTPException(
+            status_code=503,
+            detail="Aguardando o primeiro relatório do conector local.",
+        )
+    hosts = report.get("hosts", [])
+    return {
+        "count": len(hosts),
+        "hosts": hosts,
+        "source": "local-connector",
+        "zabbix_version": report.get("zabbix_version", "unknown"),
+        "last_connector_seen": report.get("received_at"),
+    }
 
 @app.post("/api/v1/connector/report", tags=["connector"])
 def connector_report(payload: dict, x_connector_key: str | None = Header(default=None)):
