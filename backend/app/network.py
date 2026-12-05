@@ -1,0 +1,165 @@
+"""Read/write API for backbone and switch inventory. No fabricated telemetry."""
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field, IPvAnyAddress
+from typing import Literal
+from app.db import connection, database_configured
+
+router=APIRouter(prefix="/api/v1/network", tags=["network"])
+
+def db_guard():
+    if not database_configured():
+        raise HTTPException(503, "Banco não configurado: defina DATABASE_URL e aplique as migrações.")
+
+class SiteIn(BaseModel):
+    code:str=Field(min_length=1,max_length=40)
+    name:str=Field(min_length=1,max_length=160)
+    site_type:Literal["POP","DATA_CENTER","TOWER","OTHER"]="POP"
+    address:str|None=None
+    latitude:float|None=Field(default=None,ge=-90,le=90)
+    longitude:float|None=Field(default=None,ge=-180,le=180)
+    notes:str|None=None
+
+class DeviceIn(BaseModel):
+    hostname:str=Field(min_length=1,max_length=160)
+    display_name:str=Field(min_length=1,max_length=160)
+    device_type:Literal["ROUTER","SWITCH","OLT","DWDM","RADIO","OTHER"]
+    site_id:str|None=None
+    vendor:str|None=None
+    model:str|None=None
+    management_ip:IPvAnyAddress|None=None
+
+class LinkIn(BaseModel):
+    code:str=Field(min_length=1,max_length=60)
+    name:str=Field(min_length=1,max_length=180)
+    site_a_id:str
+    site_b_id:str
+    medium:Literal["FIBER","RADIO","ETHERNET","OTHER"]="FIBER"
+    capacity_bps:int|None=Field(default=None,gt=0)
+    ring_id:str|None=None
+    is_protected:bool=False
+    notes:str|None=None
+
+@router.get("/status")
+def network_status():
+    db_guard()
+    try:
+        with connection() as conn:
+            row=conn.execute("""SELECT
+              (SELECT count(*) FROM sites) AS pops,
+              (SELECT count(*) FROM network_devices WHERE inventory_status='ACTIVE') AS devices,
+              (SELECT count(*) FROM device_ports) AS ports,
+              (SELECT count(*) FROM backbone_links) AS links,
+              (SELECT count(*) FROM backbone_rings) AS rings,
+              (SELECT count(*) FROM network_events WHERE event_status='OPEN') AS open_events""").fetchone()
+        return dict(row)
+    except Exception as exc:
+        raise HTTPException(503, f"Falha ao consultar banco: {type(exc).__name__}")
+
+@router.get("/sites")
+def list_sites():
+    db_guard()
+    with connection() as conn:
+        rows=conn.execute("""SELECT id,code,name,site_type,address,
+          ST_Y(geom::geometry) AS latitude, ST_X(geom::geometry) AS longitude,notes
+          FROM sites ORDER BY name""").fetchall()
+    return {"items":[dict(r) for r in rows]}
+
+@router.post("/sites",status_code=201)
+def create_site(data:SiteIn):
+    db_guard()
+    try:
+        with connection() as conn:
+            row=conn.execute("""INSERT INTO sites(code,name,site_type,address,geom,notes)
+              VALUES(%s,%s,%s,%s,
+              CASE WHEN %s IS NOT NULL AND %s IS NOT NULL
+                THEN ST_SetSRID(ST_MakePoint(%s,%s),4326)::geography ELSE NULL END,%s)
+              RETURNING id,code,name,site_type,address,notes""",
+              (data.code,data.name,data.site_type,data.address,data.longitude,data.latitude,
+               data.longitude,data.latitude,data.notes)).fetchone()
+        return dict(row)
+    except Exception as exc:
+        raise HTTPException(409, f"Não foi possível cadastrar POP. Verifique código duplicado e dados. ({type(exc).__name__})")
+
+@router.get("/devices")
+def list_devices(site_id:str|None=None,device_type:str|None=None,q:str|None=Query(default=None,max_length=100)):
+    db_guard()
+    sql="""SELECT d.id,d.hostname,d.display_name,d.vendor,d.model,d.device_type,
+      d.management_ip::text AS management_ip,d.inventory_status,d.last_seen_at,
+      s.id AS site_id,s.name AS site_name,
+      (SELECT count(*) FROM device_ports p WHERE p.device_id=d.id) AS ports_total
+      FROM network_devices d LEFT JOIN sites s ON s.id=d.site_id WHERE 1=1"""
+    args=[]
+    if site_id: sql+=" AND d.site_id=%s"; args.append(site_id)
+    if device_type: sql+=" AND d.device_type=%s"; args.append(device_type)
+    if q:
+        sql+=" AND (d.hostname ILIKE %s OR d.display_name ILIKE %s OR d.management_ip::text ILIKE %s)"
+        args.extend([f"%{q}%"]*3)
+    sql+=" ORDER BY d.display_name"
+    with connection() as conn: rows=conn.execute(sql,args).fetchall()
+    return {"items":[dict(r) for r in rows]}
+
+@router.post("/devices",status_code=201)
+def create_device(data:DeviceIn):
+    db_guard()
+    try:
+        with connection() as conn:
+            row=conn.execute("""INSERT INTO network_devices
+              (site_id,hostname,display_name,vendor,model,device_type,management_ip)
+              VALUES(%s,%s,%s,%s,%s,%s,%s)
+              RETURNING id,hostname,display_name,vendor,model,device_type,management_ip::text AS management_ip""",
+              (data.site_id,data.hostname,data.display_name,data.vendor,data.model,data.device_type,
+               str(data.management_ip) if data.management_ip else None)).fetchone()
+        return dict(row)
+    except Exception as exc:
+        raise HTTPException(409,f"Não foi possível cadastrar equipamento. Verifique POP e hostname. ({type(exc).__name__})")
+
+@router.get("/devices/{device_id}/ports")
+def list_device_ports(device_id:str):
+    db_guard()
+    with connection() as conn:
+        rows=conn.execute("""SELECT id,if_index,port_name,description,port_type,
+          admin_status,oper_status,speed_bps,duplex,last_change_at
+          FROM device_ports WHERE device_id=%s ORDER BY port_name""",(device_id,)).fetchall()
+    return {"items":[dict(r) for r in rows]}
+
+@router.get("/links")
+def list_links(ring_id:str|None=None):
+    db_guard()
+    sql="""SELECT l.id,l.code,l.name,l.medium,l.capacity_bps,l.is_protected,
+      l.operational_status,l.validated_on_site,l.ring_id,
+      a.id AS site_a_id,a.name AS site_a,b.id AS site_b_id,b.name AS site_b,
+      ST_AsGeoJSON(l.route_geom)::json AS route_geojson
+      FROM backbone_links l JOIN sites a ON a.id=l.site_a_id
+      JOIN sites b ON b.id=l.site_b_id"""
+    args=[]
+    if ring_id: sql+=" WHERE l.ring_id=%s"; args.append(ring_id)
+    sql+=" ORDER BY l.name"
+    with connection() as conn: rows=conn.execute(sql,args).fetchall()
+    return {"items":[dict(r) for r in rows]}
+
+@router.post("/links",status_code=201)
+def create_link(data:LinkIn):
+    db_guard()
+    if data.site_a_id==data.site_b_id:
+        raise HTTPException(422,"As pontas A e B precisam ser POPs diferentes.")
+    try:
+        with connection() as conn:
+            row=conn.execute("""INSERT INTO backbone_links
+              (code,name,site_a_id,site_b_id,medium,capacity_bps,ring_id,is_protected,notes)
+              VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)
+              RETURNING id,code,name,site_a_id,site_b_id,medium,capacity_bps,ring_id,is_protected""",
+              (data.code,data.name,data.site_a_id,data.site_b_id,data.medium,data.capacity_bps,
+               data.ring_id,data.is_protected,data.notes)).fetchone()
+        return dict(row)
+    except Exception as exc:
+        raise HTTPException(409,f"Não foi possível cadastrar enlace. Confira os POPs e o código. ({type(exc).__name__})")
+
+@router.get("/rings")
+def list_rings():
+    db_guard()
+    with connection() as conn:
+        rows=conn.execute("""SELECT r.id,r.code,r.name,r.ring_status,
+          count(l.id)::int AS links_total
+          FROM backbone_rings r LEFT JOIN backbone_links l ON l.ring_id=r.id
+          GROUP BY r.id ORDER BY r.name""").fetchall()
+    return {"items":[dict(r) for r in rows]}
