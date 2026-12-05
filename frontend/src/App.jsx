@@ -1,44 +1,111 @@
-import React, { useEffect, useState } from 'react';
-import { Activity, Cable, Server, ShieldCheck, AlertTriangle, RadioTower, RefreshCw, Wifi } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Activity, Cable, Server, ShieldCheck, AlertTriangle, RadioTower, RefreshCw, Wifi, Search, ChevronDown, Router, Network, Clock3 } from 'lucide-react';
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+const API = (import.meta.env.VITE_API_URL || 'https://sl-monitor-development.up.railway.app').replace(/\/$/, '');
 
 function Metric({ icon: Icon, label, value, detail }) {
-  return <article className="metric"><div className="metric-icon"><Icon size={20}/></div><div><span>{label}</span><strong>{value}</strong><small>{detail}</small></div></article>;
+  return <article className="metric"><div className="metric-icon"><Icon size={20}/></div><div className="metric-copy"><span>{label}</span><strong>{value}</strong><small>{detail}</small></div></article>;
+}
+function hostAddress(host) {
+  const items = Array.isArray(host.interfaces) ? host.interfaces : [];
+  const found = items.find(item => item.ip && item.ip !== '0.0.0.0') || items[0];
+  return found?.ip || found?.dns || '—';
+}
+function hostGroups(host) { return (host.groups || []).map(group => group.name).filter(Boolean); }
+function interfaceState(host) {
+  const items = Array.isArray(host.interfaces) ? host.interfaces : [];
+  if (!items.length) return 'Sem interface';
+  if (items.some(item => String(item.available) === '1')) return 'Agente disponível';
+  if (items.some(item => String(item.available) === '2')) return 'Agente indisponível';
+  return 'Sem leitura do agente';
 }
 
 export default function App() {
   const [summary, setSummary] = useState(null);
   const [zabbix, setZabbix] = useState(null);
+  const [hosts, setHosts] = useState([]);
   const [updated, setUpdated] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('all');
 
   async function refresh() {
     setLoading(true);
     try {
-      const [a, b] = await Promise.all([
-        fetch(API + '/api/v1/dashboard/summary').then(r => r.ok ? r.json() : Promise.reject()),
-        fetch(API + '/api/v1/integrations/zabbix/status').then(r => r.ok ? r.json() : Promise.reject()),
+      const responses = await Promise.all([
+        fetch(API + '/api/v1/dashboard/summary'),
+        fetch(API + '/api/v1/integrations/zabbix/status'),
+        fetch(API + '/api/v1/integrations/zabbix/hosts')
       ]);
-      setSummary(a); setZabbix(b); setUpdated(new Date());
-    } catch {
-      setSummary(null); setZabbix(null);
-    } finally { setLoading(false); }
+      if (responses.some(response => !response.ok)) throw new Error('A API não conseguiu entregar todos os dados. Verifique o conector local.');
+      const data = await Promise.all(responses.map(response => response.json()));
+      setSummary(data[0]); setZabbix(data[1]); setHosts(Array.isArray(data[2].hosts) ? data[2].hosts : []);
+      setUpdated(new Date()); setError('');
+    } catch (err) { setError(err.message || 'Falha ao consultar o SL Monitor.'); }
+    finally { setLoading(false); }
   }
-  useEffect(() => { refresh(); }, []);
 
-  const connected = zabbix?.connected === true;
+  useEffect(() => {
+    refresh();
+    const timer = window.setInterval(refresh, 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const enabled = hosts.filter(host => String(host.status) === '0').length;
+  const disabled = hosts.filter(host => String(host.status) === '1').length;
+  const filteredHosts = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase('pt-BR');
+    return hosts.filter(host => {
+      const active = String(host.status) === '0';
+      const matches = filter === 'all' || (filter === 'enabled' && active) || (filter === 'disabled' && !active);
+      const haystack = [host.name, host.host, host.hostid, hostAddress(host), ...hostGroups(host)].join(' ').toLocaleLowerCase('pt-BR');
+      return matches && (!term || haystack.includes(term));
+    }).sort((a, b) => String(a.name || a.host).localeCompare(String(b.name || b.host), 'pt-BR'));
+  }, [hosts, search, filter]);
+  const connected = zabbix?.connected === true || summary?.source_connected === true;
+
   return <div className="shell">
-    <aside className="sidebar"><div className="brand"><div className="brand-mark"><Activity size={24}/></div><div><b>SEM LIMITE</b><span>TELECOM</span></div></div>
-      <div className="nav-label">OPERAÇÃO</div><a className="nav active"><Activity size={18}/> Visão geral</a><a className="nav"><RadioTower size={18}/> POPs e equipamentos</a><a className="nav"><Cable size={18}/> Fibras e enlaces</a><a className="nav"><AlertTriangle size={18}/> Alarmes e eventos</a><a className="nav"><Server size={18}/> Integrações</a>
-      <div className="sidebar-bottom"><ShieldCheck size={17}/><span>Ambiente seguro<br/><small>Acesso operacional</small></span></div>
+    <aside className="sidebar">
+      <div className="brand"><div className="brand-mark"><Activity size={24}/></div><div><b>SEM LIMITE</b><span>TELECOM</span></div></div>
+      <div className="nav-label">OPERAÇÃO</div>
+      <a className="nav active"><Activity size={18}/> Visão geral</a><a className="nav"><RadioTower size={18}/> POPs e equipamentos</a><a className="nav"><Cable size={18}/> Fibras e enlaces</a><a className="nav"><AlertTriangle size={18}/> Alarmes e eventos</a><a className="nav"><Server size={18}/> Integrações</a>
+      <div className="sidebar-bottom"><ShieldCheck size={17}/><span>Ambiente de desenvolvimento<br/><small>Conector local • Zabbix</small></span></div>
     </aside>
-    <main className="main"><header><div><div className="eyebrow">CENTRAL DE OPERAÇÕES</div><h1>Visão geral da rede</h1><p>Acompanhe a infraestrutura de backbone e fibra óptica.</p></div><button className="refresh" onClick={refresh} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''}/> Atualizar</button></header>
-      <div className="status-strip"><span className={'status-dot ' + (connected ? 'online' : 'offline')}></span><b>{connected ? 'Zabbix conectado' : 'Zabbix não conectado'}</b><span className="muted">{zabbix?.message || 'Não foi possível consultar a API do SL Monitor.'}</span><span className="spacer"/><span className="version">ZABBIX {zabbix?.expected_version || '4.4.10'}</span></div>
-      <section className="metrics"><Metric icon={Server} label="Equipamentos" value={summary?.hosts_total ?? '—'} detail="Hosts cadastrados"/><Metric icon={Wifi} label="Disponíveis" value={summary?.hosts_available ?? '—'} detail="Aguardando integração"/><Metric icon={Cable} label="Enlaces" value={summary?.links_total ?? '—'} detail="Inventário de fibras"/><Metric icon={AlertTriangle} label="Alarmes ativos" value={summary?.active_alerts ?? '—'} detail="Eventos monitorados"/></section>
-      <section className="panel"><div className="panel-head"><div><h2>Mapa de infraestrutura</h2><p>Topologia de POPs, enlaces e fibras ópticas</p></div><span className="tag">EM PREPARAÇÃO</span></div><div className="map-placeholder"><div className="map-grid"></div><div className="map-message"><div className="map-icon"><RadioTower size={26}/></div><b>Mapa da rede será exibido aqui</b><span>Cadastre os POPs, equipamentos e enlaces para montar a topologia.</span></div></div><div className="legend"><span><i className="green"/> Normal</span><span><i className="red"/> Queda</span><span><i className="yellow"/> Instável</span><span><i className="gray"/> Sem leitura</span></div></section>
-      <section className="lower"><div className="panel info"><h2>Integração Zabbix</h2><p>Conexão planejada com o Zabbix 4.4.10 pela rede privada ou VPN, com permissões somente de leitura.</p><div className="info-row"><span>Estado da integração</span><b className={connected ? 'good' : 'warn'}>{connected ? 'Conectado' : 'Pendente'}</b></div><div className="info-row"><span>Modo de acesso</span><b>Somente leitura</b></div><div className="info-row"><span>Última atualização</span><b>{updated ? updated.toLocaleTimeString('pt-BR') : '—'}</b></div></div><div className="panel info"><h2>Próximas etapas</h2><ul className="steps"><li><span>1</span> Estruturar cadastro de POPs e equipamentos</li><li><span>2</span> Criar inventário de fibras e enlaces</li><li><span>3</span> Instalar conector seguro na rede interna</li><li><span>4</span> Ativar leitura de dados do Zabbix</li></ul></div></section>
-      <footer>SL MONITOR <span>•</span> SEM LIMITE TELECOM <span>•</span> {summary?.environment?.toUpperCase() || 'DESENVOLVIMENTO'} <span className="spacer"/> Dados reais ainda não conectados</footer>
+    <main className="main">
+      <header><div><div className="eyebrow">CENTRAL DE OPERAÇÕES</div><h1>Monitoramento da rede</h1><p>Inventário de equipamentos recebido do Zabbix da Sem Limite Telecom.</p></div><button className="refresh" onClick={refresh} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''}/> Atualizar agora</button></header>
+      <div className="status-strip"><span className={'status-dot ' + (connected ? 'online' : 'offline')}></span><b>{connected ? 'Conector recebendo dados' : 'Aguardando conector'}</b><span className="muted">{summary?.notice || zabbix?.message || 'Consultando API do SL Monitor.'}</span><span className="spacer"/><span className="version">ZABBIX {summary?.source_version || zabbix?.expected_version || '—'}</span></div>
+      {error && <div className="error-banner"><AlertTriangle size={17}/>{error}</div>}
+      <section className="metrics">
+        <Metric icon={Server} label="Equipamentos" value={hosts.length || summary?.hosts_total || 0} detail="Hosts recebidos do Zabbix"/>
+        <Metric icon={Wifi} label="Monitoramento habilitado" value={enabled} detail="Status cadastral ativo no Zabbix"/>
+        <Metric icon={Router} label="Monitoramento desabilitado" value={disabled} detail="Hosts desativados no Zabbix"/>
+        <Metric icon={AlertTriangle} label="Alarmes ativos" value="—" detail="Módulo de eventos ainda não integrado"/>
+      </section>
+      <section className="panel inventory">
+        <div className="panel-head inventory-head"><div><h2>Inventário de equipamentos</h2><p>{filteredHosts.length} de {hosts.length} equipamentos • atualização automática a cada 60 segundos</p></div><span className="tag"><span className="tiny-dot"/> DADOS DO CONECTOR</span></div>
+        <div className="toolbar">
+          <label className="search-box"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Pesquisar por nome, IP ou grupo..."/></label>
+          <label className="filter-box"><span>Exibir</span><select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Todos os equipamentos</option><option value="enabled">Monitoramento habilitado</option><option value="disabled">Monitoramento desabilitado</option></select><ChevronDown size={15}/></label>
+        </div>
+        <div className="table-wrap"><table><thead><tr><th>Equipamento</th><th>Endereço IP</th><th>Grupo</th><th>Estado cadastral</th><th>Interface / agente</th></tr></thead>
+          <tbody>{filteredHosts.map(host => {
+            const active = String(host.status) === '0'; const groups = hostGroups(host);
+            return <tr key={host.hostid || host.host}>
+              <td><div className="device-cell"><span className="device-icon"><Network size={16}/></span><span><b>{host.name || host.host || 'Sem nome'}</b><small>ID {host.hostid || '—'}</small></span></div></td>
+              <td className="ip-cell">{hostAddress(host)}</td><td><span className="group-name" title={groups.join(', ')}>{groups[0] || 'Sem grupo'}{groups.length > 1 ? ' +' + (groups.length - 1) : ''}</span></td>
+              <td><span className={'state-pill ' + (active ? 'enabled' : 'disabled')}>{active ? 'Habilitado' : 'Desabilitado'}</span></td><td><span className="interface-state">{interfaceState(host)}</span></td>
+            </tr>;
+          })}
+          {!filteredHosts.length && <tr><td colSpan="5" className="empty-state">{hosts.length ? 'Nenhum equipamento corresponde à pesquisa.' : 'Aguardando dados do conector local...'}</td></tr>}</tbody>
+        </table></div>
+        <div className="table-foot"><span>Exibindo {filteredHosts.length} equipamentos</span><span>Fonte: Zabbix {summary?.source_version || '4.4.10'} via conector local</span></div>
+      </section>
+      <section className="lower">
+        <div className="panel info"><h2>Estado da integração</h2><p>O conector instalado na rede interna consulta o Zabbix e envia os dados para esta API.</p><div className="info-row"><span>Conexão do conector</span><b className={connected ? 'good' : 'warn'}>{connected ? 'Recebendo dados' : 'Aguardando'}</b></div><div className="info-row"><span>Versão do Zabbix</span><b>{summary?.source_version || '—'}</b></div><div className="info-row"><span>Última atualização da tela</span><b>{updated ? updated.toLocaleTimeString('pt-BR') : '—'}</b></div><div className="info-row"><span>Próxima consulta</span><b>Em até 60 segundos</b></div></div>
+        <div className="panel info"><h2>Recursos em desenvolvimento</h2><ul className="steps"><li><span>1</span> Inventário de equipamentos conectado</li><li><span>2</span> Pesquisa e filtros do inventário</li><li><span>3</span> Mapa de POPs e enlaces de fibra</li><li><span>4</span> Alarmes, histórico e gráficos de tráfego</li></ul></div>
+      </section>
+      <footer><Clock3 size={13}/> SL MONITOR <span>•</span> SEM LIMITE TELECOM <span>•</span> {summary?.environment?.toUpperCase() || 'DESENVOLVIMENTO'} <span className="spacer"/> Inventário sincronizado pelo conector local</footer>
     </main>
   </div>;
 }
