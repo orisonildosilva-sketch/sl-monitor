@@ -4,12 +4,14 @@ import os
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from app.zabbix import ZabbixClient, ZabbixError
+from app.network import router as network_router
 
-app = FastAPI(title="SL Monitor API", version="0.3.0",
+app = FastAPI(title="SL Monitor API", version="0.4.0",
               description="API de inventário e monitoramento da rede Sem Limite Telecom.")
 app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in os.getenv("FRONTEND_ORIGIN", "").split(",") if origin.strip()], allow_credentials=True,
                    allow_methods=["GET", "POST"],
                    allow_headers=["Authorization", "Content-Type", "X-Connector-Key"])
+app.include_router(network_router)
 
 _latest_connector_report: dict | None = None
 
@@ -27,7 +29,7 @@ def dashboard_summary():
     report = _latest_connector_report or {}
     hosts = report.get("hosts", [])
     return {"environment": "development", "source_connected": bool(report),
-            "source_version": report.get("zabbix_version", "4.4.10"),
+            "source_version": report.get("zabbix_version", "unknown"),
             "hosts_total": len(hosts),
             "hosts_available": sum(1 for h in hosts if str(h.get("status")) == "0"),
             "links_total": 0, "active_alerts": 0,
@@ -52,21 +54,12 @@ async def zabbix_status():
 
 @app.get("/api/v1/integrations/zabbix/hosts", tags=["integrations"])
 def zabbix_hosts():
-    """Retorna os equipamentos coletados pelo conector dentro da rede local."""
     report = _latest_connector_report
     if not report:
-        raise HTTPException(
-            status_code=503,
-            detail="Aguardando o primeiro relatório do conector local.",
-        )
-    hosts = report.get("hosts", [])
-    return {
-        "count": len(hosts),
-        "hosts": hosts,
-        "source": "local-connector",
-        "zabbix_version": report.get("zabbix_version", "unknown"),
-        "last_connector_seen": report.get("received_at"),
-    }
+        raise HTTPException(status_code=503, detail="Aguardando o primeiro relatório do conector local.")
+    return {"count": len(report.get("hosts", [])), "hosts": report.get("hosts", []),
+            "source": "local-connector", "zabbix_version": report.get("zabbix_version", "unknown"),
+            "last_connector_seen": report.get("received_at")}
 
 @app.post("/api/v1/connector/report", tags=["connector"])
 def connector_report(payload: dict, x_connector_key: str | None = Header(default=None)):
