@@ -1,0 +1,29 @@
+name: Build Windows Connector
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'connector/**'
+      - '.github/workflows/connector-windows.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Publish self-contained Windows x64
+        run: dotnet publish connector/src/SLMonitor.Connector.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o connector/publish
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Build installer
+        run: iscc connector/installer/SLMonitor.Connector.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SL-Monitor-Connector-Windows-x64
+          path: connector/artifacts/SL-Monitor-Connector-Setup.exe
+          if-no-files-found: error
