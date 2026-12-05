@@ -7,7 +7,7 @@ from app.zabbix import ZabbixClient, ZabbixError
 
 app = FastAPI(title="SL Monitor API", version="0.3.0",
               description="API de inventário e monitoramento da rede Sem Limite Telecom.")
-app.add_middleware(CORSMiddleware, allow_origins=[], allow_credentials=True,
+app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in os.getenv("FRONTEND_ORIGIN", "").split(",") if origin.strip()], allow_credentials=True,
                    allow_methods=["GET", "POST"],
                    allow_headers=["Authorization", "Content-Type", "X-Connector-Key"])
 
