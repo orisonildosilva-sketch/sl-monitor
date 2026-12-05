@@ -1,0 +1,196 @@
+-- SL Monitor / SEM LIMITE NETMAP
+-- Backbone IP, switches, portas, cabos e topologia.
+-- Aplicar primeiro em DEV. Requer PostgreSQL 16 e PostGIS 3.x.
+
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TABLE IF NOT EXISTS sites (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code varchar(40) NOT NULL UNIQUE,
+  name varchar(160) NOT NULL,
+  site_type varchar(30) NOT NULL DEFAULT 'POP'
+    CHECK (site_type IN ('POP','DATA_CENTER','TOWER','OTHER')),
+  address text,
+  geom geography(Point,4326),
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS network_devices (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  site_id uuid REFERENCES sites(id) ON DELETE SET NULL,
+  zabbix_hostid varchar(80) UNIQUE,
+  hostname varchar(160) NOT NULL,
+  display_name varchar(160) NOT NULL,
+  vendor varchar(60),
+  model varchar(100),
+  device_type varchar(30) NOT NULL
+    CHECK (device_type IN ('ROUTER','SWITCH','OLT','DWDM','RADIO','OTHER')),
+  management_ip inet,
+  firmware_version varchar(100),
+  monitoring_enabled boolean NOT NULL DEFAULT true,
+  inventory_status varchar(20) NOT NULL DEFAULT 'ACTIVE'
+    CHECK (inventory_status IN ('ACTIVE','MAINTENANCE','RETIRED')),
+  last_seen_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_network_devices_site ON network_devices(site_id);
+CREATE INDEX IF NOT EXISTS ix_network_devices_ip ON network_devices(management_ip);
+
+CREATE TABLE IF NOT EXISTS device_ports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  device_id uuid NOT NULL REFERENCES network_devices(id) ON DELETE CASCADE,
+  if_index integer,
+  port_name varchar(100) NOT NULL,
+  description text,
+  port_type varchar(30) NOT NULL DEFAULT 'ETHERNET',
+  admin_status varchar(20) NOT NULL DEFAULT 'UNKNOWN'
+    CHECK (admin_status IN ('UP','DOWN','UNKNOWN')),
+  oper_status varchar(20) NOT NULL DEFAULT 'UNKNOWN'
+    CHECK (oper_status IN ('UP','DOWN','DORMANT','UNKNOWN')),
+  speed_bps bigint,
+  duplex varchar(20),
+  mac_address macaddr,
+  zabbix_item_rx varchar(100),
+  zabbix_item_tx varchar(100),
+  last_change_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(device_id, port_name),
+  UNIQUE(device_id, if_index)
+);
+
+CREATE TABLE IF NOT EXISTS backbone_rings (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code varchar(40) NOT NULL UNIQUE,
+  name varchar(160) NOT NULL,
+  description text,
+  ring_status varchar(20) NOT NULL DEFAULT 'PLANNED'
+    CHECK (ring_status IN ('PLANNED','ACTIVE','DEGRADED','DOWN','MAINTENANCE')),
+  geom geometry(LineString,4326),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS backbone_links (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code varchar(60) NOT NULL UNIQUE,
+  name varchar(180) NOT NULL,
+  ring_id uuid REFERENCES backbone_rings(id) ON DELETE SET NULL,
+  site_a_id uuid NOT NULL REFERENCES sites(id),
+  site_b_id uuid NOT NULL REFERENCES sites(id),
+  device_a_id uuid REFERENCES network_devices(id) ON DELETE SET NULL,
+  port_a_id uuid REFERENCES device_ports(id) ON DELETE SET NULL,
+  device_b_id uuid REFERENCES network_devices(id) ON DELETE SET NULL,
+  port_b_id uuid REFERENCES device_ports(id) ON DELETE SET NULL,
+  medium varchar(20) NOT NULL DEFAULT 'FIBER'
+    CHECK (medium IN ('FIBER','RADIO','ETHERNET','OTHER')),
+  capacity_bps bigint,
+  protocol varchar(40),
+  is_protected boolean NOT NULL DEFAULT false,
+  operational_status varchar(20) NOT NULL DEFAULT 'UNKNOWN'
+    CHECK (operational_status IN ('UP','DEGRADED','DOWN','UNKNOWN','MAINTENANCE')),
+  route_geom geometry(LineString,4326),
+  source_reference varchar(120),
+  validated_on_site boolean NOT NULL DEFAULT false,
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (site_a_id <> site_b_id)
+);
+CREATE INDEX IF NOT EXISTS ix_backbone_links_ring ON backbone_links(ring_id);
+CREATE INDEX IF NOT EXISTS ix_backbone_links_geom ON backbone_links USING gist(route_geom);
+
+CREATE TABLE IF NOT EXISTS fiber_cables (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code varchar(60) NOT NULL UNIQUE,
+  name varchar(180) NOT NULL,
+  cable_type varchar(40),
+  fiber_count integer NOT NULL CHECK (fiber_count IN (12,24,36,48,60,72)),
+  length_m numeric(12,2),
+  route_geom geometry(LineString,4326),
+  origin_site_id uuid REFERENCES sites(id) ON DELETE SET NULL,
+  destination_site_id uuid REFERENCES sites(id) ON DELETE SET NULL,
+  validated_on_site boolean NOT NULL DEFAULT false,
+  status varchar(20) NOT NULL DEFAULT 'PLANNED'
+    CHECK (status IN ('PLANNED','INSTALLED','MAINTENANCE','RETIRED')),
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_fiber_cables_geom ON fiber_cables USING gist(route_geom);
+
+CREATE TABLE IF NOT EXISTS fiber_strands (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cable_id uuid NOT NULL REFERENCES fiber_cables(id) ON DELETE CASCADE,
+  fiber_number integer NOT NULL,
+  color_name varchar(30) NOT NULL,
+  tube_number integer,
+  usage_status varchar(20) NOT NULL DEFAULT 'AVAILABLE'
+    CHECK (usage_status IN ('AVAILABLE','IN_USE','RESERVED','DAMAGED','UNKNOWN')),
+  attenuation_db numeric(7,3),
+  notes text,
+  UNIQUE(cable_id, fiber_number),
+  CHECK (fiber_number > 0)
+);
+
+CREATE TABLE IF NOT EXISTS topology_neighbors (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  local_port_id uuid NOT NULL REFERENCES device_ports(id) ON DELETE CASCADE,
+  remote_device_id uuid REFERENCES network_devices(id) ON DELETE SET NULL,
+  remote_port_name varchar(100),
+  protocol varchar(20) NOT NULL DEFAULT 'LLDP',
+  chassis_id varchar(120),
+  discovered_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(local_port_id, remote_device_id, remote_port_name, protocol)
+);
+
+CREATE TABLE IF NOT EXISTS monitoring_samples (
+  id bigserial PRIMARY KEY,
+  device_id uuid REFERENCES network_devices(id) ON DELETE CASCADE,
+  port_id uuid REFERENCES device_ports(id) ON DELETE CASCADE,
+  metric_key varchar(100) NOT NULL,
+  metric_value double precision,
+  unit varchar(20),
+  observed_at timestamptz NOT NULL,
+  source varchar(30) NOT NULL DEFAULT 'ZABBIX'
+);
+CREATE INDEX IF NOT EXISTS ix_monitoring_samples_port_time
+  ON monitoring_samples(port_id, observed_at DESC);
+CREATE INDEX IF NOT EXISTS ix_monitoring_samples_device_time
+  ON monitoring_samples(device_id, observed_at DESC);
+
+CREATE TABLE IF NOT EXISTS network_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  zabbix_eventid varchar(100) UNIQUE,
+  device_id uuid REFERENCES network_devices(id) ON DELETE SET NULL,
+  port_id uuid REFERENCES device_ports(id) ON DELETE SET NULL,
+  severity varchar(20) NOT NULL DEFAULT 'INFO',
+  event_status varchar(20) NOT NULL DEFAULT 'OPEN'
+    CHECK (event_status IN ('OPEN','ACKNOWLEDGED','RESOLVED')),
+  title varchar(240) NOT NULL,
+  details text,
+  occurred_at timestamptz NOT NULL,
+  recovered_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_network_events_status_time
+  ON network_events(event_status, occurred_at DESC);
+
+CREATE TABLE IF NOT EXISTS discovery_runs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  source varchar(30) NOT NULL,
+  status varchar(20) NOT NULL CHECK (status IN ('RUNNING','SUCCESS','FAILED')),
+  started_at timestamptz NOT NULL DEFAULT now(),
+  finished_at timestamptz,
+  devices_found integer NOT NULL DEFAULT 0,
+  neighbors_found integer NOT NULL DEFAULT 0,
+  error_message text
+);
+
+COMMENT ON TABLE backbone_links IS 'Enlaces lógicos do backbone entre POPs, com portas nas duas pontas.';
+COMMENT ON COLUMN backbone_links.route_geom IS 'Geometria real da rota; não gerar linhas retas automaticamente entre POPs.';
+COMMENT ON COLUMN fiber_cables.route_geom IS 'Traçado físico validado ou explicitamente marcado como não validado.';
+COMMENT ON TABLE topology_neighbors IS 'Vizinhança descoberta por LLDP ou protocolo equivalente; requer validação antes de virar enlace físico.';
