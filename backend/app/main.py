@@ -1,14 +1,14 @@
 from datetime import datetime, timezone
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from app.zabbix import ZabbixClient, ZabbixError
 
 app = FastAPI(
     title="SL Monitor API",
-    version="0.1.0",
+    version="0.2.0",
     description="API de inventário e monitoramento da rede Sem Limite Telecom.",
 )
 
-# Restrinja as origens aos domínios DEV/PROD quando forem definidos.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[],
@@ -23,7 +23,6 @@ def health():
 
 @app.get("/api/v1/dashboard/summary", tags=["dashboard"])
 def dashboard_summary():
-    # Dados demonstrativos até a conexão com o Zabbix e o banco ser configurada.
     return {
         "environment": "development",
         "source_connected": False,
@@ -32,15 +31,44 @@ def dashboard_summary():
         "hosts_available": 0,
         "links_total": 0,
         "active_alerts": 0,
-        "notice": "Integração Zabbix ainda não configurada; nenhum dado operacional está sendo apresentado.",
+        "notice": "Aguardando autenticação segura com o Zabbix.",
     }
 
 @app.get("/api/v1/integrations/zabbix/status", tags=["integrations"])
-def zabbix_status():
-    return {
-        "configured": False,
-        "connected": False,
-        "expected_version": "4.4.10",
-        "mode": "read-only",
-        "message": "Configure o conector privado para habilitar a leitura do Zabbix.",
-    }
+async def zabbix_status():
+    client = ZabbixClient()
+    if not client.configured:
+        return {
+            "configured": False,
+            "connected": False,
+            "expected_version": "4.4.10",
+            "mode": "read-only",
+            "message": "Defina ZABBIX_USERNAME e ZABBIX_PASSWORD como variáveis secretas no Railway.",
+        }
+    try:
+        version = await client.version()
+        return {
+            "configured": True,
+            "connected": True,
+            "version": version,
+            "mode": "read-only",
+        }
+    except Exception:
+        return {
+            "configured": True,
+            "connected": False,
+            "expected_version": "4.4.10",
+            "mode": "read-only",
+            "message": "Não foi possível alcançar a API Zabbix a partir deste serviço. Verifique VPN/rede privada e credenciais.",
+        }
+
+@app.get("/api/v1/integrations/zabbix/hosts", tags=["integrations"])
+async def zabbix_hosts():
+    client = ZabbixClient()
+    try:
+        hosts = await client.host_summary()
+        return {"count": len(hosts), "hosts": hosts}
+    except ZabbixError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+    except Exception:
+        raise HTTPException(status_code=502, detail="Falha ao consultar Zabbix. Verifique conectividade e configuração.")
