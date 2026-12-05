@@ -2,7 +2,11 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Hosting.WindowsServices;
 
-var builder = Host.CreateApplicationBuilder(args);
+var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+{
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory
+});
 builder.Services.AddWindowsService(options => options.ServiceName = "SL Monitor Connector");
 builder.Services.AddHostedService<ConnectorWorker>();
 await builder.Build().RunAsync();
