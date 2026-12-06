@@ -356,7 +356,7 @@ export default function App() {
         {moduleError && <div className="error-banner"><AlertTriangle size={16}/>{moduleError}</div>}
         {!moduleLoading && !moduleError && activePage === 'events' && <p className="module-message">O módulo de eventos ainda está em desenvolvimento. A tela já está acessível; a próxima etapa é integrar alarmes e histórico.</p>}
         {!moduleLoading && !moduleError && activePage === 'integrations' && <div className="module-list"><div className="module-row"><b>Integração Zabbix</b><span>{moduleItems[0]?.connected ? 'Conectado' : 'Aguardando / indisponível'}</span></div><div className="module-row"><b>Modo de operação</b><span>{moduleItems[0]?.mode || '—'}</span></div><div className="module-row"><b>Versão</b><span>{moduleItems[0]?.version || moduleItems[0]?.expected_version || '—'}</span></div><div className="module-row"><b>Mensagem</b><span>{moduleItems[0]?.message || 'Status recebido da API.'}</span></div></div>}
-        {!moduleLoading && !moduleError && activePage === 'devices' && <section className="panel" style={{marginBottom:18}}>
+        {!moduleLoading && !moduleError && (activePage === 'sites' || activePage === 'devices') && <section className="panel" style={{marginBottom:18}}>
           <div className="panel-head"><div><h2>Importar switches Huawei do Zabbix</h2><p>Hosts PE identificados dentro do grupo MPLS. Os dois Huawei 6720 não entram nesta lista.</p></div><span className="tag">GRUPO MPLS</span></div>
           <div className="module-list">
             {mplsCandidates.map(host => <label className="module-row" key={host.hostid} style={{display:'flex',alignItems:'center',gap:12,cursor:host.registered?'default':'pointer'}}>
