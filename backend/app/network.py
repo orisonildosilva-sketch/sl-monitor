@@ -166,26 +166,34 @@ def list_rings():
 
 
 @router.post("/import/google-earth")
-async def import_google_earth(file: UploadFile = File(...), fiber_count: int = Query(default=24, description="Quantidade de fibras para cada linha importada")):
-    """Importa pontos KML como POPs e LineStrings como cabos, sem criar geometrias artificiais."""
-    import io, re, zipfile, xml.etree.ElementTree as ET
-    from fastapi import File, UploadFile
-    from fastapi.responses import JSONResponse
+async def import_google_earth(file: UploadFile = File(...), fiber_count: int = Query(default=24, description="Quantidade padrão de fibras para cabos importados")):
+    """Importa KML/KMZ preservando pastas, classificação, metadados e anexos; reimportação idempotente."""
+    import hashlib, io, json, mimetypes, re, zipfile
+    import xml.etree.ElementTree as ET
 
-    if fiber_count not in (12,24,36,48,60,72):
-        raise HTTPException(422, "Quantidade de fibras deve ser 12, 24, 36, 48, 60 ou 72.")
+    if fiber_count not in (6,12,24,36,48,60,72,96,144,288):
+        raise HTTPException(422, "Quantidade padrão de fibras inválida.")
     uploaded = await file.read()
-    if not uploaded or len(uploaded) > 20 * 1024 * 1024:
-        raise HTTPException(413, "Arquivo vazio ou maior que 20 MB.")
-    filename = (file.filename or "").lower()
+    if not uploaded or len(uploaded) > 30 * 1024 * 1024:
+        raise HTTPException(413, "Arquivo vazio ou maior que 30 MB.")
+    filename = file.filename or "rede.kml"
+    digest = hashlib.sha256(uploaded).hexdigest()
     try:
-        if filename.endswith(".kmz"):
+        attachments = []
+        if filename.lower().endswith(".kmz"):
             with zipfile.ZipFile(io.BytesIO(uploaded)) as archive:
-                kml_names = [n for n in archive.namelist() if n.lower().endswith(".kml")]
-                if not kml_names:
-                    raise ValueError("KMZ não contém arquivo KML.")
-                raw = archive.read(kml_names[0])
-        elif filename.endswith(".kml"):
+                entries = [x for x in archive.infolist() if not x.is_dir()]
+                if sum(x.file_size for x in entries) > 80 * 1024 * 1024:
+                    raise ValueError("Conteúdo descompactado excede o limite.")
+                kmls = [x for x in entries if x.filename.lower().endswith(".kml")]
+                if not kmls:
+                    raise ValueError("KMZ sem KML.")
+                raw = archive.read(kmls[0])
+                for entry in entries:
+                    if entry.filename != kmls[0].filename and not entry.filename.startswith("/") and ".." not in entry.filename.split("/"):
+                        content = archive.read(entry)
+                        attachments.append((entry.filename, mimetypes.guess_type(entry.filename)[0] or "application/octet-stream", content))
+        elif filename.lower().endswith(".kml"):
             raw = uploaded
         else:
             raise HTTPException(415, "Envie um arquivo .kml ou .kmz.")
@@ -193,81 +201,127 @@ async def import_google_earth(file: UploadFile = File(...), fiber_count: int = Q
     except HTTPException:
         raise
     except Exception:
-        raise HTTPException(400, "Não foi possível ler o KML/KMZ. Verifique se o arquivo está íntegro.")
+        raise HTTPException(400, "KML/KMZ inválido, corrompido ou com anexos acima do limite.")
 
     def local(tag):
         return tag.rsplit("}", 1)[-1]
-    def child_text(node, name):
-        for el in node.iter():
-            if local(el.tag) == name and el.text:
-                return el.text.strip()
+    def direct_text(node, key):
+        for child in list(node):
+            if local(child.tag) == key:
+                return "".join(child.itertext()).strip()
         return ""
-    def coords_from_text(value):
-        result=[]
-        for token in (value or "").replace("\n"," ").split():
-            parts=token.split(",")
+    def coordinates(text):
+        pts = []
+        for token in (text or "").replace("\n", " ").split():
+            parts = token.split(",")
             if len(parts) >= 2:
-                lon=float(parts[0]); lat=float(parts[1])
+                lon, lat = float(parts[0]), float(parts[1])
                 if -180 <= lon <= 180 and -90 <= lat <= 90:
-                    result.append((lon,lat))
+                    pts.append([lon, lat])
+        return pts
+    def extended_data(pm):
+        result = {}
+        for el in pm.iter():
+            if local(el.tag) == "Data":
+                key = el.attrib.get("name")
+                value = next((x.text for x in list(el) if local(x.tag) == "value"), None)
+                if key:
+                    result[key] = value
+            elif local(el.tag) == "SimpleData" and el.attrib.get("name"):
+                result[el.attrib["name"]] = el.text
         return result
-    def safe_code(value, fallback):
-        value = re.sub(r"[^A-Za-z0-9]+", "-", value).strip("-").upper()[:45]
-        return value or fallback
-
-    points=[]; lines=[]; skipped=0
-    for pm in (el for el in root.iter() if local(el.tag) == "Placemark"):
-        name=child_text(pm,"name") or "Elemento importado"
-        description=child_text(pm,"description")
-        for geom in list(pm):
-            kind=local(geom.tag)
-            if kind == "Point":
-                coords=coords_from_text(child_text(geom,"coordinates"))
-                if coords: points.append((name,description,coords[0]))
-                else: skipped += 1
-            elif kind == "LineString":
-                coords=coords_from_text(child_text(geom,"coordinates"))
-                if len(coords) >= 2: lines.append((name,description,coords))
-                else: skipped += 1
-            elif kind in ("Polygon","MultiGeometry","Model"):
-                for sub in geom.iter():
-                    subkind=local(sub.tag)
-                    if subkind == "Point":
-                        coords=coords_from_text(child_text(sub,"coordinates"))
-                        if coords: points.append((name,description,coords[0]))
-                    elif subkind == "LineString":
-                        coords=coords_from_text(child_text(sub,"coordinates"))
-                        if len(coords) >= 2: lines.append((name,description,coords))
-                if kind == "Polygon": skipped += 1
-
-    imported_sites=[]; imported_cables=[]; duplicate_sites=0; duplicate_cables=0
+    def classify(folder_path, geom_kind):
+        folder = folder_path.split("/")[-1].upper() if folder_path else ""
+        if geom_kind == "LineString" or folder.startswith("CABO"):
+            return "FIBER_CABLE" if geom_kind == "LineString" else "OTHER"
+        if folder == "POP": return "POP"
+        if folder == "CTO": return "CTO"
+        return "OTHER"
+    placemarks = []
+    def walk(node, folder_path=""):
+        for child in list(node):
+            tag = local(child.tag)
+            if tag == "Folder":
+                folder_name = direct_text(child, "name") or "Sem pasta"
+                walk(child, folder_path + "/" + folder_name)
+            elif tag == "Placemark":
+                name = direct_text(child, "name") or "Elemento sem nome"
+                description = direct_text(child, "description")
+                style_url = direct_text(child, "styleUrl")
+                ext = extended_data(child)
+                geometries = []
+                for el in child.iter():
+                    kind = local(el.tag)
+                    if kind == "Point":
+                        pts = coordinates(next((x.text or "" for x in el.iter() if local(x.tag) == "coordinates"), ""))
+                        if pts: geometries.append({"type":"Point","coordinates":pts[0]})
+                    elif kind == "LineString":
+                        pts = coordinates(next((x.text or "" for x in el.iter() if local(x.tag) == "coordinates"), ""))
+                        if len(pts) >= 2: geometries.append({"type":"LineString","coordinates":pts})
+                for geom_no, geometry in enumerate(geometries, 1):
+                    placemarks.append({"name":name,"description":description,"folder_path":folder_path or "/",
+                        "style_url":style_url,"extended_data":ext,"geometry":geometry,"geometry_index":geom_no})
+            elif tag not in ("Style", "StyleMap", "Schema"):
+                walk(child, folder_path)
+    walk(root)
+    if not placemarks:
+        raise HTTPException(422, "O arquivo não contém pontos ou linhas válidos.")
+    source_meta = {"filename":filename,"sha256":digest,"placemarks":len(placemarks),
+        "points":sum(1 for p in placemarks if p["geometry"]["type"]=="Point"),
+        "lines":sum(1 for p in placemarks if p["geometry"]["type"]=="LineString"),
+        "attachments":len(attachments)}
+    imported = 0
+    updated = 0
+    skipped = 0
     try:
         with connection() as conn:
-            for index,(name,description,(lon,lat)) in enumerate(points,1):
-                base=safe_code(name,f"POP-IMPORT-{index}")
-                code=base; suffix=1
-                while conn.execute("SELECT 1 FROM sites WHERE code=%s",(code,)).fetchone():
-                    code=(base[:38] + f"-{suffix}")[:40]; suffix+=1
-                conn.execute("""INSERT INTO sites(code,name,site_type,geom,notes)
-                    VALUES(%s,%s,'POP',ST_SetSRID(ST_MakePoint(%s,%s),4326)::geography,%s)""",
-                    (code,name[:160],lon,lat,("Importado de Google Earth. "+description)[:4000]))
-                imported_sites.append(name)
-            for index,(name,description,coords) in enumerate(lines,1):
-                base=safe_code(name,f"CABO-IMPORT-{index}")
-                code=base; suffix=1
-                while conn.execute("SELECT 1 FROM fiber_cables WHERE code=%s",(code,)).fetchone():
-                    code=(base[:53] + f"-{suffix}")[:60]; suffix+=1
-                wkt="LINESTRING("+", ".join(f"{lon} {lat}" for lon,lat in coords)+")"
-                conn.execute("""INSERT INTO fiber_cables(code,name,fiber_count,route_geom,status,notes)
-                    VALUES(%s,%s,%s,ST_GeomFromText(%s,4326),'PLANNED',%s)""",
-                    (code,name[:180],fiber_count,wkt,("Importado de Google Earth. "+description)[:4000]))
-                imported_cables.append(name)
+            conn.execute("""CREATE TABLE IF NOT EXISTS network_kmz_sources (
+                id uuid PRIMARY KEY DEFAULT gen_random_uuid(), sha256 char(64) NOT NULL UNIQUE,
+                filename text NOT NULL, original_file bytea NOT NULL, metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+                imported_at timestamptz NOT NULL DEFAULT now())""")
+            conn.execute("""CREATE TABLE IF NOT EXISTS network_kmz_attachments (
+                id uuid PRIMARY KEY DEFAULT gen_random_uuid(), source_id uuid NOT NULL REFERENCES network_kmz_sources(id) ON DELETE CASCADE,
+                path text NOT NULL, content_type text NOT NULL, content bytea NOT NULL,
+                UNIQUE(source_id,path))""")
+            source = conn.execute("""INSERT INTO network_kmz_sources(sha256,filename,original_file,metadata)
+                VALUES(%s,%s,%s,%s::jsonb) ON CONFLICT(sha256) DO UPDATE SET filename=EXCLUDED.filename,
+                metadata=EXCLUDED.metadata RETURNING id""",(digest,filename,uploaded,json.dumps(source_meta))).fetchone()
+            source_id = source["id"]
+            for path, content_type, content in attachments:
+                conn.execute("""INSERT INTO network_kmz_attachments(source_id,path,content_type,content)
+                    VALUES(%s,%s,%s,%s) ON CONFLICT(source_id,path) DO NOTHING""",
+                    (source_id,path,content_type,content))
+            for index, item in enumerate(placemarks, 1):
+                geometry = item["geometry"]
+                identity = hashlib.sha256((item["folder_path"]+"|"+item["name"]+"|"+json.dumps(geometry,sort_keys=True,separators=(",",":"))).encode("utf-8")).hexdigest()
+                asset_type = classify(item["folder_path"],geometry["type"])
+                props = {"source":"Google Earth KMZ","source_file":filename,"source_sha256":digest,
+                    "source_id":identity,"original_folder":item["folder_path"],"original_name":item["name"],
+                    "original_description":item["description"],"style_url":item["style_url"],
+                    "extended_data":item["extended_data"],"geometry_index":item["geometry_index"],
+                    "fiber_count":fiber_count if geometry["type"]=="LineString" else None,
+                    "classification":item["folder_path"].split("/")[-1] if item["folder_path"]!="/" else "Raiz"}
+                existing = conn.execute("SELECT id FROM network_map_assets WHERE properties->>'source_id'=%s",(identity,)).fetchone()
+                if existing:
+                    conn.execute("""UPDATE network_map_assets SET name=%s,asset_type=%s,
+                        geom=ST_SetSRID(ST_GeomFromGeoJSON(%s),4326),properties=properties||%s::jsonb,updated_at=now()
+                        WHERE id=%s""",(item["name"][:180],asset_type,json.dumps(geometry),json.dumps(props),existing["id"]))
+                    updated += 1
+                else:
+                    base = re.sub(r"[^A-Za-z0-9]+","-",item["name"]).strip("-").upper()[:35] or "ELEMENTO"
+                    code = f"KMZ-{identity[:20].upper()}"
+                    conn.execute("""INSERT INTO network_map_assets(code,name,asset_type,geom,properties)
+                        VALUES(%s,%s,%s,ST_SetSRID(ST_GeomFromGeoJSON(%s),4326),%s::jsonb)""",
+                        (code,item["name"][:180],asset_type,json.dumps(geometry),json.dumps(props)))
+                    imported += 1
     except Exception as exc:
-        raise HTTPException(503,f"Falha ao gravar importação. Confira banco e PostGIS. ({type(exc).__name__})")
-    return {"ok":True,"arquivo":file.filename,"pontos_importados":len(imported_sites),
-        "linhas_importadas":len(imported_cables),"elementos_ignorados":skipped,
-        "quantidade_fibras_por_linha":fiber_count,"pops":imported_sites,"cabos":imported_cables,
-        "aviso":"As linhas foram importadas como cabos planejados; associe origem/destino e valide em campo antes de tratá-las como enlaces operacionais."}
+        raise HTTPException(503,f"Falha ao gravar importação KMZ no PostGIS. ({type(exc).__name__})")
+    return {"ok":True,"arquivo":filename,"sha256":digest,"pontos_importados":imported,
+        "linhas_importadas":sum(1 for p in placemarks if p["geometry"]["type"]=="LineString") if imported else 0,
+        "elementos_atualizados":updated,"elementos_ignorados":skipped,
+        "total_elementos":len(placemarks),"anexos_preservados":len(attachments),
+        "pastas":sorted({p["folder_path"] for p in placemarks}),
+        "mensagem":"Dados importados no mapa de engenharia, com pasta e classificação de origem preservadas. Reimportações atualizam os mesmos elementos."}
 
 
 @router.get("/export/google-earth.kmz")
