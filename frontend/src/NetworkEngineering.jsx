@@ -532,6 +532,21 @@ export default function NetworkEngineering({ onBack }) {
         
         <button type="button" className={fiberTab==='enlaces'?'import-button':'refresh'} onClick={()=>setFiberTab('enlaces')}>Enlaces SFP ({opticalLinks.length})</button>
       </div>
+      {fiberTab==='topologia'&&<>
+        <p>Topologia física do backbone: relacione os ativos reais e identifique portas, fibras e cabos.</p>
+        <div className="engineering-two">
+          <label>Código<input value={topologyForm.code} onChange={e=>setTopologyForm({...topologyForm,code:e.target.value})} placeholder="CON-001"/></label>
+          <label>Descrição<input value={topologyForm.name} onChange={e=>setTopologyForm({...topologyForm,name:e.target.value})} placeholder="DIO-SP1 → MPLS-PE1"/></label>
+          <label>Origem<select value={topologyForm.from_asset_id} onChange={e=>setTopologyForm({...topologyForm,from_asset_id:e.target.value})}><option value="">Selecione</option>{assets.filter(a=>!['FIBER_CABLE','PTP_LINK'].includes(a.asset_type)).map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
+          <label>Porta origem<input value={topologyForm.from_port} onChange={e=>setTopologyForm({...topologyForm,from_port:e.target.value})}/></label>
+          <label>Destino<select value={topologyForm.to_asset_id} onChange={e=>setTopologyForm({...topologyForm,to_asset_id:e.target.value})}><option value="">Selecione</option>{assets.filter(a=>!['FIBER_CABLE','PTP_LINK'].includes(a.asset_type)).map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
+          <label>Porta destino<input value={topologyForm.to_port} onChange={e=>setTopologyForm({...topologyForm,to_port:e.target.value})}/></label>
+          <label>Cabo do mapa<select value={topologyForm.cable_asset_id} onChange={e=>setTopologyForm({...topologyForm,cable_asset_id:e.target.value})}><option value="">Sem associação</option>{assets.filter(a=>a.asset_type==='FIBER_CABLE').map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
+          <label>Validação<select value={topologyForm.validation_status} onChange={e=>setTopologyForm({...topologyForm,validation_status:e.target.value})}><option value="PENDING">Pendente</option><option value="FIELD_VALIDATED">Validado em campo</option><option value="INFERRED">Inferido</option></select></label>
+        </div>
+        <button type="button" className="refresh import-button" disabled={saving} onClick={savePhysicalConnection}><Save size={15}/> Registrar conexão física</button>
+        <div className="engineering-records"><b>Conexões ({topologyConnections.length})</b>{topologyConnections.map(x=><div key={x.id}><b>{x.code} · {x.name}</b><span>{x.from_asset_code} {x.from_port||''} → {x.to_asset_code} {x.to_port||''}</span><small>{x.cable_asset_code||'Sem cabo associado'} · {x.validation_status}</small><button type="button" className="refresh" onClick={()=>removePhysicalConnection(x.id)}>Remover</button></div>)}</div>
+      </>}
       {fiberTab==='dios'&&<>
         <p>Inventário físico dos DIOs por datacenter/POP, rack e posição. O DIO é passivo; o monitoramento vem das portas dos equipamentos ativos no Zabbix.</p>
         <div className="engineering-two">
