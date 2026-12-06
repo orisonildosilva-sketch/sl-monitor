@@ -249,3 +249,8 @@ As ferramentas de seleção, desenho de cabo, enlace PTP, CEO, SUB, DIO, POP, eq
 ## Correção da captura de pontos — 06/12/2026
 
 A seleção de CEO, SUB, DIO, POP e equipamento MPLS inicia o modo de desenho de ponto. Um clique no mapa captura longitude/latitude, exibe um marcador temporário verde e leva o usuário ao formulário para informar código e nome. O tipo selecionado é definido dentro da rotina de desenho para evitar divergência causada por atualização assíncrona de estado. O marcador temporário é removido após salvar ou ao iniciar outro desenho. Cabos e enlaces PTP continuam usando traçado de múltiplos pontos e botão Concluir.
+
+
+## Fluxo de cadastro de cabos e enlaces — 06/12/2026
+
+Após marcar pelo menos dois pontos e acionar **Concluir traçado**, o sistema grava a geometria no estado do formulário e rola automaticamente até **Desenhar e cadastrar no mapa**, posicionando o foco no campo Código. O usuário informa Código e Nome, preenche os dados técnicos (quantidade de fibras para cabo; frequência/capacidade para PTP, conforme aplicável) e seleciona **Salvar elemento no mapa**. O salvamento exige geometria, código e nome; após resposta de sucesso, a lista de elementos é recarregada.
