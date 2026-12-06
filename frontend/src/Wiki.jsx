@@ -1,94 +1,139 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Search, ChevronRight, ShieldCheck, Network, Cable, Server, MapPin, ClipboardList, Code2, RefreshCw } from 'lucide-react';
+import { BookOpen, Search, ChevronRight, ShieldCheck, Network, Cable, Server, MapPin, ClipboardList, Code2, RefreshCw, RadioTower, Layers, FileUp, Activity, GitBranch, HardDrive } from 'lucide-react';
 
 const sections = [
-  { id:'objetivo', title:'Objetivo e escopo', icon:Network, content:[
-    'O SL Monitor centraliza inventário físico, documentação técnica, mapa/topologia e monitoramento do backbone.',
-    'Abrange POPs e datacenters, equipamentos MPLS, enlaces ponto a ponto, cabos ópticos, fibras, caixas de emenda (CEO), caixas subterrâneas (SUB), DIOs, portas, planos de fusão e telemetria disponível no Zabbix.',
-    'O foco é backbone. Não usar este módulo para fluxos de FTTH/FTTx, CTO ou assinantes.'
+  { id:'inicio', title:'Começando e navegação', icon:BookOpen, content:[
+    'A Wiki é o manual de operação do SL Monitor. Use a busca para localizar palavras como KMZ, CEO, DIO, SFP, Zabbix ou rompimento; selecione um assunto na coluna Conteúdo para abrir as instruções.',
+    'O menu lateral reúne: Visão geral; POPs e equipamentos; Fibras e enlaces; Backbone P2P; Mapa da rede; Engenharia FTTx / PTP; Importar KML / KMZ; Alarmes e eventos; Integrações; Wiki técnica.',
+    'Em telas menores, abra o menu principal pelo botão Menu. Dentro de módulos com mapa, use os controles próprios do módulo e volte pelo botão Menu principal quando disponível.',
+    'Recomendação: comece cadastrando POPs e equipamentos, depois documente cabos/enlaces, registre a rota no mapa e por último relacione as portas e leituras de monitoramento.'
   ]},
-  { id:'ambientes', title:'Ambientes e segurança', icon:ShieldCheck, content:[
-    'Desenvolvimento: branch develop. Produção: branch main, somente após revisão e autorização.',
-    'Desenvolver e validar primeiro em develop. Não alterar produção, banco de produção ou configuração do Zabbix sem autorização explícita.',
-    'A integração com Zabbix é somente leitura. Não gravar senhas, tokens ou chaves privadas no Git.',
-    'Não criar associações físicas automaticamente com base apenas em nomes de interfaces ou itens Zabbix. A porta e a fibra precisam ser confirmadas pela operação.',
-    'Sem leitura deve aparecer como “Sem dados” ou “Não coletado”; nunca inventar valores.'
+  { id:'visao-geral', title:'Visão geral', icon:Activity, content:[
+    'A Visão geral apresenta o painel inicial e o resumo dos equipamentos recebidos pelo conector Zabbix, conforme os dados disponíveis no ambiente.',
+    'Use a pesquisa para localizar equipamentos por nome, host ou endereço IP. Confira grupo, endereço e estado cadastral antes de abrir os detalhes.',
+    'Os números e estados dependem do último relatório recebido. Se não houver relatório recente, confira Integrações e o conector local; não interprete ausência de dados como falha confirmada.',
+    'A tela é de consulta operacional. O cadastro físico e as relações de backbone são mantidos nos módulos próprios.'
   ]},
-  { id:'arquitetura', title:'Arquitetura do sistema', icon:Server, content:[
-    'Frontend: React + Vite. Backend: Python + FastAPI. Banco: PostgreSQL 16 com PostGIS. O conector local envia snapshots para a API.',
-    'Fluxo: equipamentos de rede → Zabbix 4.4.10 → conector local → API SL Monitor → PostgreSQL e interface web.',
-    'No Zabbix 4.4.10, a autenticação de referência é user.login. Não presumir suporte a API tokens sem validar a versão.',
-    'Não publicar a API do Zabbix diretamente na internet; preferir conexão de saída TLS ou VPN pelo conector local.'
+  { id:'pops-equipamentos', title:'POPs e equipamentos', icon:RadioTower, content:[
+    'Este módulo reúne os sites/POPs e os equipamentos ativos associados. Primeiro, confirme que o host aparece no último relatório do conector Zabbix.',
+    'Para cadastrar um POP, informe a identificação e os dados do site solicitados pelo formulário. Use nomes consistentes com a documentação de campo e evite duplicar o mesmo local.',
+    'Para registrar equipamento MPLS, selecione os hosts candidatos recebidos do Zabbix e confirme a seleção. O cadastro no SL Monitor não altera a configuração do Zabbix.',
+    'Ao abrir um equipamento, confira fabricante, modelo, IP de gerência, POP e interfaces recebidas. Se não houver interfaces ou histórico, isso significa que o conector não enviou esses dados.',
+    'A disponibilidade só deve ser considerada confirmada quando houver item de monitoramento correspondente. “Sem confirmação” não significa necessariamente equipamento desligado.'
   ]},
-  { id:'inventario', title:'Inventário geográfico', icon:MapPin, content:[
-    'POP: ponto de presença ou site. MPLS_DEVICE: roteador ou switch MPLS. DIO: distribuidor interno óptico. CEO: caixa de emenda. SUB: caixa subterrânea.',
-    'FIBER_CABLE: traçado de cabo óptico. PTP_LINK: enlace ponto a ponto. RADIO: ponto de rádio. OTHER: outro elemento documentado.',
-    'Pontos usam geometria Point; cabos e enlaces usam LineString. O registro geográfico não comprova, sozinho, uma associação física ou monitorada.'
+  { id:'fibras-enlaces', title:'Fibras e enlaces', icon:Cable, content:[
+    'Use Fibras e enlaces para consultar os registros de enlaces físicos/lógicos cadastrados. Confira origem, destino, meio, capacidade, proteção e estado operacional.',
+    'Para cadastrar ou atualizar um enlace, preencha as pontas corretas, meio de transmissão, capacidade e estado conforme projeto ou validação em campo. Não use um desenho no mapa como prova automática de que o enlace está ativo.',
+    'Mantenha códigos únicos e nomes padronizados. Registre observações sobre rota, reserva, proteção e validação em campo quando o formulário oferecer esses campos.',
+    'Se o enlace não aparecer, atualize a tela e confirme se foi salvo no módulo correto. O inventário de enlaces e a geometria desenhada no mapa são registros relacionados, mas distintos.'
   ]},
-  { id:'mapa', title:'Mapa e ferramentas de desenho', icon:MapPin, content:[
-    'Abra Engenharia de Rede ou Mapa da rede e selecione a ferramenta na barra superior: cabo, enlace PTP, caixa de emenda, caixa subterrânea, DIO, POP ou equipamento MPLS.',
-    'Para pontos, marque a localização no mapa. Para linhas, marque os vértices do traçado e conclua o desenho.',
-    'Informe código, nome e propriedades técnicas e salve o elemento. Depois confira sua presença no inventário.',
-    'A janela do marcador permite editar o nome do elemento. Essa ação altera somente o campo name; código, tipo, propriedades e geometria permanecem inalterados.',
-    'A geometria é armazenada em network_map_assets. A associação com o inventário de cabos ou com telemetria deve ser feita separadamente.',
-    'A barra de ferramentas do mapa usa botões com largura automática e quebra responsiva; em telas estreitas, os botões ocupam duas colunas para impedir sobreposição e corte dos rótulos.'
+  { id:'backbone', title:'Backbone P2P', icon:GitBranch, content:[
+    'O painel Backbone P2P apresenta a topologia POP a POP, enlaces cadastrados, estados e detalhes dos equipamentos associados às pontas.',
+    'Selecione um enlace na tabela para abrir os detalhes das duas pontas. A tela pode mostrar equipamentos, itens ópticos identificados e métricas históricas quando existirem amostras armazenadas.',
+    'Os gráficos de tráfego e histórico dependem das amostras já recebidas e armazenadas pelo conector. Se não houver histórico, o painel informa que está aguardando leituras.',
+    'A integridade é calculada a partir do inventário e dos estados disponíveis. Não confunda rota lógica entre PEs com continuidade física comprovada do cabo.',
+    'Para monitorar queda de uma porta ou enlace óptico, é necessário coletar o item correto no Zabbix e associá-lo explicitamente à porta/SFP correspondente.'
   ]},
-  { id:'historico', title:'Histórico de atualizações', icon:RefreshCw, content:[
-    '06/12/2026 — Corrigida a barra superior de ferramentas do mapa: removido o comportamento antigo de botões estreitos de ícone, aplicada largura automática, espaçamento e quebra responsiva.',
-    'A Wiki está integrada ao menu lateral do SL Monitor, na opção Wiki técnica. As alterações funcionais devem atualizar esta documentação.'
+  { id:'mapa', title:'Mapa da rede', icon:MapPin, content:[
+    'O mapa permite visualizar a rede e desenhar pontos ou linhas. Escolha a ferramenta na barra do mapa; pontos recebem um clique e linhas recebem vários vértices antes de Concluir traçado.',
+    'As ferramentas documentadas incluem seleção/visualização, desenho de cabo, enlace PTP, caixa de emenda (CEO), caixa subterrânea (SUB), DIO, POP/datacenter, equipamento MPLS e busca de elemento. Ferramentas auxiliares podem incluir medição, filtros/camadas, árvore, equipe técnica e zoom.',
+    'Para criar um ponto: escolha o tipo, clique na posição correta do mapa, informe código e nome e salve. Para criar uma linha: inicie o desenho, marque os vértices, clique Concluir traçado, preencha os dados e salve o elemento.',
+    'Use Gerar código para sugerir o próximo identificador livre. Prefixos documentados: FO (cabo óptico), PTP (enlace), POP, MPLS, DIO, CEO, SUB, RAD e BACK (outros). Confira o código antes de salvar.',
+    'Para editar, abra o marcador e use Editar nome ou edite o registro no inventário. A edição de nome não muda a geometria. A edição de código/nome também não deve ser usada para alterar propriedades físicas.',
+    'Para registrar rompimento, clique no traçado do cabo e escolha Registrar rompimento aqui; informe a descrição e, se souber, as fibras afetadas. O trecho é sinalizado como rompido e o ponto recebe marcador. Use Remover fibra somente quando quiser excluir definitivamente o cabo do inventário geográfico.',
+    'O mapa pode ser atualizado em segundo plano. Durante desenho/edição, mantenha o modo de edição ativo e conclua ou cancele conscientemente a operação antes de trocar de ferramenta.'
   ]},
-  { id:'dio', title:'DIO, portas e identificação de fibras', icon:Cable, content:[
-    'O DIO é passivo e não fornece telemetria por si só. A documentação de cada porta deve identificar a conexão física.',
-    'Registre porta do DIO, ID da conexão gerado automaticamente ou informado manualmente, cabo/fibra, equipamento ativo, porta/interface do switch e observações.',
-    'Exemplo ilustrativo de ID: DIO-SP1-01-P001. Confirme o padrão definitivo com a operação.',
-    'A associação com switch/interface deve ser explícita e validada. A telemetria vem do equipamento ativo monitorado pelo Zabbix, não do DIO.'
+  { id:'engenharia', title:'Engenharia de rede — visão geral', icon:Layers, content:[
+    'O módulo Engenharia de Rede concentra documentação de backbone, mapa de engenharia, cadastro técnico, rotas MPLS, plano de fusão e inventário físico.',
+    'A tela contém áreas de trabalho como Desenhar e cadastrar no mapa, Cadastro técnico de backbone, Rotas de backbone — equipamentos MPLS / Zabbix, Plano de fusão das caixas de emenda e Inventário físico do backbone.',
+    'Use o mapa para posicionar elementos; use o cadastro técnico para registrar dados e relações físicas. Um elemento geográfico, sozinho, não cria automaticamente uma conexão monitorada.',
+    'Antes de alterar dados existentes, confira código, tipo, POP de origem/destino e vínculos. Faça primeiro os testes no ambiente DEV.'
   ]},
-  { id:'ceo', title:'Caixa de emenda e plano de fusão', icon:Cable, content:[
-    'Cadastre ou importe a caixa de emenda no mapa e selecione a caixa no painel Plano de fusão.',
-    'Defina a quantidade de fibras e bandejas. Para cada fibra, documente cabo/fibra de entrada, cabo/fibra de saída, estado e observação da fusão.',
-    'Salve e reabra o plano para conferir a persistência. O clique no marcador da caixa deve selecionar a caixa correspondente e levar ao painel de plano de fusão.',
-    'CEO é a categoria única para caixa de emenda; não criar categorias duplicadas com nomes equivalentes.'
+  { id:'cabos-fibras', title:'Inventário de cabos e fibras', icon:Cable, content:[
+    'Na área Inventário físico do backbone, a aba Cabos e fibras permite consultar e cadastrar cabos ópticos. Registre código, nome, quantidade de fibras, origem/destino, estado, comprimento e observações conforme os campos apresentados.',
+    'A quantidade de fibras deve refletir a identificação real do cabo. Não escolha uma capacidade padrão sem confirmar o projeto ou a etiqueta do cabo.',
+    'Associe o traçado geográfico ao registro de cabo quando o fluxo de cadastro solicitar. A linha no mapa e o cadastro físico são entidades distintas.',
+    'Ao importar KMZ, as linhas podem ser criadas como cabos com quantidade padrão selecionada. Revise os dados importados antes de tratar o inventário como validado em campo.'
   ]},
-  { id:'cabos-rotas', title:'Cabos, enlaces e rotas MPLS', icon:Network, content:[
-    'O cadastro de cabos registra código, nome, tipo, quantidade de fibras, origem, destino, estado, comprimento e observações.',
-    'O desenho da rota é um elemento geográfico separado do inventário de cabo; confirme a associação entre ambos quando aplicável.',
-    'Rotas MPLS devem usar equipamentos do inventário associados aos hosts do Zabbix. Pontos passivos e trechos físicos precisam ser documentados na topologia.',
-    'Uma sequência de PEs não prova continuidade física do cabo.'
+  { id:'dio', title:'DIOs, portas e conexões físicas', icon:HardDrive, content:[
+    'O DIO é um elemento passivo: ele organiza terminações ópticas, mas não mede potência nem gera telemetria. A leitura vem do equipamento ativo conectado à fibra.',
+    'Na aba DIOs, registre identificação do DIO, porta, conexão, cabo/fibra e, quando aplicável, equipamento ativo e interface do switch. Use um identificador único e mantenha o padrão adotado pela equipe.',
+    'Exemplo de identificação ilustrativa: DIO-SP1-01-P001. Confirme a numeração física no local antes de gravar.',
+    'Uma conexão física deve ser cadastrada somente quando a origem e o destino forem conhecidos. Não associe automaticamente uma fibra a um SFP apenas pelo nome de uma interface.'
   ]},
-  { id:'zabbix', title:'Integração Zabbix e monitoramento', icon:Server, content:[
-    'O conector envia snapshots para /api/v1/connector/report. Os endpoints de integração consultam hosts e itens recebidos no snapshot.',
-    'A associação de monitoramento óptico utiliza itens RX em dBm disponíveis no snapshot e valida a presença do item, direção RX/Receive e unidade dBm.',
-    'Estados conceituais: verde para normal confirmado; vermelho para indisponibilidade confirmada; amarelo para sinal fraco/instabilidade confirmada; cinza para sem leitura ou sem comunicação.',
-    'Limites e alertas devem usar dados reais e parâmetros validados. Não considerar alarmes ou gráficos concluídos sem validar endpoint, dados e interface.'
+  { id:'caixas', title:'Caixas de emenda (CEO) e subterrâneas', icon:MapPin, content:[
+    'Na aba Caixas de emenda, consulte ou cadastre caixas CEO e SUB. Confira código, nome, tipo, capacidade de fibras, localização e observações.',
+    'A caixa deve existir no mapa para facilitar a seleção geográfica. O registro de caixa usado pelo plano de fusão precisa corresponder à caixa física correta.',
+    'Use Gerar código para sugerir uma identificação, mas confira etiquetas e padrão de campo. Não transforme uma caixa subterrânea em CEO ou vice-versa apenas para fazê-la aparecer no plano.',
+    'Caixas importadas de KMZ podem ser sincronizadas com o inventário de caixas. Confira a classificação e a capacidade antes de cadastrar fusões.'
   ]},
-  { id:'api', title:'APIs de engenharia', icon:Code2, content:[
-    'Prefixo principal: /api/v1/network/engineering.',
-    'GET/POST /assets: listar e criar elementos geográficos. PATCH /assets/{asset_id}: alterar o nome de um elemento.',
-    'GET/POST /documents: listar e criar documentos técnicos. PUT /documents/{document_id}: atualizar registro de inventário DIO.',
-    'GET/POST /fiber/ceo-plans: listar e gravar planos de fusão. GET/POST /fiber/cables, /fiber/boxes e /fiber/fusions: consultar e cadastrar registros.',
-    'GET /fiber/monitoring/status: consultar estado do monitoramento óptico. PUT /fiber/optical-links/{link_id}/monitoring: configurar associação dos itens RX.',
-    'A tabela é uma referência operacional; confira o código da versão implantada antes de tratar qualquer rota como contrato definitivo.'
+  { id:'fusoes', title:'Plano de fusão por cores', icon:Cable, content:[
+    'Abra Plano de fusão das caixas de emenda e selecione a CEO correta. Defina a quantidade de fibras e bandejas conforme a capacidade real da caixa.',
+    'Para cada posição, registre a fibra/cabo de entrada, fibra/cabo de saída, cor, bandeja, posição, estado da fusão e observação. Salve o plano e reabra para confirmar que os dados persistiram.',
+    'A cor identifica a fibra dentro do padrão de identificação adotado; ela não prova por si só que a fibra está conectada a determinado SFP.',
+    'Para documentar um caminho óptico ponta a ponta, é necessário relacionar explicitamente: equipamento de origem, porta/SFP, cabo e fibra, fusões intermediárias, DIO/porta e equipamento/porta de destino.',
+    'A associação SFP deve guardar equipamento, porta, identificação do módulo e sentido/origem-destino. RX/TX e potência só podem ser exibidos quando o Zabbix/conector enviar os itens correspondentes e a associação for validada.',
+    'Status sem leitura deve permanecer como Sem dados/Não coletado. Não apresentar potência simulada como medição real.'
   ]},
-  { id:'desenvolvimento', title:'Desenvolvimento, testes e publicação', icon:ClipboardList, content:[
-    'Confirmar a branch develop antes de alterar. Identificar os arquivos e comportamentos afetados.',
-    'Executar build do frontend quando houver mudança de frontend e testes do backend quando houver mudança de backend.',
-    'Verificar os workflows do GitHub. Confirmar o deploy DEV antes de dizer que a alteração está publicada.',
-    'Testar o fluxo funcional no ambiente DEV, não apenas a compilação. Atualizar esta Wiki e o histórico de alterações junto com a mudança.',
-    'Produção só pode receber alterações mediante autorização e revisão.'
+  { id:'sfp', title:'Enlaces ópticos e SFP', icon:Server, content:[
+    'A aba Enlaces SFP documenta a relação entre as duas pontas ativas de um enlace óptico. Use Novo enlace SFP para abrir o formulário e informar origem, destino e os identificadores disponíveis.',
+    'Confira o equipamento de cada ponta, a porta física, o módulo SFP, o tipo de fibra e o comprimento de onda conforme a etiqueta/ficha técnica do módulo.',
+    'Depois de cadastrar o enlace, use a ação de vínculo/monitoramento RX para associar o item RX correto recebido no snapshot do Zabbix. O sistema valida se o item existe, se representa recepção e se a unidade está em dBm.',
+    'A ação Salvar vínculo e ativar leitura RX configura a associação de monitoramento; ela não cria uma conexão física automaticamente. A continuidade física deve estar documentada no inventário de cabos, DIOs e fusões.',
+    'Para teste, use equipamentos e dados fictícios identificados como TESTE. Não cadastre IPs, portas ou potência fictícios como se fossem dados da rede real.'
   ]},
-  { id:'status', title:'Estado funcional e validações', icon:ClipboardList, content:[
-    'Inventário geográfico: endpoints de leitura e criação identificados.',
-    'Desenho no mapa: ferramentas presentes no frontend; validar o fluxo completo após deploy.',
-    'Plano de fusão: validar clique no mapa, gravação e reabertura do plano.',
-    'DIO e portas: validar geração/manual de IDs e vínculo com fibra e porta do switch.',
-    'Zabbix e telemetria óptica: validar recebimento real do conector e itens RX.',
-    'Alarmes e gráficos históricos completos: não declarar concluídos sem verificação específica.'
+  { id:'topologia', title:'Topologia e conexões físicas', icon:Network, content:[
+    'A aba Topologia apresenta as conexões físicas documentadas. Use Registrar conexão física para relacionar os ativos e portas conhecidos.',
+    'Antes de salvar, confira a ponta A, a ponta B, a porta de cada lado e o cabo/fibra intermediário. Uma relação incompleta pode produzir um caminho visual incorreto.',
+    'Use Traçar caminho para visualizar a sequência de conexões cadastradas. O caminho representa somente os vínculos registrados; trechos ausentes não devem ser presumidos.',
+    'Se uma conexão estiver errada, remova o vínculo correspondente e registre novamente com os dados confirmados. A remoção de conexão não deve ser confundida com a exclusão do cabo ou do equipamento.'
+  ]},
+  { id:'importacao', title:'Importar KML / KMZ', icon:FileUp, content:[
+    'No menu Importar KML / KMZ, selecione um arquivo .kml ou .kmz e escolha a quantidade padrão de fibras para os cabos importados. Depois clique Importar para o inventário.',
+    'Os pontos importados são classificados como POPs e as linhas como traçados/cabos planejados. A importação preserva pastas e metadados de origem quando disponíveis e reimportações do mesmo conteúdo podem atualizar os mesmos elementos.',
+    'A importação não cria automaticamente enlaces lógicos entre POPs. Revise nomes, classificação, códigos e quantidade de fibras antes de usar os dados em operação.',
+    'Na Engenharia de Rede, a ferramenta de referência pode usar somente linhas como base visual temporária. Essa camada de referência não é a mesma coisa que importar elementos para o inventário.',
+    'Remover importações KMZ exclui os ativos e arquivos criados pelo importador, preservando outros registros. A operação pode ser bloqueada quando houver conexões físicas vinculadas; nesse caso, remova ou reassocie os vínculos primeiro.',
+    'Faça backup e confira o conteúdo antes de remover importações. Não use a limpeza de KMZ para apagar cabos desenhados manualmente.'
+  ]},
+  { id:'zabbix', title:'Integrações e Zabbix', icon:Server, content:[
+    'A tela Integrações mostra o estado da integração Zabbix, modo de operação, versão e mensagem retornada pelo backend.',
+    'O modelo atual utiliza conector instalado dentro da rede privada. Ele consulta o Zabbix e envia snapshots para a API do SL Monitor; a aplicação não deve expor diretamente a API do Zabbix na internet.',
+    'O Zabbix é consultado em modo somente leitura. No Zabbix 4.4.10, a autenticação de referência é user.login; não presuma suporte a tokens de API sem validar a versão.',
+    'Se aparecer Aguardando / indisponível, confira se o conector está instalado, configurado com URL/credenciais corretas, consegue alcançar o Zabbix e enviou um relatório recente.',
+    'O estado de interface depende do dado recebido. Para potência óptica, associe o item RX correto e confirme a unidade dBm. Sem item válido, a interface deve mostrar Sem dados/Não coletado.'
+  ]},
+  { id:'alarmes', title:'Alarmes e eventos', icon:Activity, content:[
+    'O menu Alarmes e eventos está acessível, mas o código atual informa que o módulo ainda está em desenvolvimento e que a integração de alarmes e histórico é uma etapa futura.',
+    'Não use esta tela como central de alarmes operacional até que a integração esteja implementada e validada. Para estado disponível hoje, consulte os dados efetivamente exibidos nos módulos de equipamento, enlace e Backbone P2P.'
+  ]},
+  { id:'seguranca', title:'Ambientes, segurança e boas práticas', icon:ShieldCheck, content:[
+    'Desenvolvimento usa a branch develop e produção usa main. Alterações devem ser implementadas e testadas primeiro em DEV; produção só recebe mudanças após revisão e autorização explícita.',
+    'Não inserir senhas, tokens, chaves privadas ou dados pessoais no código, na Wiki ou em arquivos versionados. Configure segredos no ambiente apropriado.',
+    'A integração Zabbix é somente leitura. Não alterar equipamentos ou configurações do Zabbix pelo SL Monitor.',
+    'Não inventar estados, valores de potência, conexões ou rotas. Se o dado não chegou, mostrar Sem dados/Não coletado e investigar a origem.',
+    'Antes de excluir cabo, conexão física, caixa ou importação, confira os vínculos e o impacto. Exclusão de ativo geográfico e remoção de vínculo físico são operações diferentes.'
+  ]},
+  { id:'solucao-problemas', title:'Solução de problemas', icon:ClipboardList, content:[
+    'Equipamento não aparece: confira Integrações, último relatório do conector, host no Zabbix e filtros de pesquisa.',
+    'Sem interfaces ou histórico: verifique se o conector enviou interfaces e amostras reconhecidas; aguarde novos relatórios e atualize a tela.',
+    'Elemento não aparece no mapa: confira se foi salvo, se a camada está visível e se o filtro não está ocultando o tipo.',
+    'Plano de fusão não abre: confirme que o ponto está classificado como CEO e que existe registro de caixa correspondente no inventário.',
+    'SFP sem potência: confira se existe item RX no snapshot, se a direção é RX/Receive, se a unidade é dBm e se o vínculo foi salvo.',
+    'Importação falhou: confira extensão KML/KMZ, integridade do arquivo, tamanho e se há geometrias válidas. Arquivos KMZ devem conter um KML.',
+    'Durante desenho do mapa, não troque de ferramenta antes de concluir ou cancelar o traçado. Se o mapa for atualizado, verifique se o modo de edição continua ativo.'
+  ]},
+  { id:'desenvolvimento', title:'Atualizações e validação', icon:RefreshCw, content:[
+    'Toda mudança funcional deve atualizar esta Wiki e o documento docs/WIKI.md. A documentação deve refletir o que existe no código, não funcionalidades apenas planejadas.',
+    'Após mudança de frontend, executar build. Após mudança de backend, executar testes correspondentes. Conferir workflows e deploy do ambiente DEV.',
+    'Validar o fluxo funcional no DEV: abrir a tela, executar a operação, atualizar/reabrir e conferir persistência. Build aprovado não prova que o fluxo está correto.',
+    'Registrar separadamente: implementado, testado em DEV, implantado em DEV e publicado em produção. Não declarar produção atualizada sem autorização e confirmação do deploy.'
   ]}
 ];
 
 export default function Wiki() {
   const [query,setQuery]=useState('');
-  const [selected,setSelected]=useState('objetivo');
+  const [selected,setSelected]=useState('inicio');
   const filtered=useMemo(()=>{
     const term=query.trim().toLocaleLowerCase('pt-BR');
     if(!term)return sections;
@@ -113,19 +158,19 @@ export default function Wiki() {
       .sl-wiki-footer{margin-top:15px;text-align:right;color:var(--muted,#64748b);font-size:11px}
       @media(max-width:760px){.sl-wiki-layout{grid-template-columns:1fr}.sl-wiki-nav{position:static;max-height:230px}.sl-wiki-article{padding:17px}.sl-wiki-article h3{font-size:20px}}
     `}</style>
-    <div className="panel-head"><div><h2><BookOpen size={21}/> Wiki técnica do SL Monitor</h2><p>Documentação operacional integrada ao sistema • Backbone Sem Limite Telecom</p></div><span className="tag">DOCUMENTAÇÃO</span></div>
-    <div className="sl-wiki-search"><Search size={17}/><input aria-label="Buscar na Wiki" value={query} onChange={e=>{setQuery(e.target.value);setSelected('');}} placeholder="Buscar assunto, equipamento, procedimento ou API..."/></div>
+    <div className="panel-head"><div><h2><BookOpen size={21}/> Manual do SL Monitor</h2><p>Guia passo a passo dos módulos • Backbone Sem Limite Telecom</p></div><span className="tag">CENTRAL DE AJUDA</span></div>
+    <div className="sl-wiki-search"><Search size={17}/><input aria-label="Buscar na Wiki" value={query} onChange={e=>{setQuery(e.target.value);setSelected('');}} placeholder="Buscar função, equipamento, procedimento ou erro..."/></div>
     <div className="sl-wiki-layout">
       <nav className="sl-wiki-nav" aria-label="Seções da Wiki">
-        <b>CONTEÚDO</b>
+        <b>MANUAL • {filtered.length} TÓPICOS</b>
         {filtered.map(section=>{const Icon=section.icon;return <button type="button" key={section.id} className={current?.id===section.id?'active':''} onClick={()=>setSelected(section.id)}><Icon size={16}/><span>{section.title}</span><ChevronRight size={15}/></button>;})}
         {!filtered.length&&<p>Nenhum tópico encontrado.</p>}
       </nav>
       <article className="sl-wiki-article">
-        {current?<><div className="sl-wiki-kicker">MANUAL DO SISTEMA</div><h3>{current.title}</h3>{current.content.map((paragraph,index)=><p key={index}>{paragraph}</p>)}</>:<p>Nenhum conteúdo corresponde à busca.</p>}
-        <div className="sl-wiki-note"><RefreshCw size={16}/><span>Esta documentação deve ser atualizada sempre que uma função, tela, API ou procedimento do SL Monitor for alterado.</span></div>
+        {current?<><div className="sl-wiki-kicker">MANUAL OPERACIONAL • SL MONITOR</div><h3>{current.title}</h3>{current.content.map((paragraph,index)=><p key={index}>{paragraph}</p>)}</>:<p>Nenhum conteúdo corresponde à busca.</p>}
+        <div className="sl-wiki-note"><ShieldCheck size={16}/><span>Use sempre dados confirmados em campo. Funções em desenvolvimento ou sem telemetria recebida estão identificadas no manual; não trate dados ausentes como falhas confirmadas.</span></div>
       </article>
     </div>
-    <div className="sl-wiki-footer">Wiki do SL Monitor • Revisão documental: 06/12/2026 • Branch de desenvolvimento: develop • Atualizada com a correção da barra do mapa</div>
+    <div className="sl-wiki-footer">Manual do SL Monitor • Conteúdo baseado nas funções identificadas na branch develop • Revisão: 06/12/2026</div>
   </section>;
 }
