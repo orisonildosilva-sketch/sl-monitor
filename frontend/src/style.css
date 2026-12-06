@@ -331,3 +331,49 @@ tbody tr:hover{background:#f6f9fc}
 .monitor-search{width:100%}
 .registered-pops{margin-top:4px}
 @media(max-width:640px){.monitoring-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.monitoring-summary>div{padding:10px}.monitoring-summary b{font-size:20px}.monitor-device{align-items:flex-start;flex-wrap:wrap}.monitor-state{margin-left:24px}.monitor-device-main{width:calc(100% - 28px);flex:1}}
+
+
+/* Dashboard NOC para backbone óptico ponto a ponto */
+.backbone-dashboard{background:#0b1424!important;color:#e7eef8!important;border:1px solid #26364d!important;box-shadow:0 14px 40px rgba(4,12,24,.18)!important}
+.backbone-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:22px}
+.backbone-heading h2{color:#f4f7fb;margin:7px 0;font-size:25px}
+.backbone-heading p,.bb-panel-head p{color:#91a3bb;margin:0;font-size:13px}
+.backbone-heading .eyebrow{color:#5ea8ff}
+.backbone-dashboard .refresh{background:#16263c;color:#dce9f8;border-color:#334963}
+.backbone-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.backbone-kpis article,.bb-panel{background:#111f33;border:1px solid #273b55;border-radius:13px;padding:16px;min-width:0}
+.backbone-kpis article{display:flex;flex-direction:column;gap:7px}
+.backbone-kpis article>span{font-size:10px;letter-spacing:.12em;color:#8ca2bd;font-weight:800}
+.backbone-kpis article>b{font-size:29px;color:#f4f8ff;font-variant-numeric:tabular-nums}
+.backbone-kpis small{font-size:11px;color:#8297b2}
+.bb-green{color:#35d18a!important}.bb-red{color:#ff5c67!important}
+.backbone-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);gap:14px}
+.bb-panel{padding:17px}
+.bb-wide{grid-column:1/-1}
+.bb-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.bb-panel-head h3{color:#edf4ff;font-size:15px;margin:0 0 5px}
+.bb-live{font-size:10px;letter-spacing:.12em;color:#58d99b;font-weight:800;display:flex;align-items:center;gap:7px}
+.bb-live i{width:7px;height:7px;border-radius:50%;background:#35d18a;box-shadow:0 0 0 4px #1d473d}
+.bb-link-list,.bb-optic-list{display:flex;flex-direction:column}
+.bb-link-row{display:grid;grid-template-columns:10px minmax(90px,1fr) minmax(100px,1.3fr) minmax(90px,1fr) auto;align-items:center;gap:12px;padding:14px 4px;border-top:1px solid #26374d}
+.bb-status{width:9px;height:9px;border-radius:50%;background:#8291a6}
+.bb-status.is-up{background:#35d18a;box-shadow:0 0 0 4px #1d473d}
+.bb-status.is-down{background:#ff4f5e;box-shadow:0 0 0 4px #512a37}
+.bb-pop{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bb-pop small{font-size:9px;color:#8095b0;letter-spacing:.12em}
+.bb-pop b{font-size:13px;color:#edf4ff;overflow-wrap:anywhere}
+.bb-fiber-line{display:flex;align-items:center;gap:8px;min-width:0}
+.bb-fiber-line>span{height:2px;flex:1;background:linear-gradient(90deg,#268bff,#35d18a);min-width:10px}
+.bb-fiber-line small{font-size:10px;color:#93a8c2;white-space:nowrap}
+.bb-pill{font-size:9px;color:#a9b8ca;background:#26364b;border-radius:20px;padding:6px 8px;white-space:nowrap}
+.bb-pill.bb-green{background:#173e35}.bb-pill.bb-red{background:#4a2730}
+.bb-optic-row{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 0;border-top:1px solid #26374d}
+.bb-optic-kind{font-size:9px;font-weight:800;color:#75b7ff;background:#1a3553;border-radius:5px;padding:5px;text-align:center}
+.bb-optic-row>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bb-optic-row b{font-size:12px;color:#e7eef8}.bb-optic-row small{font-size:10px;color:#8196b0;overflow-wrap:anywhere}
+.bb-optic-row>strong{font-size:12px;color:#f3f7fc;font-variant-numeric:tabular-nums}
+.bb-health-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #26374d;font-size:12px;color:#9aacc3}
+.bb-health-row b{color:#eaf2fc;white-space:nowrap}
+.bb-note{font-size:11px;line-height:1.55;color:#9caec4;background:#192a40;border-left:3px solid #e2a93a;padding:11px;margin-top:14px;border-radius:4px}
+.backbone-dashboard .module-message{color:#a1b3ca}
+@media(max-width:760px){.backbone-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.backbone-grid{grid-template-columns:1fr}.bb-wide{grid-column:auto}.backbone-heading{flex-direction:column}.bb-link-row{grid-template-columns:9px 1fr 1fr;gap:8px}.bb-fiber-line{grid-column:2/4;grid-row:2}.bb-link-row>.bb-pill{grid-column:3;grid-row:1;justify-self:end}.bb-pop b{font-size:12px}}
