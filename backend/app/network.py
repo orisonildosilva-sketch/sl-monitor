@@ -384,6 +384,24 @@ async def import_google_earth(file: UploadFile = File(...), fiber_count: int = Q
         "mensagem":"Dados importados no mapa de engenharia, com pasta e classificação de origem preservadas. Reimportações atualizam os mesmos elementos."}
 
 
+@router.delete("/import/google-earth")
+def remove_imported_google_earth():
+    """Remove somente ativos e arquivos criados pelo importador KMZ/KML."""
+    db_guard()
+    with connection() as conn:
+        refs = conn.execute("""SELECT count(*)::int AS total
+            FROM backbone_physical_connections c
+            JOIN network_map_assets a ON a.id=c.from_asset_id OR a.id=c.to_asset_id
+            WHERE a.properties->>'source'='Google Earth KMZ'""").fetchone()
+        if refs and refs["total"]:
+            raise HTTPException(409, f"Existem {refs['total']} conexões físicas vinculadas a elementos importados. Remova ou reassocie esses vínculos antes de limpar os KMZ.")
+        deleted = conn.execute("""DELETE FROM network_map_assets
+            WHERE properties->>'source'='Google Earth KMZ' RETURNING id""").fetchall()
+        sources = conn.execute("DELETE FROM network_kmz_sources RETURNING id").fetchall()
+    return {"ok": True, "assets_deleted": len(deleted), "sources_deleted": len(sources),
+            "message": "Importações KMZ/KML removidas; demais registros preservados."}
+
+
 @router.get("/export/google-earth.kmz")
 def export_google_earth_kmz():
     """Exporta POPs e traçados físicos cadastrados; nunca cria rotas fictícias."""
