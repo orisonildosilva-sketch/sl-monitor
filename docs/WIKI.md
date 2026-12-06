@@ -79,6 +79,8 @@ CEO significa caixa de emenda e SUB significa caixa subterrânea. São categoria
 
 ### 5.1 Mapa e desenho
 
+A barra superior do mapa apresenta botões com ícone, nome completo e dica de uso. As ações são: **Visualizar / selecionar**, **Desenhar cabo**, **Enlace PTP**, **Caixa de emenda**, **Caixa subterrânea**, **Cadastrar DIO**, **POP / datacenter**, **Equipamento MPLS** e **Buscar elemento**. A barra reorganiza os botões em várias linhas para evitar sobreposição em telas estreitas. A orientação exibida informa: pontos recebem um clique; cabos e enlaces recebem vários pontos e exigem concluir o traçado.
+
 1. Abrir Engenharia de Rede / mapa.
 2. Escolher a ferramenta na barra superior: cabo, enlace PTP, caixa de emenda, caixa subterrânea, DIO, POP ou equipamento MPLS.
 3. Para pontos, marcar a localização no mapa. Para linhas, marcar os vértices do traçado e concluir o desenho.
@@ -225,3 +227,4 @@ Sempre que uma alteração for feita no projeto:
 |---|---|---|
 | 06/12/2026 | Inicial | Criação da Wiki técnica consolidando arquitetura, inventário backbone, DIO, plano de fusão, Zabbix, APIs e fluxo de desenvolvimento. |
 | 06/12/2026 | Em desenvolvimento | Adicionada edição do nome do elemento diretamente pela janela aberta ao clicar no marcador do mapa; atualização restrita ao campo nome. |
+| 06/12/2026 | `89ccb9eff423fbae2b6e83aa1ed3931f715a49c1` | Barra superior do mapa reorganizada com botões nomeados, ícones legíveis, quebra automática de linha e instruções de uso para pontos e traçados. |
