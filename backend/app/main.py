@@ -285,6 +285,71 @@ def zabbix_optical_items():
             "items": candidates[:5000],
             "notice": None if candidates else "Nenhum item identificado como óptico. Verifique os itens SNMP configurados no Zabbix para os equipamentos."}
 
+
+def _resource_category(item: dict) -> str | None:
+    label = (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
+    if any(x in label for x in ("cpu", "processor", "system.cpu", "load average")):
+        return "CPU"
+    if any(x in label for x in ("memory", "memória", "memoria", "vm.memory", "swap")):
+        return "MEMORY"
+    if any(x in label for x in ("temperature", "temperatura", "temp sensor", "thermal")):
+        return "TEMPERATURE"
+    if any(x in label for x in ("sfp", "optical", "transceiver", "rx power", "tx power",
+                                  "receive power", "transmit power", "dbm", "laser")):
+        return "OPTICAL"
+    if any(x in label for x in ("net.if", "interface", "ethernet", "if.in", "if.out",
+                                  "incoming traffic", "outgoing traffic", "bits received", "bits sent")):
+        return "INTERFACE"
+    return None
+
+
+@app.get("/api/v1/network/devices/{device_id}/resources", tags=["monitoring"])
+def device_resource_overview(device_id: str, hours: int = Query(default=24, ge=1, le=720)):
+    """Retorna métricas atuais do snapshot Zabbix e histórico já armazenado para um equipamento."""
+    if not os.getenv("DATABASE_URL"):
+        raise HTTPException(503, "Banco de dados não configurado.")
+    with connection() as conn:
+        device = conn.execute("""SELECT id,hostname,display_name,vendor,model,device_type,
+            management_ip::text AS management_ip,zabbix_hostid,site_id
+            FROM network_devices WHERE id=%s""", (device_id,)).fetchone()
+        if not device:
+            raise HTTPException(404, "Equipamento não encontrado no inventário.")
+        history = conn.execute("""SELECT metric_key,metric_value,unit,observed_at
+            FROM monitoring_samples WHERE device_id=%s
+            AND observed_at >= now() - (%s * interval '1 hour')
+            ORDER BY observed_at DESC LIMIT 5000""", (device_id, hours)).fetchall()
+    report = _latest_connector_report or {}
+    hostid = str(device["zabbix_hostid"] or "")
+    current = []
+    for item in report.get("items", []):
+        if str(item.get("hostid") or "") != hostid:
+            continue
+        category = _resource_category(item)
+        if not category:
+            continue
+        current.append({
+            "category": category,
+            "name": str(item.get("name") or item.get("key_") or "Item Zabbix"),
+            "key": str(item.get("key_") or ""),
+            "itemid": str(item.get("itemid") or ""),
+            "lastvalue": item.get("lastvalue"),
+            "units": str(item.get("units") or ""),
+            "lastclock": item.get("lastclock"),
+        })
+    categories = {key: [item for item in current if item["category"] == key]
+                  for key in ("CPU", "MEMORY", "TEMPERATURE", "INTERFACE", "OPTICAL")}
+    return {
+        "device": dict(device),
+        "current": categories,
+        "history": [dict(row) for row in history],
+        "current_items_count": len(current),
+        "history_count": len(history),
+        "last_connector_seen": report.get("received_at"),
+        "source": "ZABBIX",
+        "notice": "Somente valores recebidos do Zabbix são exibidos. Categorias sem itens ficam sem dados."
+    }
+
+
 @app.post("/api/v1/connector/report", tags=["connector"])
 def connector_report(payload: dict, x_connector_key: str | None = Header(default=None)):
     global _latest_connector_report
@@ -318,7 +383,7 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
                 sample_rows = []
                 history_terms = ("sfp", "optical", "transceiver", "rx power", "tx power",
                     "receive power", "transmit power", "dbm", "temperature", "voltage",
-                    "bias current", "net.if.in", "net.if.out", "incoming traffic",
+                    "bias current", "cpu", "processor", "memory", "memória", "memoria", "vm.memory", "swap", "net.if.in", "net.if.out", "incoming traffic",
                     "outgoing traffic", "bits received", "bits sent", "interface traffic")
                 for item in items:
                     label = (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
