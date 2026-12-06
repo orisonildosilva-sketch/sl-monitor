@@ -12,7 +12,7 @@ const TYPES = [
 ];
 const emptyTech = {fiber_count:'24',cable_type:'ASU/ADSS',origin:'',destination:'',olt:'',pon_port:'',splitter_ratio:'1:8',cto_capacity:'16',cto_used:'0',fiber_number:'',attenuation_db:'',radio_brand:'',radio_model:'',frequency_ghz:'',channel_mhz:'',polarization:'',tx_power_dbm:'',antenna_gain_dbi:'',height_m:'',distance_km:'',capacity_mbps:'',ip_a:'',ip_b:'',vlan:'',notes:''};
 
-export default function NetworkEngineering() {
+export default function NetworkEngineering({ onBack }) {
   const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), drawListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null);
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState(''), [mapNotice,setMapNotice]=useState('');
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
@@ -247,7 +247,7 @@ export default function NetworkEngineering() {
   const toggleLayer=(type)=>setVisibleLayers(old=>({...old,[type]:!old[type]}));
   const applyFavorite=(v)=>{setFavoriteView(v);const all={POP:true,OLT:true,CTO:true,SPLITTER:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:true,CUSTOMER:true,MANHOLE:true,OTHER:true};const next=v==='fttx'?{...all,PTP_LINK:false,RADIO:false}:v==='ptp'?{...all,FIBER_CABLE:false,CTO:false,SPLITTER:false,OLT:false}:v==='sites'?{...all,FIBER_CABLE:false,PTP_LINK:false}:all;setVisibleLayers(next);};
   return <div className="panel module-view engineering">
-    <div className="panel-head"><div><h2>Engenharia de Rede</h2><p>Gestão operacional FTTx, backbone, fusões ópticas e enlaces PTP</p></div><span className="tag">FTTx • PTP • KMZ</span></div>
+    <div className="panel-head"><div><h2>Engenharia de Rede</h2><p>Gestão operacional FTTx, backbone, fusões ópticas e enlaces PTP</p></div><div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}><span className="tag">FTTx • PTP • KMZ</span><button type="button" className="refresh" onClick={onBack} aria-label="Voltar ao menu principal">← Menu principal</button></div></div>
     <nav aria-label="Atalhos da engenharia" style={{display:'flex',gap:8,flexWrap:'wrap',padding:'12px 0 16px',position:'sticky',top:0,zIndex:5,background:'var(--panel-bg, var(--card, #fff))'}}>
       {[['FTTx e PTP','#engineering-grid',''],['Cabos, caixas e splitters','#fiber-inventory',''],['Plano de fusão CEO','#ceo-fusion-plans',''],['Enlaces SFP','#fiber-inventory','enlaces'],['Importar KMZ','#engineering-import',''],['Inventário','#engineering-records','']].map(([label,target,tab])=><button key={label} type="button" className="refresh" onClick={()=>{if(tab)setFiberTab(tab);document.querySelector(target)?.scrollIntoView({behavior:'smooth',block:'start'});}} style={{padding:'9px 13px',borderRadius:8,fontWeight:650}}>{label}</button>)}
     </nav>
