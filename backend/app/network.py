@@ -27,6 +27,7 @@ class DeviceIn(BaseModel):
     vendor:str|None=None
     model:str|None=None
     management_ip:IPvAnyAddress|None=None
+    zabbix_hostid:str|None=Field(default=None,max_length=80)
 
 class LinkIn(BaseModel):
     code:str=Field(min_length=1,max_length=60)
@@ -104,11 +105,11 @@ def create_device(data:DeviceIn):
     try:
         with connection() as conn:
             row=conn.execute("""INSERT INTO network_devices
-              (site_id,hostname,display_name,vendor,model,device_type,management_ip)
-              VALUES(%s,%s,%s,%s,%s,%s,%s)
+              (site_id,hostname,display_name,vendor,model,device_type,management_ip,zabbix_hostid)
+              VALUES(%s,%s,%s,%s,%s,%s,%s,%s)
               RETURNING id,hostname,display_name,vendor,model,device_type,management_ip::text AS management_ip""",
               (data.site_id,data.hostname,data.display_name,data.vendor,data.model,data.device_type,
-               str(data.management_ip) if data.management_ip else None)).fetchone()
+               str(data.management_ip) if data.management_ip else None,data.zabbix_hostid)).fetchone()
         return dict(row)
     except Exception as exc:
         raise HTTPException(409,f"Não foi possível cadastrar equipamento. Verifique POP e hostname. ({type(exc).__name__})")
