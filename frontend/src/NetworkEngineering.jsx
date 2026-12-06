@@ -271,7 +271,12 @@ export default function NetworkEngineering({ onBack }) {
     };
     start(); return()=>{cancelled=true;if(window.gm_authFailure===authFailure)delete window.gm_authFailure;};
   },[]);
-  useEffect(()=>{if(ready&&window.google?.maps)renderAssets(assets);},[assets,ready,visibleLayers,fiberMonitorStatuses,mapMode]);
+  useEffect(()=>{
+    // Não recria os overlays enquanto o usuário estiver desenhando, editando ou preenchendo um novo elemento.
+    // A consulta automática de status óptico (30s) não pode interromper uma edição em andamento.
+    const editingInProgress = mapMode !== 'visualizar' || Boolean(selectedEdit) || Boolean(geometry) || drawPath.current.length > 0;
+    if(ready && window.google?.maps && !editingInProgress) renderAssets(assets);
+  },[assets,ready,visibleLayers,fiberMonitorStatuses,mapMode,selectedEdit,geometry]);
   useEffect(()=>{if(ready&&window.google?.maps)renderReferenceLines();},[ready,referenceLines,showReferenceLines]);
 
   function cancelMapEdit(){
