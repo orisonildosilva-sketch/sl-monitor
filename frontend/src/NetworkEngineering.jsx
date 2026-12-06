@@ -148,7 +148,7 @@ export default function NetworkEngineering({ onBack }) {
             const openFiberActions=async(event)=>{
               const ruptureId='rupture-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
               const removeId='remove-fiber-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
-              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<b>'+safe(item.name)+'</b><br>'+safe(item.code)+'<br><button id="edit-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'')+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Editar / mover traçado</button><button id="'+ruptureId+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Registrar rompimento aqui</button><button id="'+removeId+'" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer;color:#b91c1c">Remover fibra</button><button id="remove-all-fibers" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer;color:#b91c1c;font-weight:700">Remover todas as fibras desenhadas</button>'});
+              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<div style="display:flex;flex-direction:column;gap:2px;min-width:90px;font:12px Arial,sans-serif"><button id="edit-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'')+'" type="button" style="border:0;background:#fff;padding:5px 8px;text-align:left;cursor:pointer">Editar</button><button id="'+ruptureId+'" type="button" style="border:0;background:#fff;padding:5px 8px;text-align:left;cursor:pointer">Romper</button><button id="'+removeId+'" type="button" style="border:0;background:#fff;color:#b91c1c;padding:5px 8px;text-align:left;cursor:pointer">Excluir</button></div>'});
               info.open({map:map.current});
               window.google.maps.event.addListenerOnce(info,'domready',()=>{
                 const editLineButton=document.getElementById('edit-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,''));
@@ -161,18 +161,14 @@ export default function NetworkEngineering({ onBack }) {
                   const removePanel=()=>{if(panel){editMenu.close();panel=null;}saveButton=null;statusNode=null;};
                   const addButton=(label,onClick,primary=false)=>{
                     const button=document.createElement('button');button.type='button';button.textContent=label;
-                    button.style.cssText='padding:8px 12px;margin:4px;border:1px solid '+(primary?'#1d4ed8':'#cbd5e1')+';border-radius:7px;background:'+(primary?'#2563eb':'#fff')+';color:'+(primary?'#fff':'#172033')+';font-weight:700;cursor:pointer;box-shadow:0 1px 4px #0002';
+                    button.style.cssText='padding:5px 8px;margin:0;border:0;border-radius:3px;background:'+(primary?'#eff6ff':'#fff')+';color:'+(primary?'#1d4ed8':'#172033')+';font:12px Arial,sans-serif;text-align:left;cursor:pointer';
                     button.addEventListener('click',(event)=>{event.preventDefault();event.stopPropagation();if(!button.disabled)onClick(event);});panel.appendChild(button);return button;
                   };
                   const showPanel=(heading,description)=>{
                     removePanel();panel=document.createElement('div');
-                    panel.style.cssText='display:flex;flex-direction:column;gap:5px;min-width:190px;padding:7px;background:#fff;color:#172033;font:13px Arial,sans-serif;pointer-events:auto';
-                    const title=document.createElement('div');title.textContent=heading;title.style.cssText='font-weight:800;margin-bottom:5px';
-                    const detail=document.createElement('div');detail.textContent=description;detail.style.cssText='margin-bottom:7px';
-                    statusNode=document.createElement('div');statusNode.setAttribute('role','status');statusNode.setAttribute('aria-live','polite');statusNode.style.cssText='min-height:16px;margin:5px 0;color:#1d4ed8;font-weight:700';
-                    title.style.cssText='font-weight:800;margin-bottom:2px';
-                    detail.style.cssText='margin-bottom:3px;color:#475569';
-                    panel.append(title,detail,statusNode);
+                    panel.style.cssText='display:flex;flex-direction:column;gap:1px;min-width:90px;padding:3px;background:#fff;color:#172033;font:12px Arial,sans-serif;pointer-events:auto';
+                    statusNode=document.createElement('div');statusNode.setAttribute('role','status');statusNode.setAttribute('aria-live','polite');statusNode.style.cssText='font-size:11px;margin:3px 5px;color:#1d4ed8;font-weight:600';
+                    panel.append(statusNode);
                     editMenu.setContent(panel);editMenu.open({map:map.current});
                   };
                   const cleanup=()=>{line.setEditable(false);line.setDraggable(false);removePanel();};
@@ -199,7 +195,7 @@ export default function NetworkEngineering({ onBack }) {
                       setError(error.message||'Falha ao salvar o traçado.');
                     }
                   };
-                  const actionButtons=()=>{saveButton=addButton('Salvar alterações',save,true);addButton('Restaurar original',restore);addButton('Cancelar / fechar',()=>{line.setPath(originalPath);cleanup();});};
+                  const actionButtons=()=>{saveButton=addButton('Salvar',save,true);addButton('Desfazer',restore);addButton('Fechar',()=>{line.setPath(originalPath);cleanup();});};
                   const setMode=(next)=>{
                     line.setEditable(next==='points');line.setDraggable(next==='move');
                     if(next==='points')showPanel('Editando pontos · '+(item.code||item.name),'Arraste os vértices. Para inserir ponto, arraste o ponto intermediário entre dois vértices.');
@@ -207,8 +203,8 @@ export default function NetworkEngineering({ onBack }) {
                     actionButtons();
                   };
                   showPanel('Editar fibra · '+(item.code||item.name),'Escolha uma operação. A linha ficará destacada enquanto estiver em edição.');
-                  addButton('Editar pontos / curvas',()=>setMode('points'),true);
-                  addButton('Mover linha inteira',()=>setMode('move'));
+                  addButton('Editar pontos',()=>setMode('points'),true);
+                  addButton('Mover',()=>setMode('move'));
                   addButton('Cancelar',cleanup);
                 };
                 const ruptureButton=document.getElementById(ruptureId);
