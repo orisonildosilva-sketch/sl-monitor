@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 190" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 205" role="img" aria-labelledby="title">
 <title id="title">Sem Limite Telecom</title>
 <defs>
  <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#123baf"/><stop offset=".55" stop-color="#087cc4"/><stop offset="1" stop-color="#35b6e5"/></linearGradient>
@@ -10,5 +10,5 @@
 </g>
 <path d="M18 145 Q280 116 542 145" fill="none" stroke="url(#blue)" stroke-width="7" stroke-linecap="round"/>
 <text x="280" y="169" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="47" font-weight="900" letter-spacing="-2" fill="#111827">SEM LIMITE</text>
-<text x="431" y="188" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="800" letter-spacing="1" fill="#f47724">TELECOM</text>
+<text x="431" y="198" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="800" letter-spacing="1" fill="#f47724">TELECOM</text>
 </svg>
