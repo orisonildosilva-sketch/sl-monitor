@@ -161,32 +161,35 @@ function GoogleNetworkMap() {
 function BackboneP2PDashboard() {
   const [links,setLinks]=useState([]);
   const [optics,setOptics]=useState([]);
+  const [devices,setDevices]=useState([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
   const [updated,setUpdated]=useState(null);
   async function load(){
     try{
-      const [lr,or]=await Promise.all([fetch(API+'/api/v1/network/links'),fetch(API+'/api/v1/integrations/zabbix/optical-items')]);
-      const [ld,od]=await Promise.all([lr.json(),or.json()]);
+      const [lr,or,dr]=await Promise.all([fetch(API+'/api/v1/network/links'),fetch(API+'/api/v1/integrations/zabbix/optical-items'),fetch(API+'/api/v1/network/devices')]);
+      const [ld,od,dd]=await Promise.all([lr.json(),or.json(),dr.json()]);
       if(!lr.ok) throw new Error(ld.detail||'Falha ao consultar enlaces do backbone.');
-      setLinks(ld.items||[]);setOptics(od.items||[]);setUpdated(new Date());setError('');
+      setLinks(ld.items||[]);setOptics(od.items||[]);setDevices(dd.items||[]);setUpdated(new Date());setError('');
     }catch(e){setError(e.message||'Falha no monitoramento do backbone.');}
     finally{setLoading(false);}
   }
   useEffect(()=>{load();const t=window.setInterval(load,30000);return()=>window.clearInterval(t);},[]);
   const up=links.filter(x=>String(x.operational_status||'').toUpperCase()==='UP');
   const protectedLinks=links.filter(x=>x.is_protected);
-  const metric=(link)=>optics.filter(x=>x.inventory_device && (x.inventory_device===link.site_a||x.inventory_device===link.site_b));
+  const backbonePopNames=new Set(links.flatMap(l=>[l.site_a,l.site_b]));
+  const backboneDevices=devices.filter(d=>backbonePopNames.has(d.site_name));
+  const backboneOptics=optics.filter(m=>backboneDevices.some(d=>d.display_name===m.inventory_device));
   const fmt=(v,u)=>v===undefined||v===null||v===''?'—':String(v)+(u?' '+u:'');
   return <section className="panel module-view backbone-dashboard">
     <div className="backbone-heading"><div><div className="eyebrow">NOC • BACKBONE ÓPTICO</div><h2>Backbone fibra direta POP a POP</h2><p>Visão exclusiva dos enlaces físicos entre pontos de presença. Atualização automática a cada 30 segundos.</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={15} className={loading?'spin':''}/> Atualizar</button></div>
     {error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}
-    <div className="backbone-kpis"><article><span>ENLACES P2P</span><b>{links.length}</b><small>POP a POP cadastrados</small></article><article><span>OPERACIONAIS</span><b className="bb-green">{up.length}</b><small>Status cadastrado como UP</small></article><article><span>PROTEGIDOS</span><b>{protectedLinks.length}</b><small>Com proteção cadastrada</small></article><article><span>LEITURAS SFP</span><b>{optics.length}</b><small>Itens atuais recebidos do Zabbix</small></article></div>
+    <div className="backbone-kpis"><article><span>ENLACES P2P</span><b>{links.length}</b><small>POP a POP cadastrados</small></article><article><span>OPERACIONAIS</span><b className="bb-green">{up.length}</b><small>Status cadastrado como UP</small></article><article><span>PROTEGIDOS</span><b>{protectedLinks.length}</b><small>Com proteção cadastrada</small></article><article><span>LEITURAS SFP</span><b>{backboneOptics.length}</b><small>Itens dos equipamentos dos POPs do backbone</small></article></div>
     <div className="backbone-grid"><section className="bb-panel bb-wide"><div className="bb-panel-head"><div><h3>Mapa lógico dos enlaces diretos</h3><p>Somente conexões POP A → POP B existentes no inventário</p></div><span className="bb-live"><i/> LIVE</span></div>
       {loading&&!links.length?<p className="module-message">Carregando enlaces...</p>:links.length? <div className="bb-link-list">{links.map(l=>{const status=String(l.operational_status||'').toUpperCase();const ok=status==='UP';const down=status==='DOWN';return <article className="bb-link-row" key={l.id}><span className={'bb-status '+(ok?'is-up':down?'is-down':'is-unknown')}></span><div className="bb-pop"> <small>POP A</small><b>{l.site_a}</b></div><div className="bb-fiber-line"><span/><small>{l.medium||'Fibra óptica'} • {l.capacity_bps?((Number(l.capacity_bps)/1e9)>=1?(Number(l.capacity_bps)/1e9)+' Gbps':(Number(l.capacity_bps)/1e6)+' Mbps'):'Capacidade não informada'}</small><span/></div><div className="bb-pop"><small>POP B</small><b>{l.site_b}</b></div><strong className={'bb-pill '+(ok?'bb-green':down?'bb-red':'')}>{status||'SEM STATUS'}</strong></article>})}</div>:<p className="module-message">Nenhum enlace POP a POP cadastrado. Cadastre os enlaces em Fibras e enlaces para aparecerem aqui.</p>}
     </section>
     <section className="bb-panel"><div className="bb-panel-head"><div><h3>Telemetria óptica SFP</h3><p>Último valor recebido por item no Zabbix</p></div></div>
-      {optics.length?<div className="bb-optic-list">{optics.slice(0,30).map((m,i)=><div className="bb-optic-row" key={m.itemid||i}><span className="bb-optic-kind">{m.metric_direction||'SFP'}</span><div><b>{m.zabbix_host||'Host sem nome'}</b><small>{m.name||m.key_}</small></div><strong>{fmt(m.lastvalue,m.units)}</strong></div>)}</div>:<p className="module-message">Nenhuma leitura óptica recebida. Configure no Zabbix os itens SNMP de RX/TX dBm, temperatura e tensão dos módulos.</p>}
+      {backboneOptics.length?<div className="bb-optic-list">{backboneOptics.slice(0,30).map((m,i)=><div className="bb-optic-row" key={m.itemid||i}><span className="bb-optic-kind">{m.metric_direction||'SFP'}</span><div><b>{m.zabbix_host||'Host sem nome'}</b><small>{m.name||m.key_}</small></div><strong>{fmt(m.lastvalue,m.units)}</strong></div>)}</div>:<p className="module-message">Nenhuma leitura SFP vinculada aos equipamentos dos POPs deste backbone. Cadastre os equipamentos em cada POP e associe seus hosts do Zabbix para filtrar somente as pontas A/B.</p>}
     </section>
     <section className="bb-panel"><div className="bb-panel-head"><div><h3>Integridade do backbone</h3><p>Dados de cadastro e coleta</p></div></div><div className="bb-health-row"><span>Enlaces com rota geográfica</span><b>{links.filter(l=>l.route_geojson).length} / {links.length}</b></div><div className="bb-health-row"><span>Enlaces validados em campo</span><b>{links.filter(l=>l.validated_on_site).length} / {links.length}</b></div><div className="bb-health-row"><span>Última atualização</span><b>{updated?updated.toLocaleTimeString('pt-BR'):'—'}</b></div><div className="bb-note">Os valores SFP exibidos são leituras atuais, não histórico. Gráficos temporais e disponibilidade real por enlace dependem da associação das portas A/B e da coleta histórica do Zabbix.</div></section></div>
   </section>;
