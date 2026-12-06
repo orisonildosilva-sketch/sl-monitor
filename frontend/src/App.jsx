@@ -162,15 +162,17 @@ function BackboneP2PDashboard() {
   const [links,setLinks]=useState([]);
   const [optics,setOptics]=useState([]);
   const [devices,setDevices]=useState([]);
+  const [history,setHistory]=useState([]);
+  const [historyMetric,setHistoryMetric]=useState('');
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
   const [updated,setUpdated]=useState(null);
   async function load(){
     try{
-      const [lr,or,dr]=await Promise.all([fetch(API+'/api/v1/network/links'),fetch(API+'/api/v1/integrations/zabbix/optical-items'),fetch(API+'/api/v1/network/devices')]);
-      const [ld,od,dd]=await Promise.all([lr.json(),or.json(),dr.json()]);
+      const [lr,or,dr,hr]=await Promise.all([fetch(API+'/api/v1/network/links'),fetch(API+'/api/v1/integrations/zabbix/optical-items'),fetch(API+'/api/v1/network/devices'),fetch(API+'/api/v1/network/monitoring/history?hours=24&limit=5000')]);
+      const [ld,od,dd,hd]=await Promise.all([lr.json(),or.json(),dr.json(),hr.json()]);
       if(!lr.ok) throw new Error(ld.detail||'Falha ao consultar enlaces do backbone.');
-      setLinks(ld.items||[]);setOptics(od.items||[]);setDevices(dd.items||[]);setUpdated(new Date());setError('');
+      setLinks(ld.items||[]);setOptics(od.items||[]);setDevices(dd.items||[]);setHistory(hd.items||[]);setUpdated(new Date());setError('');
     }catch(e){setError(e.message||'Falha no monitoramento do backbone.');}
     finally{setLoading(false);}
   }
@@ -181,6 +183,12 @@ function BackboneP2PDashboard() {
   const backboneDevices=devices.filter(d=>backbonePopNames.has(d.site_name));
   const backboneOptics=optics.filter(m=>backboneDevices.some(d=>d.display_name===m.inventory_device));
   const fmt=(v,u)=>v===undefined||v===null||v===''?'—':String(v)+(u?' '+u:'');
+  const historyKeys=[...new Set(history.map(x=>x.metric_key))];
+  const activeHistoryKey=historyKeys.includes(historyMetric)?historyMetric:(historyKeys[0]||'');
+  const historyPoints=history.filter(x=>x.metric_key===activeHistoryKey).sort((a,b)=>new Date(a.observed_at)-new Date(b.observed_at));
+  const historyValues=historyPoints.map(x=>Number(x.metric_value)).filter(Number.isFinite);
+  const minValue=historyValues.length?Math.min(...historyValues):0,maxValue=historyValues.length?Math.max(...historyValues):1;
+  const chartPoints=historyPoints.map((x,i)=>{const v=Number(x.metric_value);const y=104-((v-minValue)/(maxValue-minValue||1))*88;const xx=24+(i/Math.max(1,historyPoints.length-1))*752;return xx+','+y;}).join(' ');
   return <section className="panel module-view backbone-dashboard">
     <div className="backbone-heading"><div><div className="eyebrow">NOC • BACKBONE ÓPTICO</div><h2>Backbone fibra direta POP a POP</h2><p>Visão exclusiva dos enlaces físicos entre pontos de presença. Atualização automática a cada 30 segundos.</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={15} className={loading?'spin':''}/> Atualizar</button></div>
     {error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}
@@ -190,6 +198,9 @@ function BackboneP2PDashboard() {
     </section>
     <section className="bb-panel"><div className="bb-panel-head"><div><h3>Telemetria óptica SFP</h3><p>Último valor recebido por item no Zabbix</p></div></div>
       {backboneOptics.length?<div className="bb-optic-list">{backboneOptics.slice(0,30).map((m,i)=><div className="bb-optic-row" key={m.itemid||i}><span className="bb-optic-kind">{m.metric_direction||'SFP'}</span><div><b>{m.zabbix_host||'Host sem nome'}</b><small>{m.name||m.key_}</small></div><strong>{fmt(m.lastvalue,m.units)}</strong></div>)}</div>:<p className="module-message">Nenhuma leitura SFP vinculada aos equipamentos dos POPs deste backbone. Cadastre os equipamentos em cada POP e associe seus hosts do Zabbix para filtrar somente as pontas A/B.</p>}
+    </section>
+    <section className="bb-panel bb-wide"><div className="bb-panel-head"><div><h3>Histórico de telemetria • últimas 24 horas</h3><p>Curva formada pelas amostras armazenadas do Zabbix</p></div>{historyKeys.length>0&&<select value={activeHistoryKey} onChange={e=>setHistoryMetric(e.target.value)}>{historyKeys.map(k=><option key={k} value={k}>{k}</option>)}</select>}</div>
+      {historyPoints.length>1?<><div className="bb-chart-meta"><b>{historyPoints[historyPoints.length-1].display_name||historyPoints[historyPoints.length-1].hostname||'Equipamento'}</b><span>{historyPoints.length} amostras • {historyPoints[0].unit||'unidade não informada'}</span></div><svg className="bb-history-chart" viewBox="0 0 800 120" role="img" aria-label="Histórico das leituras do Zabbix"><line x1="24" y1="16" x2="776" y2="16"/><line x1="24" y1="60" x2="776" y2="60"/><line x1="24" y1="104" x2="776" y2="104"/><polyline points={chartPoints}/></svg><div className="bb-chart-values"><span>Mín. {minValue}</span><b>Atual {historyValues[historyValues.length-1]}</b><span>Máx. {maxValue}</span></div></>:<p className="module-message">Aguardando amostras históricas. A coleta começa após esta atualização e exige equipamento vinculado ao hostid do Zabbix. O gráfico não será preenchido com dados anteriores inexistentes.</p>}
     </section>
     <section className="bb-panel"><div className="bb-panel-head"><div><h3>Integridade do backbone</h3><p>Dados de cadastro e coleta</p></div></div><div className="bb-health-row"><span>Enlaces com rota geográfica</span><b>{links.filter(l=>l.route_geojson).length} / {links.length}</b></div><div className="bb-health-row"><span>Enlaces validados em campo</span><b>{links.filter(l=>l.validated_on_site).length} / {links.length}</b></div><div className="bb-health-row"><span>Última atualização</span><b>{updated?updated.toLocaleTimeString('pt-BR'):'—'}</b></div><div className="bb-note">Os valores SFP exibidos são leituras atuais, não histórico. Gráficos temporais e disponibilidade real por enlace dependem da associação das portas A/B e da coleta histórica do Zabbix.</div></section></div>
   </section>;
