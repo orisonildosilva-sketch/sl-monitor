@@ -1,4 +1,4 @@
-"""Engineering map assets and FTTx / point-to-point technical records."""
+"""Backbone engineering inventory, fiber plant and point-to-point documentation."""
 import io, json, zipfile
 from xml.sax.saxutils import escape
 from fastapi import APIRouter, HTTPException
@@ -9,7 +9,7 @@ from app.db import connection, database_configured
 
 router = APIRouter(prefix="/api/v1/network/engineering", tags=["network-engineering"])
 
-ASSET_TYPES = {"POP", "OLT", "CTO", "SPLITTER", "FIBER_CABLE", "PTP_LINK", "RADIO", "CUSTOMER", "MANHOLE", "OTHER"}
+ASSET_TYPES = {"POP", "MPLS_DEVICE", "DIO", "SPLICE_BOX", "CEO", "SUB", "FIBER_CABLE", "PTP_LINK", "RADIO", "MANHOLE", "OTHER"}
 
 class AssetIn(BaseModel):
     code: str = Field(min_length=1, max_length=60)
@@ -43,7 +43,7 @@ def create_asset(data: AssetIn):
     if data.asset_type not in ASSET_TYPES:
         raise HTTPException(422, "Tipo de elemento não permitido.")
     geom_type = data.geometry.get("type")
-    allowed = {"Point"} if data.asset_type in {"POP","OLT","CTO","SPLITTER","RADIO","CUSTOMER","MANHOLE","OTHER"} else {"LineString"}
+    allowed = {"Point"} if data.asset_type in {"POP","MPLS_DEVICE","DIO","SPLICE_BOX","CEO","SUB","RADIO","MANHOLE","OTHER"} else {"LineString"}
     if geom_type not in allowed:
         raise HTTPException(422, "Este elemento exige uma geometria " + ("de ponto." if "Point" in allowed else "de linha."))
     try:
@@ -106,7 +106,7 @@ def save_ceo_plan(plan: CEOPlanIn):
     try:
         with connection() as conn:
             asset = conn.execute("""SELECT id, code, name FROM network_map_assets
-                WHERE id=%s AND (asset_type='OTHER' OR asset_type='MANHOLE')""",
+                WHERE id=%s AND (asset_type='CEO' OR asset_type='SPLICE_BOX' OR asset_type='OTHER' OR asset_type='MANHOLE')""",
                 (plan.asset_id,)).fetchone()
             if not asset:
                 raise HTTPException(404, "CEO não encontrada no inventário geográfico.")
