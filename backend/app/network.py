@@ -40,6 +40,28 @@ class LinkIn(BaseModel):
     is_protected:bool=False
     notes:str|None=None
 
+@router.get("/monitoring/history")
+def monitoring_history(device_id:str|None=None, metric_key:str|None=Query(default=None,max_length=100),
+                       hours:int=Query(default=24,ge=1,le=720), limit:int=Query(default=2000,ge=1,le=10000)):
+    """Historical numeric samples persisted from the Zabbix local connector."""
+    db_guard()
+    sql="""SELECT ms.id,ms.device_id,d.display_name,d.hostname,s.name AS pop_name,
+      ms.metric_key,ms.metric_value,ms.unit,ms.observed_at,ms.source
+      FROM monitoring_samples ms
+      LEFT JOIN network_devices d ON d.id=ms.device_id
+      LEFT JOIN sites s ON s.id=d.site_id
+      WHERE ms.observed_at >= now() - (%s * interval '1 hour')"""
+    args=[hours]
+    if device_id:
+        sql+=" AND ms.device_id=%s"; args.append(device_id)
+    if metric_key:
+        sql+=" AND ms.metric_key=%s"; args.append(metric_key)
+    sql+=" ORDER BY ms.observed_at DESC LIMIT %s"; args.append(limit)
+    with connection() as conn:
+        rows=conn.execute(sql,args).fetchall()
+    return {"items":[dict(r) for r in rows],"count":len(rows),"hours":hours,
+            "notice":"Histórico disponível a partir da ativação da coleta persistente."}
+
 @router.get("/status")
 def network_status():
     db_guard()
