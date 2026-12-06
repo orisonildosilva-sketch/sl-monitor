@@ -44,7 +44,8 @@ export default function NetworkEngineering({ onBack }) {
   const [tech,setTech]=useState(emptyTech), [geometry,setGeometry]=useState(null), [file,setFile]=useState(null);
   const [saving,setSaving]=useState(false), [docType,setDocType]=useState('FTTX');
   const [routeName,setRouteName]=useState('Backbone Equinix SP1 – Dutra – Guarulhos');
-  const [routeStops,setRouteStops]=useState([]);\n  const [mplsCandidates,setMplsCandidates]=useState([]);
+  const [routeStops,setRouteStops]=useState([]);
+  const [mplsCandidates,setMplsCandidates]=useState([]);
   const [routeSearch,setRouteSearch]=useState('');
 
 
