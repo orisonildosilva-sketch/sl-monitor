@@ -264,3 +264,8 @@ O formulário de desenho oferece **Gerar código** para todos os tipos de ativos
 ## Remoção da camada de rádios — 06/12/2026
 
 A interface de documentação de backbone não oferece mais a camada/toggle **Rádios**, nem a opção Rádio no cadastro de novos ativos, nem campos específicos de fabricante/modelo de rádio no formulário de documentação. Registros legados do tipo `RADIO` não são apagados do banco; a camada inicia oculta para preservar o histórico. A operação não altera a infraestrutura monitorada no Zabbix.
+
+
+## Geração retroativa de códigos para caixas CEO — 06/12/2026
+
+Na inicialização do backend, após aplicar o schema, o SL Monitor procura ativos `CEO` cujo código esteja vazio ou nulo e atribui identificadores sequenciais `CEO-001`, `CEO-002` etc. A rotina consulta todos os códigos existentes antes de gerar cada identificador, evita colisões globais e preserva códigos já preenchidos. É idempotente: caixas já identificadas não são renumeradas nas próximas inicializações. A criação de novas caixas continua usando o botão **Gerar código** no formulário. O CORS também permite o método `PATCH` utilizado pela edição de código/nome.
