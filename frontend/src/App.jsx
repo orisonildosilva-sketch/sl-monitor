@@ -79,7 +79,7 @@ export default function App() {
     return hosts.filter(host => {
       const active = String(host.status) === '0';
       const matches = filter === 'all' || (filter === 'enabled' && active) || (filter === 'disabled' && !active);
-      const haystack = [host.name, host.host, host.hostid, hostAddress(host), ...hostGroups(host)].join(' ').toLocaleLowerCase('pt-BR');
+      const haystack = [host.name, host.host, host.description, host.hostid, hostAddress(host), ...hostGroups(host)].join(' ').toLocaleLowerCase('pt-BR');
       return matches && (!term || haystack.includes(term));
     }).sort((a, b) => String(a.name || a.host).localeCompare(String(b.name || b.host), 'pt-BR'));
   }, [hosts, search, filter]);
@@ -116,16 +116,16 @@ export default function App() {
           <label className="search-box"><Search size={17}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Pesquisar por nome, IP ou grupo..."/></label>
           <label className="filter-box"><span>Exibir</span><select value={filter} onChange={event => setFilter(event.target.value)}><option value="all">Todos os equipamentos</option><option value="enabled">Monitoramento habilitado</option><option value="disabled">Monitoramento desabilitado</option></select><ChevronDown size={15}/></label>
         </div>
-        <div className="table-wrap"><table><thead><tr><th>Equipamento</th><th>Endereço IP</th><th>Grupo</th><th>Estado cadastral</th><th>Interface / agente</th></tr></thead>
+        <div className="table-wrap"><table><thead><tr><th>Equipamento</th><th>Descrição do Zabbix</th><th>Endereço IP</th><th>Grupo</th><th>Estado cadastral</th><th>Interface / agente</th></tr></thead>
           <tbody>{filteredHosts.map(host => {
             const active = String(host.status) === '0'; const groups = hostGroups(host);
             return <tr key={host.hostid || host.host}>
               <td><div className="device-cell"><span className="device-icon"><Network size={16}/></span><span><b>{host.name || host.host || 'Sem nome'}</b><small>ID {host.hostid || '—'}</small></span></div></td>
-              <td className="ip-cell">{hostAddress(host)}</td><td><span className="group-name" title={groups.join(', ')}>{groups[0] || 'Sem grupo'}{groups.length > 1 ? ' +' + (groups.length - 1) : ''}</span></td>
+              <td className="description-cell">{host.description || "Sem descrição no Zabbix"}</td><td className="ip-cell">{hostAddress(host)}</td><td><span className="group-name" title={groups.join(', ')}>{groups[0] || 'Sem grupo'}{groups.length > 1 ? ' +' + (groups.length - 1) : ''}</span></td>
               <td><span className={'state-pill ' + (active ? 'enabled' : 'disabled')}>{active ? 'Habilitado' : 'Desabilitado'}</span></td><td><span className="interface-state">{interfaceState(host)}</span></td>
             </tr>;
           })}
-          {!filteredHosts.length && <tr><td colSpan="5" className="empty-state">{hosts.length ? 'Nenhum equipamento corresponde à pesquisa.' : 'Aguardando dados do conector local...'}</td></tr>}</tbody>
+          {!filteredHosts.length && <tr><td colSpan="6" className="empty-state">{hosts.length ? 'Nenhum equipamento corresponde à pesquisa.' : 'Aguardando dados do conector local...'}</td></tr>}</tbody>
         </table></div>
         <div className="table-foot"><span>Exibindo {filteredHosts.length} equipamentos</span><span>Fonte: Zabbix {summary?.source_version || '4.4.10'} via conector local</span></div>
       </section>
