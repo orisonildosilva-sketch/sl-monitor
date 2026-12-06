@@ -194,3 +194,30 @@ COMMENT ON TABLE backbone_links IS 'Enlaces lógicos do backbone entre POPs, com
 COMMENT ON COLUMN backbone_links.route_geom IS 'Geometria real da rota; não gerar linhas retas automaticamente entre POPs.';
 COMMENT ON COLUMN fiber_cables.route_geom IS 'Traçado físico validado ou explicitamente marcado como não validado.';
 COMMENT ON TABLE topology_neighbors IS 'Vizinhança descoberta por LLDP ou protocolo equivalente; requer validação antes de virar enlace físico.';
+
+
+-- Camada geográfica de engenharia FTTx e enlaces ponto a ponto.
+CREATE TABLE IF NOT EXISTS network_map_assets (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code varchar(60) NOT NULL UNIQUE,
+  name varchar(180) NOT NULL,
+  asset_type varchar(30) NOT NULL CHECK (asset_type IN
+    ('POP','OLT','CTO','SPLITTER','FIBER_CABLE','PTP_LINK','RADIO','CUSTOMER','MANHOLE','OTHER')),
+  geom geometry(Geometry,4326) NOT NULL,
+  properties jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_network_map_assets_geom ON network_map_assets USING gist(geom);
+CREATE INDEX IF NOT EXISTS ix_network_map_assets_type ON network_map_assets(asset_type);
+
+CREATE TABLE IF NOT EXISTS network_engineering_documents (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  document_type varchar(20) NOT NULL CHECK (document_type IN ('FTTX','PTP','BACKBONE','GENERAL')),
+  title varchar(180) NOT NULL,
+  asset_id uuid REFERENCES network_map_assets(id) ON DELETE SET NULL,
+  data jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_network_engineering_documents_type ON network_engineering_documents(document_type);
