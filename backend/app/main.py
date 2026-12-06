@@ -140,7 +140,14 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
                 rows = conn.execute("SELECT id, zabbix_hostid FROM network_devices WHERE zabbix_hostid IS NOT NULL").fetchall()
                 host_to_device = {str(row["zabbix_hostid"]): str(row["id"]) for row in rows}
                 sample_rows = []
+                history_terms = ("sfp", "optical", "transceiver", "rx power", "tx power",
+                    "receive power", "transmit power", "dbm", "temperature", "voltage",
+                    "bias current", "net.if.in", "net.if.out", "incoming traffic",
+                    "outgoing traffic", "bits received", "bits sent", "interface traffic")
                 for item in items:
+                    label = (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
+                    if not any(term in label for term in history_terms):
+                        continue
                     device_id = host_to_device.get(str(item.get("hostid", "")))
                     raw_value = item.get("lastvalue")
                     if not device_id or raw_value is None or raw_value == "":
