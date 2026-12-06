@@ -22,7 +22,8 @@ export default function NetworkEngineering() {
   const [selectedCeoId,setSelectedCeoId]=useState('');
   const [ceoPlan,setCeoPlan]=useState({fiber_count:12,tray_count:1,notes:'',fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
   const [fiberTab,setFiberTab]=useState('cabos');
-  const [opticalLinks,setOpticalLinks]=useState([]);
+  const [opticalLinks,setOpticalLinks]=useState([]), [fiberMonitorStatuses,setFiberMonitorStatuses]=useState([]);
+  const [monitorForm,setMonitorForm]=useState({link_id:'',asset_id:'',rx_itemid_a:'',rx_itemid_b:'',degraded_threshold_a:'',critical_threshold_a:'',degraded_threshold_b:'',critical_threshold_b:''});
   const [opticalTelemetry,setOpticalTelemetry]=useState({items:[],connected:false,notice:''});
   const [opticalSearch,setOpticalSearch]=useState('');
   const [showOpticalForm,setShowOpticalForm]=useState(false);
@@ -45,12 +46,12 @@ export default function NetworkEngineering() {
 
   async function loadData(){
     try {
-      const [a,d,fc,sb,fu,sp,cp,ol,os,od,ot,zh]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters'),fetch(API+'/api/v1/network/engineering/fiber/ceo-plans'),fetch(API+'/api/v1/network/engineering/fiber/optical-links'),fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/devices'),fetch(API+'/api/v1/integrations/zabbix/optical-items'),fetch(API+'/api/v1/integrations/zabbix/hosts')]);
+      const [a,d,fc,sb,fu,sp,cp,ol,os,od,ot,zh]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters'),fetch(API+'/api/v1/network/engineering/fiber/ceo-plans'),fetch(API+'/api/v1/network/engineering/fiber/optical-links'),fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/devices'),fetch(API+'/api/v1/integrations/zabbix/optical-items'),fetch(API+'/api/v1/integrations/zabbix/hosts'),fetch(API+'/api/v1/network/engineering/fiber/monitoring/status')]);
       const aj=await a.json(), dj=await d.json();
       if(!a.ok) throw new Error(aj.detail||'Falha ao carregar elementos.');
       setAssets(aj.items||[]); setDocs(dj.items||[]);
-      const [fcj,sbj,fuj,spj,cpj,olj,osj,odj,otj,zhj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json(),cp.json(),ol.json(),os.json(),od.json(),ot.json(),zh.json()]);
-      setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setSplitters(spj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);setOpticalTelemetry(otj);setZabbixHosts(zhj.hosts||[]);
+      const [fcj,sbj,fuj,spj,cpj,olj,osj,odj,otj,zhj,fmsj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json(),cp.json(),ol.json(),os.json(),od.json(),ot.json(),zh.json(),fms.json()]);
+      setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setSplitters(spj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);setOpticalTelemetry(otj);setZabbixHosts(zhj.hosts||[]);setFiberMonitorStatuses(fmsj.items||[]);
       if(map.current && window.google?.maps) renderAssets(aj.items||[]);
     } catch(e){setError(e.message||'Falha ao consultar documentação.');}
   }
@@ -59,7 +60,7 @@ export default function NetworkEngineering() {
     (items||[]).forEach(item=>{
       const g=item.geometry, props=item.properties||{};
       if(!g || visibleLayers[item.asset_type]===false) return;
-      const color=item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65';
+      const monitored=fiberMonitorStatuses.find(x=>x.asset_id===item.id);\n      const statusColors={UP:'#159957',DEGRADED:'#e0a000',DOWN:'#dc3545',UNKNOWN:'#8b929a',MAINTENANCE:'#2563eb'};\n      const color=monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65');
       if(g.type==='Point'){
         const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,label:{text:item.asset_type==='CTO'?'C':item.asset_type==='OLT'?'O':item.asset_type==='SPLITTER'?'S':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:8,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
         const info=new window.google.maps.InfoWindow({content:'<b>'+String(item.name).replace(/[&<>"]/g,'')+'</b><br>'+String(item.code).replace(/[&<>"]/g,'')+'<br>'+item.asset_type+'<br>'+Object.entries(props).map(([k,v])=>String(k)+': '+String(v)).join('<br>')});
@@ -90,7 +91,7 @@ export default function NetworkEngineering() {
     };
     start(); return()=>{cancelled=true;if(window.gm_authFailure===authFailure)delete window.gm_authFailure;};
   },[]);
-  useEffect(()=>{if(ready&&window.google?.maps)renderAssets(assets);},[assets,ready,visibleLayers]);
+  useEffect(()=>{if(ready&&window.google?.maps)renderAssets(assets);},[assets,ready,visibleLayers,fiberMonitorStatuses]);
 
   function stopDraw(){
     if(drawListener.current){window.google.maps.event.removeListener(drawListener.current);drawListener.current=null;}
@@ -198,6 +199,22 @@ export default function NetworkEngineering() {
       setOpticalForm({code:'',name:'',site_a_id:'',site_b_id:'',device_a_id:'',port_a_id:'',device_b_id:'',port_b_id:'',capacity_mbps:10000,fiber_number:'',fiber_color:'',module_type_a:'SFP+',module_type_b:'SFP+',module_speed_a:'10G',module_speed_b:'10G',module_vendor_a:'',module_vendor_b:'',wavelength_nm_a:1310,wavelength_nm_b:1310,operational_status:'PLANNED',notes:''});
       setOpticalPortsA([]);setOpticalPortsB([]);await loadData();
     }catch(e){setError(e.message||'Falha ao cadastrar enlace.');}finally{setSaving(false);}
+  }
+
+
+  async function saveFiberMonitoring(){
+    const required=['link_id','asset_id','rx_itemid_a','rx_itemid_b','degraded_threshold_a','critical_threshold_a','degraded_threshold_b','critical_threshold_b'];
+    if(required.some(k=>String(monitorForm[k]??'').trim()==='')){setError('Selecione o traçado, as duas leituras RX e os quatro limites dBm.');return;}
+    const payload={...monitorForm,degraded_threshold_a:Number(monitorForm.degraded_threshold_a),critical_threshold_a:Number(monitorForm.critical_threshold_a),degraded_threshold_b:Number(monitorForm.degraded_threshold_b),critical_threshold_b:Number(monitorForm.critical_threshold_b)};
+    setSaving(true);setError('');
+    try{
+      const response=await fetch(API+'/api/v1/network/engineering/fiber/optical-links/'+monitorForm.link_id+'/monitoring',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao configurar monitoramento RX.');
+      setMessage('Traçado associado ao enlace SFP. O estado será calculado com as leituras RX do Zabbix.');
+      const statusResponse=await fetch(API+'/api/v1/network/engineering/fiber/monitoring/status');
+      const statusData=await statusResponse.json();if(statusResponse.ok)setFiberMonitorStatuses(statusData.items||[]);
+      await loadData();
+    }catch(e){setError(e.message||'Falha ao configurar monitoramento.');}finally{setSaving(false);}
   }
 
   async function submitFiber(path,form,reset,required){
@@ -386,6 +403,24 @@ export default function NetworkEngineering() {
       </>}
       <label style={{display:'block',margin:'14px 0'}}>Buscar enlace<input value={opticalSearch} onChange={e=>setOpticalSearch(e.target.value)} placeholder="Digite código, nome, POP ou switch..."/></label>
       <div className="engineering-records">{opticalLinks.filter(l=>([l.code,l.name,l.pop_a_code,l.pop_b_code,l.switch_a_name,l.switch_b_name].join(' ')).toLowerCase().includes(opticalSearch.toLowerCase())).map(l=><div key={l.id}><b>{l.code} · {l.name}</b><span>{l.pop_a_code} → {l.switch_a_name} / {l.sfp_a_port} → fibra {l.fiber_number||'—'} → {l.switch_b_name} / {l.sfp_b_port} → {l.pop_b_code} · {l.capacity_mbps?l.capacity_mbps/1000+' Gbps':'capacidade não informada'} · {l.operational_status}</span></div>)}{!opticalLinks.length&&<p>Nenhum enlace SFP cadastrado. Clique em “Novo enlace SFP” para começar.</p>}{opticalLinks.length>0&&!opticalLinks.some(l=>([l.code,l.name,l.pop_a_code,l.pop_b_code,l.switch_a_name,l.switch_b_name].join(' ')).toLowerCase().includes(opticalSearch.toLowerCase()))&&<p>Nenhum enlace corresponde à busca.</p>}</div>
+
+      <div style={{border:'1px solid var(--border-color, rgba(128,128,128,.25))',borderRadius:12,padding:14,margin:'16px 0'}}>
+        <h4>Vincular traçado ao monitoramento automático RX</h4>
+        <p>Associe uma linha do mapa a um enlace cadastrado e escolha o item RX de cada ponta no Zabbix. Os limites são específicos do módulo e devem seguir a ficha técnica do SFP.</p>
+        <div className="engineering-two">
+          <label>Enlace SFP<select value={monitorForm.link_id} onChange={e=>setMonitorForm({...monitorForm,link_id:e.target.value})}><option value="">Selecione o enlace</option>{opticalLinks.map(l=><option key={l.id} value={l.id}>{l.code} · {l.name}</option>)}</select></label>
+          <label>Traçado do mapa<select value={monitorForm.asset_id} onChange={e=>setMonitorForm({...monitorForm,asset_id:e.target.value})}><option value="">Selecione cabo / PTP</option>{assets.filter(a=>['FIBER_CABLE','PTP_LINK'].includes(a.asset_type)).map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
+          <label>Leitura RX ponta A<select value={monitorForm.rx_itemid_a} onChange={e=>setMonitorForm({...monitorForm,rx_itemid_a:e.target.value})}><option value="">Selecione item RX A</option>{(opticalTelemetry.items||[]).filter(i=>i.metric_direction==='RX').map(i=><option key={i.itemid} value={String(i.itemid)}>{i.zabbix_host} · {i.name} · {i.lastvalue} {i.units||''}</option>)}</select></label>
+          <label>Leitura RX ponta B<select value={monitorForm.rx_itemid_b} onChange={e=>setMonitorForm({...monitorForm,rx_itemid_b:e.target.value})}><option value="">Selecione item RX B</option>{(opticalTelemetry.items||[]).filter(i=>i.metric_direction==='RX').map(i=><option key={i.itemid} value={String(i.itemid)}>{i.zabbix_host} · {i.name} · {i.lastvalue} {i.units||''}</option>)}</select></label>
+          <label>Degradação A (dBm)<input type="number" step="0.1" value={monitorForm.degraded_threshold_a} onChange={e=>setMonitorForm({...monitorForm,degraded_threshold_a:e.target.value})} placeholder="Ex.: conforme datasheet"/></label>
+          <label>Crítico A (dBm)<input type="number" step="0.1" value={monitorForm.critical_threshold_a} onChange={e=>setMonitorForm({...monitorForm,critical_threshold_a:e.target.value})} placeholder="Mais negativo que degradação"/></label>
+          <label>Degradação B (dBm)<input type="number" step="0.1" value={monitorForm.degraded_threshold_b} onChange={e=>setMonitorForm({...monitorForm,degraded_threshold_b:e.target.value})} placeholder="Ex.: conforme datasheet"/></label>
+          <label>Crítico B (dBm)<input type="number" step="0.1" value={monitorForm.critical_threshold_b} onChange={e=>setMonitorForm({...monitorForm,critical_threshold_b:e.target.value})} placeholder="Mais negativo que degradação"/></label>
+        </div>
+        <button className="refresh import-button" disabled={saving} onClick={saveFiberMonitoring}>Salvar vínculo e ativar leitura RX</button>
+      </div>
+      <h4>Estado automático dos traçados</h4>
+      <div className="engineering-records">{fiberMonitorStatuses.map(st=><div key={st.link_id}><b>{st.code} · {st.name} — {st.status}</b><span>{st.asset_code||'Sem traçado associado'} · RX A: {st.rx_a??'—'} dBm · RX B: {st.rx_b??'—'} dBm · {st.reason}</span></div>)}{!fiberMonitorStatuses.length&&<p>Nenhum traçado vinculado ao monitoramento RX ainda.</p>}</div>
       <h4>Localizar roteadores, switches e OLTs pelo IP (Zabbix)</h4>
       <p>Pesquisa os equipamentos descobertos pelo conector, incluindo os endereços das interfaces de gerenciamento.</p>
       <input value={zabbixHostSearch} onChange={e=>setZabbixHostSearch(e.target.value)} placeholder="Buscar por IP, hostname ou nome do equipamento..." style={{width:'100%',marginBottom:10}}/>
