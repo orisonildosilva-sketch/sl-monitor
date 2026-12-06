@@ -101,8 +101,44 @@ export default function NetworkEngineering({ onBack }) {
           overlays.current.push(marker);
         }else if(g.type==='LineString'){
           const path=g.coordinates.map(coord=>({lat:coord[1],lng:coord[0]}));
-          const line=new window.google.maps.Polyline({map:map.current,path,strokeColor:color,strokeWeight:4,strokeOpacity:.95});
+          const broken=props.operational_status==='BROKEN';
+          const line=new window.google.maps.Polyline({map:map.current,path,strokeColor:broken?'#dc2626':color,strokeWeight:broken?5:4,strokeOpacity:.98,clickable:item.asset_type==='FIBER_CABLE'});
+          if(item.asset_type==='FIBER_CABLE'){
+            line.addListener('click',async(event)=>{
+              const ruptureId='rupture-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
+              const removeId='remove-fiber-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
+              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<b>'+safe(item.name)+'</b><br>'+safe(item.code)+'<br><button id="'+ruptureId+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Registrar rompimento aqui</button><button id="'+removeId+'" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer;color:#b91c1c">Remover fibra</button>'});
+              info.open({map:map.current});
+              window.google.maps.event.addListenerOnce(info,'domready',()=>{
+                const ruptureButton=document.getElementById(ruptureId);
+                if(ruptureButton)ruptureButton.onclick=async()=>{
+                  const description=window.prompt('Descreva o rompimento:', 'Rompimento identificado em campo');
+                  if(description===null)return;
+                  const affected=window.prompt('Quais fibras foram afetadas? (opcional)','');
+                  if(affected===null)return;
+                  try{
+                    const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/ruptures',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({latitude:event.latLng.lat(),longitude:event.latLng.lng(),description,affected_fibers:affected||null})});
+                    const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao registrar rompimento.');
+                    info.close();setMessage('Rompimento registrado em '+item.code+'. Fibra marcada como rompida.');await loadData();
+                  }catch(error){setError(error.message||'Falha ao registrar rompimento.');}
+                };
+                const removeButton=document.getElementById(removeId);
+                if(removeButton)removeButton.onclick=async()=>{
+                  if(!window.confirm('Excluir definitivamente a fibra '+item.code+' do inventário geográfico? Esta ação não pode ser desfeita.'))return;
+                  try{
+                    const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'DELETE'});
+                    const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao remover fibra.');
+                    info.close();setMessage('Fibra removida do inventário geográfico.');await loadData();
+                  }catch(error){setError(error.message||'Falha ao remover fibra.');}
+                };
+              });
+            });
+          }
           overlays.current.push(line);
+          (Array.isArray(props.ruptures)?props.ruptures:[]).forEach(rupture=>{
+            const marker=new window.google.maps.Marker({map:map.current,position:{lat:Number(rupture.latitude),lng:Number(rupture.longitude)},title:'Rompimento: '+item.code,icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:8,fillColor:'#dc2626',fillOpacity:1,strokeColor:'#fff',strokeWeight:2},zIndex:1200});
+            overlays.current.push(marker);
+          });
         }
       }
       if(index<queue.length) renderFrame.current=window.requestAnimationFrame(drawBatch);
