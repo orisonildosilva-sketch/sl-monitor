@@ -59,9 +59,28 @@ async def zabbix_status():
 def zabbix_hosts():
     report = _latest_connector_report or {}
     hosts = report.get("hosts", [])
-    return {"count": len(hosts), "hosts": hosts, "source": "local-connector", "connected": bool(report),
+    # Só classifica UP/DOWN quando o Zabbix entrega um item ICMP explícito.
+    # Host habilitado no cadastro não significa que esteja alcançável.
+    ping_by_host = {}
+    for item in report.get("items", []):
+        key = str(item.get("key_", "")).lower()
+        name = str(item.get("name", "")).lower()
+        if key.startswith("icmpping") or "icmpping" in name or "icmp ping" in name:
+            ping_by_host[str(item.get("hostid"))] = str(item.get("lastvalue", "")).strip()
+    enriched = []
+    for host in hosts:
+        host_id = str(host.get("hostid", ""))
+        ping = ping_by_host.get(host_id)
+        reachability = "UP" if ping == "1" else "DOWN" if ping == "0" else "UNKNOWN"
+        interfaces = host.get("interfaces") if isinstance(host.get("interfaces"), list) else []
+        ips = list(dict.fromkeys(str(i.get("ip") or i.get("dns")) for i in interfaces
+                                  if i.get("ip") and i.get("ip") != "0.0.0.0" or i.get("dns")))
+        enriched.append({**host, "management_ips": ips, "reachability": reachability,
+                         "ping_value": ping})
+    return {"count": len(enriched), "hosts": enriched, "source": "local-connector", "connected": bool(report),
             "zabbix_version": report.get("zabbix_version", "unknown"), "last_connector_seen": report.get("received_at"),
-            "message": None if report else "Aguardando o próximo envio do conector local."}
+            "message": None if report else "Aguardando o próximo envio do conector local.",
+            "monitoring_note": "UP/DOWN usa somente item ICMP do Zabbix. Sem item ICMP, o estado fica sem confirmação."}
 
 
 @app.get("/api/v1/integrations/zabbix/optical-items", tags=["integrations"])
