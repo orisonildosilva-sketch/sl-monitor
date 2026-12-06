@@ -12,7 +12,7 @@ const TYPES = [
 const emptyTech = {fiber_count:'24',cable_type:'ASU/ADSS',origin:'',destination:'',olt:'',pon_port:'',splitter_ratio:'1:8',cto_capacity:'16',cto_used:'0',fiber_number:'',attenuation_db:'',radio_brand:'',radio_model:'',frequency_ghz:'',channel_mhz:'',polarization:'',tx_power_dbm:'',antenna_gain_dbi:'',height_m:'',distance_km:'',capacity_mbps:'',ip_a:'',ip_b:'',vlan:'',notes:''};
 
 export default function NetworkEngineering({ onBack }) {
-  const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), renderFrame=useRef(null), drawListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null);
+  const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), renderFrame=useRef(null), drawListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null), pointPreview=useRef(null);
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState(''), [mapNotice,setMapNotice]=useState('');
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
   const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
@@ -163,17 +163,27 @@ export default function NetworkEngineering({ onBack }) {
     setMessage('Traçado capturado. Preencha os dados técnicos e clique em Salvar elemento.');
   }
   function startDraw(targetKind=kind){
-    if(!ready||!map.current)return;
-    stopDraw();drawPath.current=[];setDrawCount(0);setGeometry(null);
+    if(!ready||!map.current){setMapNotice('O mapa ainda não está pronto para receber desenhos.');return;}
+    stopDraw();
+    if(pointPreview.current){pointPreview.current.setMap(null);pointPreview.current=null;}
+    drawPath.current=[];setDrawCount(0);setGeometry(null);setKind(targetKind);setMapMode('desenhar');
     const shape=TYPES.find(t=>t[0]===targetKind)?.[2];
+    if(!shape){setError('Tipo de elemento inválido para desenho: '+targetKind);return;}
+    setMessage(shape==='point'?'Clique uma vez no mapa para posicionar '+(TYPES.find(t=>t[0]===targetKind)?.[1]||'o elemento')+'.':'Clique no mapa para marcar o percurso. Ao terminar, use o botão Concluir traçado.');
     drawListener.current=map.current.addListener('click',ev=>{
+      if(!ev?.latLng)return;
       if(shape==='point'){
-        setGeometry({type:'Point',coordinates:[ev.latLng.lng(),ev.latLng.lat()]});
-        stopDraw();setMessage('Ponto capturado. Preencha os dados técnicos e clique em Salvar elemento.');
+        const coordinates=[ev.latLng.lng(),ev.latLng.lat()];
+        setGeometry({type:'Point',coordinates});
+        if(pointPreview.current)pointPreview.current.setMap(null);
+        pointPreview.current=new window.google.maps.Marker({map:map.current,position:ev.latLng,title:'Novo '+targetKind,clickable:false,zIndex:9999,icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:9,fillColor:'#16a34a',fillOpacity:1,strokeColor:'#ffffff',strokeWeight:3}});
+        stopDraw();
+        setMessage('Ponto marcado no mapa. Preencha código e nome no formulário e clique em Salvar elemento.');
+        document.getElementById('engineering-grid')?.scrollIntoView({behavior:'smooth',block:'start'});
       }else{
         drawPath.current.push(ev.latLng);setDrawCount(drawPath.current.length);
         if(previewLine.current)previewLine.current.setPath(drawPath.current);
-        else previewLine.current=new window.google.maps.Polyline({map:map.current,path:drawPath.current,strokeColor:targetKind==='PTP_LINK'?'#a855f7':'#ff8a24',strokeWeight:4,strokeOpacity:1});
+        else previewLine.current=new window.google.maps.Polyline({map:map.current,path:drawPath.current,strokeColor:targetKind==='PTP_LINK'?'#a855f7':'#ff8a24',strokeWeight:4,strokeOpacity:1,clickable:false,zIndex:9999});
         setMessage('Pontos marcados: '+drawPath.current.length+'. Continue clicando no mapa e depois clique em Concluir traçado.');
       }
     });
@@ -185,7 +195,7 @@ export default function NetworkEngineering({ onBack }) {
     try{
       const r=await fetch(API+'/api/v1/network/engineering/assets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,name,asset_type:kind,geometry,properties:props})});
       const data=await r.json();if(!r.ok)throw new Error(data.detail||'Falha ao salvar elemento.');
-      setGeometry(null);setCode('');setName('');setMessage('Elemento salvo no inventário geográfico.');await loadData();
+      setGeometry(null);if(pointPreview.current){pointPreview.current.setMap(null);pointPreview.current=null;}setCode('');setName('');setMessage('Elemento salvo no inventário geográfico.');await loadData();
     }catch(e){setError(e.message||'Falha ao salvar.');}finally{setSaving(false);}
   }
 
