@@ -42,6 +42,8 @@ function GoogleNetworkMap() {
       return;
     }
     let cancelled = false;
+    const authFailure = () => { if (!cancelled) setMapError('Google recusou a autenticação do mapa. Verifique faturamento ativo, Maps JavaScript API habilitada e restrição HTTP referrer para este domínio.'); };
+    window.gm_authFailure = authFailure;
     const load = async () => {
       try {
         if (!window.google?.maps) {
@@ -93,7 +95,7 @@ function GoogleNetworkMap() {
       } catch (err) { if (!cancelled) setMapError(err.message || 'Falha ao carregar Google Maps.'); }
     };
     load();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; if (window.gm_authFailure === authFailure) delete window.gm_authFailure; };
   }, []);
 
   async function importKml() {
