@@ -2,7 +2,8 @@ from datetime import datetime, timezone
 import logging
 import hmac
 import os
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Query
+from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
 from app.zabbix import ZabbixClient, ZabbixError
 from app.network import router as network_router
@@ -77,6 +78,94 @@ async def zabbix_status():
     except Exception:
         return {"configured": True, "connected": False, "expected_version": "4.4.10",
                 "mode": "read-only", "message": "Falha de acesso direto. Utilize o conector local."}
+
+class ZabbixDeviceImport(BaseModel):
+    hostids: list[str] = Field(min_length=1, max_length=50)
+
+
+def _mpls_pe_host(host: dict) -> bool:
+    import re
+    names = [str(host.get("host") or ""), str(host.get("name") or "")]
+    is_pe = any(re.search(r"(^|[^A-Z0-9])PE[0-9]+([^A-Z0-9]|$)", name.upper()) for name in names)
+    groups = host.get("groups") if isinstance(host.get("groups"), list) else []
+    in_mpls = any(str(group.get("name", "") if isinstance(group, dict) else group).strip().casefold() == "mpls"
+                  for group in groups)
+    return is_pe and in_mpls
+
+
+@app.get("/api/v1/integrations/zabbix/mpls-pe-candidates", tags=["integrations"])
+def zabbix_mpls_pe_candidates():
+    """Lista somente hosts PE do grupo MPLS recebidos pelo conector local."""
+    report = _latest_connector_report or {}
+    hosts = [h for h in report.get("hosts", []) if _mpls_pe_host(h)]
+    ids = [str(h.get("hostid")) for h in hosts if h.get("hostid")]
+    registered = {}
+    if ids and os.getenv("DATABASE_URL"):
+        with connection() as conn:
+            rows = conn.execute(
+                "SELECT zabbix_hostid,id,display_name FROM network_devices WHERE zabbix_hostid = ANY(%s)",
+                (ids,)).fetchall()
+        registered = {str(row["zabbix_hostid"]): dict(row) for row in rows}
+    items = []
+    for host in hosts:
+        interfaces = host.get("interfaces") if isinstance(host.get("interfaces"), list) else []
+        ips = list(dict.fromkeys(str(i.get("ip")) for i in interfaces
+                                 if i.get("ip") and i.get("ip") != "0.0.0.0"))
+        hostid = str(host.get("hostid") or "")
+        items.append({"hostid": hostid, "host": host.get("host"), "name": host.get("name"),
+                      "status": host.get("status"), "management_ips": ips,
+                      "groups": [g.get("name") if isinstance(g, dict) else str(g)
+                                 for g in (host.get("groups") or [])],
+                      "registered": hostid in registered,
+                      "inventory": registered.get(hostid)})
+    return {"items": items, "count": len(items), "group": "MPLS",
+            "filter": "PE", "source_connected": bool(report),
+            "last_connector_seen": report.get("received_at")}
+
+
+@app.post("/api/v1/integrations/zabbix/import-mpls-pe", tags=["integrations"])
+def import_zabbix_mpls_pe(data: ZabbixDeviceImport):
+    """Importa hosts PE/MPLS selecionados para o inventário; não altera o Zabbix."""
+    db_guard = os.getenv("DATABASE_URL")
+    if not db_guard:
+        raise HTTPException(503, "Banco de dados não configurado.")
+    report = _latest_connector_report or {}
+    candidates = {str(h.get("hostid")): h for h in report.get("hosts", [])
+                  if h.get("hostid") and _mpls_pe_host(h)}
+    invalid = [hostid for hostid in data.hostids if hostid not in candidates]
+    if invalid:
+        raise HTTPException(422, "Um ou mais hosts não pertencem ao grupo MPLS ou não estão identificados como PE.")
+    imported, updated = [], []
+    try:
+        with connection() as conn:
+            for hostid in data.hostids:
+                host = candidates[hostid]
+                hostname = str(host.get("host") or host.get("name") or hostid)[:160]
+                display_name = str(host.get("name") or host.get("host") or hostname)[:160]
+                interfaces = host.get("interfaces") if isinstance(host.get("interfaces"), list) else []
+                ip = next((i.get("ip") for i in interfaces
+                           if i.get("ip") and i.get("ip") != "0.0.0.0"), None)
+                existing = conn.execute(
+                    "SELECT id FROM network_devices WHERE zabbix_hostid=%s", (hostid,)).fetchone()
+                row = conn.execute("""INSERT INTO network_devices
+                    (hostname,display_name,vendor,model,device_type,management_ip,zabbix_hostid,
+                     monitoring_enabled,inventory_status,last_seen_at)
+                    VALUES(%s,%s,'Huawei','CloudEngine S6730','SWITCH',%s,%s,true,'ACTIVE',now())
+                    ON CONFLICT(zabbix_hostid) DO UPDATE SET
+                      hostname=EXCLUDED.hostname,display_name=EXCLUDED.display_name,
+                      vendor='Huawei',model='CloudEngine S6730',device_type='SWITCH',
+                      management_ip=COALESCE(EXCLUDED.management_ip,network_devices.management_ip),
+                      monitoring_enabled=true,inventory_status='ACTIVE',updated_at=now()
+                    RETURNING id""", (hostname, display_name, ip, hostid)).fetchone()
+                (updated if existing else imported).append({"hostid": hostid, "id": str(row["id"]),
+                                                              "name": display_name})
+    except Exception as exc:
+        logger.exception("Falha ao importar hosts PE/MPLS")
+        raise HTTPException(503, f"Falha ao gravar inventário ({type(exc).__name__}).")
+    return {"ok": True, "imported": imported, "updated": updated,
+            "imported_count": len(imported), "updated_count": len(updated),
+            "message": "Inventário atualizado. O Zabbix permaneceu somente leitura."}
+
 
 @app.get("/api/v1/integrations/zabbix/hosts", tags=["integrations"])
 def zabbix_hosts():
