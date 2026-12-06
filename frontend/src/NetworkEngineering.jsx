@@ -15,6 +15,8 @@ export default function NetworkEngineering({ onBack }) {
   const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), referenceOverlays=useRef([]), renderFrame=useRef(null), drawListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null), pointPreview=useRef(null);
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState(''), [mapNotice,setMapNotice]=useState('');
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
+  const [selectedEdit,setSelectedEdit]=useState(null);
+  const selectedLineRef=useRef(null), originalEditPathRef=useRef(null);
   const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
   const [assets,setAssets]=useState([]), [docs,setDocs]=useState([]);
   const [referenceLines,setReferenceLines]=useState([]), [showReferenceLines,setShowReferenceLines]=useState(true);
@@ -148,46 +150,9 @@ export default function NetworkEngineering({ onBack }) {
             const openFiberActions=async(event)=>{
               const ruptureId='rupture-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
               const removeId='remove-fiber-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
-              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<div style="display:flex;align-items:center;gap:9px;white-space:nowrap;font:11px Arial,sans-serif"><button id="edit-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'')+'" type="button" style="border:0;background:transparent;padding:2px;color:#1d4ed8;cursor:pointer">Editar</button><button id="'+ruptureId+'" type="button" style="border:0;background:transparent;padding:2px;color:#334155;cursor:pointer">Romper</button><button id="'+removeId+'" type="button" style="border:0;background:transparent;padding:2px;color:#b91c1c;cursor:pointer">Excluir</button></div>'});
+              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<div style="display:flex;align-items:center;gap:9px;white-space:nowrap;font:11px Arial,sans-serif"><button id="'+ruptureId+'" type="button" style="border:0;background:transparent;padding:2px;color:#334155;cursor:pointer">Romper</button><button id="'+removeId+'" type="button" style="border:0;background:transparent;padding:2px;color:#b91c1c;cursor:pointer">Excluir</button></div>'});
               info.open({map:map.current});
               window.google.maps.event.addListenerOnce(info,'domready',()=>{
-                const editLineButton=document.getElementById('edit-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,''));
-                if(editLineButton)editLineButton.onclick=()=>{
-                  info.close();
-                  const originalPath=line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
-                  const editMenu=new window.google.maps.InfoWindow({position:event.latLng});
-                  const panel=document.createElement('div');
-                  panel.style.cssText='display:flex;align-items:center;gap:8px;white-space:nowrap;padding:1px;font:11px Arial,sans-serif';
-                  const status=document.createElement('span');
-                  status.style.cssText='font-size:10px;color:#1d4ed8;max-width:130px;white-space:normal';
-                  const currentPath=()=>line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
-                  const button=(label,fn,color='#172033')=>{
-                    const b=document.createElement('button');b.type='button';b.textContent=label;
-                    b.style.cssText='border:0;background:transparent;color:'+color+';padding:2px 1px;text-align:center;font:11px Arial,sans-serif;cursor:pointer';
-                    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();fn();});
-                    panel.appendChild(b);return b;
-                  };
-                  const close=()=>{line.setEditable(false);line.setDraggable(false);editMenu.close();};
-                  button('Editar',()=>{line.setDraggable(false);line.setEditable(true);status.textContent='Arraste os pontos da fibra para ajustar o traçado.';},'#1d4ed8');
-                  button('Mover',()=>{line.setEditable(false);line.setDraggable(true);status.textContent='Arraste a linha para mudar sua posição.';},'#1d4ed8');
-                  const saveButton=button('Salvar',async()=>{
-                    saveButton.disabled=true;status.textContent='Salvando...';
-                    try{
-                      const coordinates=currentPath().map(point=>[point.lng,point.lat]);
-                      if(coordinates.length<2)throw new Error('A fibra precisa ter pelo menos dois pontos.');
-                      const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/geometry',{method:'PUT',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({geometry:{type:'LineString',coordinates}})});
-                      const raw=await response.text();let result={};try{result=raw?JSON.parse(raw):{};}catch{throw new Error('Resposta inválida do servidor.');}
-                      if(!response.ok)throw new Error(result.detail||'Falha ao salvar o traçado.');
-                      if(!result.id)throw new Error('O servidor não confirmou a gravação.');
-                      line.setEditable(false);line.setDraggable(false);editMenu.close();
-                      setMessage('Traçado '+(item.code||item.name)+' salvo com sucesso.');await loadData();
-                    }catch(error){saveButton.disabled=false;status.textContent=error.message||'Falha ao salvar.';setError(error.message||'Falha ao salvar o traçado.');}
-                  },'#15803d');
-                  button('Desfazer',()=>{line.setPath(originalPath);line.setEditable(false);line.setDraggable(false);status.textContent='Alterações desfeitas.';});
-                  button('Fechar',close);
-                  panel.appendChild(status);
-                  editMenu.setContent(panel);editMenu.open({map:map.current});
-                };
                 const ruptureButton=document.getElementById(ruptureId);
                 if(ruptureButton)ruptureButton.onclick=async()=>{
                   const description=window.prompt('Descreva o rompimento:', 'Rompimento identificado em campo');
@@ -230,6 +195,14 @@ export default function NetworkEngineering({ onBack }) {
                 };
               });
             };
+            line.addListener('click',()=>{
+              if(mapMode!=='editar')return;
+              if(selectedLineRef.current){selectedLineRef.current.setEditable(false);selectedLineRef.current.setDraggable(false);}
+              selectedLineRef.current=line;
+              originalEditPathRef.current=line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
+              line.setEditable(true);line.setDraggable(true);setSelectedEdit(item);
+              setMessage('Elemento selecionado. Arraste a linha para reposicionar ou os vértices para ajustar o percurso.');
+            });
             line.addListener('rightclick',openFiberActions);
           }
           overlays.current.push(line);
@@ -276,9 +249,32 @@ export default function NetworkEngineering({ onBack }) {
     };
     start(); return()=>{cancelled=true;if(window.gm_authFailure===authFailure)delete window.gm_authFailure;};
   },[]);
-  useEffect(()=>{if(ready&&window.google?.maps)renderAssets(assets);},[assets,ready,visibleLayers,fiberMonitorStatuses]);
+  useEffect(()=>{if(ready&&window.google?.maps)renderAssets(assets);},[assets,ready,visibleLayers,fiberMonitorStatuses,mapMode]);
   useEffect(()=>{if(ready&&window.google?.maps)renderReferenceLines();},[ready,referenceLines,showReferenceLines]);
 
+  function cancelMapEdit(){
+    if(selectedLineRef.current){selectedLineRef.current.setEditable(false);selectedLineRef.current.setDraggable(false);}
+    selectedLineRef.current=null;originalEditPathRef.current=null;setSelectedEdit(null);
+  }
+  async function saveMapEdit(){
+    const line=selectedLineRef.current,item=selectedEdit;if(!line||!item)return;
+    try{
+      const coordinates=line.getPath().getArray().map(point=>[point.lng(),point.lat()]);
+      if(coordinates.length<2)throw new Error('O cabo precisa ter pelo menos dois pontos.');
+      const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/geometry',{method:'PUT',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({geometry:{type:'LineString',coordinates}})});
+      const raw=await response.text();let result={};try{result=raw?JSON.parse(raw):{};}catch{throw new Error('Resposta inválida do servidor.');}
+      if(!response.ok)throw new Error(result.detail||'Falha ao salvar o traçado.');
+      if(!result.id)throw new Error('O servidor não confirmou a gravação.');
+      cancelMapEdit();setMapMode('visualizar');setMessage('Traçado '+(item.code||item.name)+' salvo com sucesso.');await loadData();
+    }catch(error){setError(error.message||'Falha ao salvar o traçado.');}
+  }
+  function undoMapEdit(){
+    if(selectedLineRef.current&&originalEditPathRef.current){
+      selectedLineRef.current.setPath(originalEditPathRef.current);
+      selectedLineRef.current.setEditable(false);selectedLineRef.current.setDraggable(false);
+      selectedLineRef.current=null;originalEditPathRef.current=null;setSelectedEdit(null);setMessage('Alterações desfeitas.');
+    }
+  }
   function stopDraw(){
     if(drawListener.current){window.google.maps.event.removeListener(drawListener.current);drawListener.current=null;}
     if(previewLine.current){previewLine.current.setMap(null);previewLine.current=null;}
@@ -543,6 +539,7 @@ export default function NetworkEngineering({ onBack }) {
     </nav>
     <button type="button" className="mobile-engineering-menu" onClick={()=>setMobileMenuOpen(v=>!v)}>{mobileMenuOpen?<X size={19}/>:<Menu size={19}/>} {mobileMenuOpen?"Fechar menu":"Menu de camadas"}</button><div className="engineering-workspace"><aside className="engineering-filter-rail"><button title="Filtros" onClick={()=>setFiltersOpen(v=>!v)}>☷</button><button title="Mapa">◎</button><button title="Inventário" onClick={()=>document.getElementById('engineering-records')?.scrollIntoView({behavior:'smooth'})}>▦</button><button title="Ferramentas" onClick={()=>document.getElementById('engineering-tools')?.scrollIntoView({behavior:'smooth'})}>⚒</button></aside>{filtersOpen&&<aside className={"engineering-filters"+(mobileMenuOpen?" mobile-open":"")}><header><b>Camadas e filtros</b><button onClick={()=>{setFiltersOpen(false);setMobileMenuOpen(false);}}>‹</button></header><label>Projetos<input value={projectSearch} onChange={e=>setProjectSearch(e.target.value)} placeholder="Buscar projeto..."/></label><label>Visões favoritas<select value={favoriteView} onChange={e=>applyFavorite(e.target.value)}><option value="all">Visão geral</option><option value="ptp">Ponto a ponto</option><option value="sites">Sites e POPs</option></select></label><div className="engineering-layer-list">{layerItems.map(([label,type,icon])=><label className="engineering-layer" key={label}><span className="engineering-layer-icon">{icon}</span><span>{label}</span><input aria-label={'Exibir '+label} type="checkbox" checked={visibleLayers[type]!==false} onChange={()=>toggleLayer(type)}/></label>)}</div><div className="engineering-layer-list"><label className="engineering-layer"><span className="engineering-layer-icon">━</span><span>Linhas de referência KMZ ({referenceLines.length})</span><input type="checkbox" checked={showReferenceLines} onChange={e=>setShowReferenceLines(e.target.checked)}/></label></div></aside>}<div className="engineering-map-area"><div className="fiberdocs-top-tools map-tools-vertical" aria-label="Ferramentas de desenho do mapa">
 <button type="button" title="Visualizar / selecionar" aria-label="Visualizar / selecionar" className={mapMode==="visualizar"?"active":""} onClick={()=>{stopDraw();setMapMode("visualizar");setMessage("Modo de visualização ativado.");}}><MousePointer2 size={19}/></button>
+<button type="button" title="Modo de edição: selecione um cabo no mapa" aria-label="Modo de edição" className={mapMode==="editar"?"active":""} onClick={()=>{stopDraw();cancelMapEdit();setMapMode("editar");setMessage("Modo de edição ativo: clique no cabo para selecioná-lo e arraste a linha ou seus pontos.");}}>✎</button>
 <button type="button" title="Desenhar cabo óptico" aria-label="Desenhar cabo óptico" className={mapMode==="desenhar"&&kind==="FIBER_CABLE"?"active":""} onClick={()=>{if(!ready||!map.current){setMapNotice("Aguarde o mapa carregar para iniciar o desenho.");return;}setKind("FIBER_CABLE");setMapMode("desenhar");startDraw("FIBER_CABLE");setMessage("Desenho de cabo ativo: clique no mapa para marcar o percurso.");}}><Cable size={19}/></button>
 <button type="button" title="Desenhar enlace PTP" aria-label="Desenhar enlace PTP" className={mapMode==="desenhar"&&kind==="PTP_LINK"?"active":""} onClick={()=>{if(!ready||!map.current){setMapNotice("Aguarde o mapa carregar para iniciar o desenho.");return;}setKind("PTP_LINK");setMapMode("desenhar");startDraw("PTP_LINK");setMessage("Desenho de enlace PTP ativo: marque os pontos no mapa.");}}><Route size={19}/></button>
 <button type="button" title="Cadastrar caixa de emenda (CEO)" aria-label="Cadastrar caixa de emenda" className={mapMode==="desenhar"&&kind==="CEO"?"active":""} onClick={()=>{if(!ready||!map.current){setMapNotice("Aguarde o mapa carregar para iniciar o desenho.");return;}setKind("CEO");setMapMode("desenhar");startDraw("CEO");}}><Box size={19}/></button>
@@ -552,7 +549,7 @@ export default function NetworkEngineering({ onBack }) {
 <button type="button" title="Cadastrar equipamento MPLS" aria-label="Cadastrar equipamento MPLS" className={mapMode==="desenhar"&&kind==="MPLS_DEVICE"?"active":""} onClick={()=>{if(!ready||!map.current){setMapNotice("Aguarde o mapa carregar para iniciar o desenho.");return;}setKind("MPLS_DEVICE");setMapMode("desenhar");startDraw("MPLS_DEVICE");}}><Network size={19}/></button>
 <button type="button" title="Buscar elemento cadastrado" aria-label="Buscar elemento cadastrado" onClick={()=>setToolPanel("Buscar elemento")}><Search size={19}/></button>
 {drawCount>0&&<button type="button" title={`Concluir traçado com ${drawCount} pontos`} aria-label="Concluir traçado" className="finish-drawing" onClick={finishLine}><Check size={19}/></button>}
-</div><div className="engineering-map" ref={mapRef}/>{mapNotice&&<div role="status" style={{margin:10,padding:12,borderRadius:8,background:"rgba(217,119,6,.12)",border:"1px solid rgba(217,119,6,.35)",fontSize:13}}>{mapNotice}</div>}<div className="fiberdocs-bottom-tools"><button onClick={()=>setToolPanel("Medir distância")}>／</button><button onClick={()=>map.current?.setZoom((map.current.getZoom()||10)+1)}>⌖</button><button onClick={()=>setMenuSection("Árvore")}>♧</button><button onClick={()=>setToolPanel("Equipe técnica")}>♟</button><button onClick={()=>setFiltersOpen(v=>!v)}>▱</button><button onClick={loadData}>↻</button></div><div className="engineering-map-actions"><button onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?'Ocultar filtros':'Mostrar filtros'}</button><button onClick={()=>{map.current?.setZoom(11);map.current?.setCenter({lat:-23.4543,lng:-46.5337});}}>Centralizar mapa</button></div></div></div>
+</div><div className="engineering-map" ref={mapRef}/>{mapMode==="editar"&&<div style={{position:"absolute",top:12,left:58,zIndex:20,display:"flex",alignItems:"center",gap:10,background:"rgba(255,255,255,.96)",color:"#172033",padding:"7px 10px",borderRadius:8,boxShadow:"0 2px 10px rgba(0,0,0,.18)",fontSize:12}}><b>{selectedEdit?(selectedEdit.code||selectedEdit.name):"Modo de edição"}</b><span>{selectedEdit?"Arraste a linha ou os pontos":"Selecione um cabo no mapa"}</span>{selectedEdit&&<><button type="button" onClick={saveMapEdit}>Salvar</button><button type="button" onClick={undoMapEdit}>Desfazer</button><button type="button" onClick={cancelMapEdit}>Cancelar</button></>}</div>}{mapNotice&&<div role="status" style={{margin:10,padding:12,borderRadius:8,background:"rgba(217,119,6,.12)",border:"1px solid rgba(217,119,6,.35)",fontSize:13}}>{mapNotice}</div>}<div className="fiberdocs-bottom-tools"><button onClick={()=>setToolPanel("Medir distância")}>／</button><button onClick={()=>map.current?.setZoom((map.current.getZoom()||10)+1)}>⌖</button><button onClick={()=>setMenuSection("Árvore")}>♧</button><button onClick={()=>setToolPanel("Equipe técnica")}>♟</button><button onClick={()=>setFiltersOpen(v=>!v)}>▱</button><button onClick={loadData}>↻</button></div><div className="engineering-map-actions"><button onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?'Ocultar filtros':'Mostrar filtros'}</button><button onClick={()=>{map.current?.setZoom(11);map.current?.setCenter({lat:-23.4543,lng:-46.5337});}}>Centralizar mapa</button></div></div></div>
     <div className="map-legend"><span><i className="map-line"/> Cabo de fibra</span><span style={{color:'#a855f7'}}>━ Enlace PTP</span><span>● POP / DIO / Caixas de emenda e subterrâneas / MPLS</span><small>{assets.length} elementos cadastrados</small></div>
     <div className="engineering-grid" id="engineering-grid">
       <section className="engineering-card">
