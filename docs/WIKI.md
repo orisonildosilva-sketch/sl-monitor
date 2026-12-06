@@ -274,3 +274,8 @@ Na inicialização do backend, após aplicar o schema, o SL Monitor procura ativ
 ## Rompimento e remoção de cabo óptico — 06/12/2026
 
 Ao clicar sobre um cabo de fibra no mapa, o SL Monitor oferece duas ações. **Registrar rompimento aqui** grava latitude/longitude do clique, descrição, fibras afetadas (opcional), data/hora e status `OPEN` em `properties.ruptures`, marcando o ativo como `operational_status=BROKEN`. O trecho passa a ser desenhado em vermelho e o ponto do rompimento recebe marcador vermelho. **Remover fibra** solicita confirmação e exclui o ativo `FIBER_CABLE` do inventário geográfico; a API bloqueia exclusão por esse endpoint de outros tipos de ativo. Endpoints: `POST /api/v1/network/engineering/assets/{asset_id}/ruptures` e `DELETE /api/v1/network/engineering/assets/{asset_id}`. A remoção é definitiva no inventário geográfico; não deve ser usada para registrar rompimento. A ação não altera configurações nem dados do Zabbix.
+
+
+## Ação de rompimento com botão direito — 06/12/2026
+
+No mapa, o usuário pode clicar com o botão direito diretamente sobre o traçado do cabo óptico para abrir o mesmo menu contextual disponível no clique esquerdo. A posição `event.latLng` do evento do Google Maps é usada como coordenada do rompimento; assim, o registro fica no ponto escolhido sobre a linha, não apenas associado genericamente ao cabo. O menu mantém as ações **Registrar rompimento aqui** e **Remover fibra**. O clique direito é tratado pelo evento `rightclick` da Polyline do Google Maps.
