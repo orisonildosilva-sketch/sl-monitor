@@ -40,7 +40,7 @@ sealed class ConnectorWorker : BackgroundService
                 var version = await Rpc("apiinfo.version", new { }, null, zabbixUrl, stoppingToken);
                 var auth = await Rpc("user.login", new { user = zabbixUser, password = zabbixPassword }, null, zabbixUrl, stoppingToken);
                 var hosts = await Rpc("host.get", new {
-                    output = new[] { "hostid", "host", "name", "status" },
+                    output = new[] { "hostid", "host", "name", "status", "description" },
                     selectInterfaces = new[] { "interfaceid", "ip", "dns", "available", "type" },
                     selectGroups = new[] { "groupid", "name" },
                     sortfield = "name"
