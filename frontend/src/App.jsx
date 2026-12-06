@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import NetworkEngineering from './NetworkEngineering.jsx';
+import { loadGoogleMaps } from './googleMapsLoader.js';
 import { Activity, Cable, Server, ShieldCheck, AlertTriangle, RadioTower, RefreshCw, Wifi, Search, ChevronDown, Router, Network, Clock3 } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_URL || 'https://sl-monitor-development.up.railway.app').replace(/\/$/, '');
@@ -46,17 +47,7 @@ function GoogleNetworkMap() {
     window.gm_authFailure = authFailure;
     const load = async () => {
       try {
-        if (!window.google?.maps) {
-          await new Promise((resolve, reject) => {
-            const existing = document.querySelector('script[data-google-maps="sl-monitor"]');
-            if (existing) { existing.addEventListener('load', resolve, {once:true}); existing.addEventListener('error', reject, {once:true}); return; }
-            const script = document.createElement('script');
-            script.dataset.googleMaps = 'sl-monitor';
-            script.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&v=weekly&libraries=drawing';
-            script.async = true; script.defer = true; script.onload = resolve; script.onerror = reject;
-            document.head.appendChild(script);
-          });
-        }
+        await loadGoogleMaps(key);
         if (cancelled || !mapRef.current) return;
         const map = new window.google.maps.Map(mapRef.current, {
           center: {lat:-23.4543,lng:-46.5337}, zoom: 10, mapTypeId: 'satellite',
