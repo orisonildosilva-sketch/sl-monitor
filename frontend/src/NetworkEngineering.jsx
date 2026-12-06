@@ -26,6 +26,7 @@ export default function NetworkEngineering() {
   const [opticalTelemetry,setOpticalTelemetry]=useState({items:[],connected:false,notice:''});
   const [opticalSearch,setOpticalSearch]=useState('');
   const [showOpticalForm,setShowOpticalForm]=useState(false);
+  const [zabbixHosts,setZabbixHosts]=useState([]),[zabbixHostSearch,setZabbixHostSearch]=useState('');
   const [opticalSites,setOpticalSites]=useState([]);
   const [opticalDevices,setOpticalDevices]=useState([]);
   const [opticalPortsA,setOpticalPortsA]=useState([]);
@@ -44,12 +45,12 @@ export default function NetworkEngineering() {
 
   async function loadData(){
     try {
-      const [a,d,fc,sb,fu,sp,cp,ol,os,od,ot]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters'),fetch(API+'/api/v1/network/engineering/fiber/ceo-plans'),fetch(API+'/api/v1/network/engineering/fiber/optical-links'),fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/devices'),fetch(API+'/api/v1/integrations/zabbix/optical-items')]);
+      const [a,d,fc,sb,fu,sp,cp,ol,os,od,ot]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters'),fetch(API+'/api/v1/network/engineering/fiber/ceo-plans'),fetch(API+'/api/v1/network/engineering/fiber/optical-links'),fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/devices'),fetch(API+'/api/v1/integrations/zabbix/optical-items'),fetch(API+'/api/v1/integrations/zabbix/hosts')]);
       const aj=await a.json(), dj=await d.json();
       if(!a.ok) throw new Error(aj.detail||'Falha ao carregar elementos.');
       setAssets(aj.items||[]); setDocs(dj.items||[]);
-      const [fcj,sbj,fuj,spj,cpj,olj,osj,odj,otj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json(),cp.json(),ol.json(),os.json(),od.json(),ot.json()]);
-      setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setSplitters(spj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);setOpticalTelemetry(otj);
+      const [fcj,sbj,fuj,spj,cpj,olj,osj,odj,otj,zhj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json(),cp.json(),ol.json(),os.json(),od.json(),ot.json(),(await fetch(API+'/api/v1/integrations/zabbix/hosts')).json()]);
+      setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setSplitters(spj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);setOpticalTelemetry(otj);setZabbixHosts(zhj.hosts||[]);
       if(map.current && window.google?.maps) renderAssets(aj.items||[]);
     } catch(e){setError(e.message||'Falha ao consultar documentação.');}
   }
@@ -378,6 +379,10 @@ export default function NetworkEngineering() {
       </>}
       <label style={{display:'block',margin:'14px 0'}}>Buscar enlace<input value={opticalSearch} onChange={e=>setOpticalSearch(e.target.value)} placeholder="Digite código, nome, POP ou switch..."/></label>
       <div className="engineering-records">{opticalLinks.filter(l=>([l.code,l.name,l.pop_a_code,l.pop_b_code,l.switch_a_name,l.switch_b_name].join(' ')).toLowerCase().includes(opticalSearch.toLowerCase())).map(l=><div key={l.id}><b>{l.code} · {l.name}</b><span>{l.pop_a_code} → {l.switch_a_name} / {l.sfp_a_port} → fibra {l.fiber_number||'—'} → {l.switch_b_name} / {l.sfp_b_port} → {l.pop_b_code} · {l.capacity_mbps?l.capacity_mbps/1000+' Gbps':'capacidade não informada'} · {l.operational_status}</span></div>)}{!opticalLinks.length&&<p>Nenhum enlace SFP cadastrado. Clique em “Novo enlace SFP” para começar.</p>}{opticalLinks.length>0&&!opticalLinks.some(l=>([l.code,l.name,l.pop_a_code,l.pop_b_code,l.switch_a_name,l.switch_b_name].join(' ')).toLowerCase().includes(opticalSearch.toLowerCase()))&&<p>Nenhum enlace corresponde à busca.</p>}</div>
+      <h4>Localizar roteadores, switches e OLTs pelo IP (Zabbix)</h4>
+      <p>Pesquisa os equipamentos descobertos pelo conector, incluindo os endereços das interfaces de gerenciamento.</p>
+      <input value={zabbixHostSearch} onChange={e=>setZabbixHostSearch(e.target.value)} placeholder="Buscar por IP, hostname ou nome do equipamento..." style={{width:'100%',marginBottom:10}}/>
+      <div className="engineering-records">{zabbixHosts.filter(h=>{const ips=(h.interfaces||[]).map(i=>i.ip||i.dns||'').join(' ');return (String(h.name||'')+' '+String(h.host||'')+' '+ips).toLowerCase().includes(zabbixHostSearch.toLowerCase());}).slice(0,40).map(h=><div key={h.hostid}><b>{h.name||h.host} · {h.status==='0'?'Monitorado':'Desabilitado'}</b><span>IP(s): {(h.interfaces||[]).map(i=>i.ip||i.dns).filter(Boolean).join(', ')||'Sem IP informado'} · Host ID: {h.hostid}</span></div>)}{!zabbixHosts.length&&<p>Aguardando lista de hosts do conector Zabbix.</p>}</div>
       <h4>Telemetria óptica recebida do Zabbix</h4>
       <p>{opticalTelemetry.connected?'Conector recebido em '+(opticalTelemetry.last_connector_seen||'horário não informado')+' · Zabbix '+(opticalTelemetry.zabbix_version||'versão não informada'):'Aguardando comunicação do conector Zabbix.'}</p>
       {opticalTelemetry.notice&&<p>{opticalTelemetry.notice}</p>}
