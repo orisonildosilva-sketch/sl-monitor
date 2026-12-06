@@ -271,6 +271,12 @@ export default function App() {
   const [selectedMpls, setSelectedMpls] = useState([]);
   const [mplsImporting, setMplsImporting] = useState(false);
   const [mplsMessage, setMplsMessage] = useState('');
+  const [manualZabbixHost, setManualZabbixHost] = useState('');
+  const [manualVendor, setManualVendor] = useState('Huawei');
+  const [manualModel, setManualModel] = useState('CloudEngine S6730');
+  const [manualDeviceType, setManualDeviceType] = useState('SWITCH');
+  const [manualImporting, setManualImporting] = useState(false);
+  const [manualMessage, setManualMessage] = useState('');
 
   async function refresh() {
     setLoading(true);
@@ -356,6 +362,42 @@ export default function App() {
         {moduleError && <div className="error-banner"><AlertTriangle size={16}/>{moduleError}</div>}
         {!moduleLoading && !moduleError && activePage === 'events' && <p className="module-message">O módulo de eventos ainda está em desenvolvimento. A tela já está acessível; a próxima etapa é integrar alarmes e histórico.</p>}
         {!moduleLoading && !moduleError && activePage === 'integrations' && <div className="module-list"><div className="module-row"><b>Integração Zabbix</b><span>{moduleItems[0]?.connected ? 'Conectado' : 'Aguardando / indisponível'}</span></div><div className="module-row"><b>Modo de operação</b><span>{moduleItems[0]?.mode || '—'}</span></div><div className="module-row"><b>Versão</b><span>{moduleItems[0]?.version || moduleItems[0]?.expected_version || '—'}</span></div><div className="module-row"><b>Mensagem</b><span>{moduleItems[0]?.message || 'Status recebido da API.'}</span></div></div>}
+        {!moduleLoading && !moduleError && (activePage === 'sites' || activePage === 'devices') && <section className="panel" style={{marginBottom:18}}>
+          <div className="panel-head"><div><h2>Importação manual de equipamento</h2><p>Escolha qualquer host recebido do Zabbix. O equipamento selecionado será cadastrado no inventário do SL Monitor.</p></div><span className="tag">SELEÇÃO MANUAL</span></div>
+          <div className="import-tool">
+            <label className="import-field">Escolher equipamento do Zabbix
+              <select value={manualZabbixHost} onChange={e=>{setManualZabbixHost(e.target.value);setManualMessage('');}}>
+                <option value="">Selecione um equipamento...</option>
+                {hosts.slice().sort((a,b)=>String(a.name||a.host).localeCompare(String(b.name||b.host),'pt-BR')).map(host=><option key={host.hostid} value={host.hostid}>{host.name||host.host} — {host.management_ips?.join(', ')||hostAddress(host)}</option>)}
+              </select>
+            </label>
+            <label className="import-field">Fabricante
+              <select value={manualVendor} onChange={e=>setManualVendor(e.target.value)}><option>Huawei</option><option>MikroTik</option><option>ZTE</option><option>Cisco</option><option>Nokia</option><option>Outro</option></select>
+            </label>
+            <label className="import-field">Modelo
+              <select value={manualModel} onChange={e=>setManualModel(e.target.value)}><option>CloudEngine S6730</option><option>CloudEngine S6720</option><option>Outro / informar abaixo</option></select>
+            </label>
+            <label className="import-field">Tipo
+              <select value={manualDeviceType} onChange={e=>setManualDeviceType(e.target.value)}><option value="SWITCH">Switch</option><option value="ROUTER">Roteador</option><option value="OLT">OLT</option><option value="DWDM">DWDM</option><option value="RADIO">Rádio</option><option value="OTHER">Outro</option></select>
+            </label>
+            <button className="refresh import-button" type="button" disabled={!manualZabbixHost || !manualModel.trim() || manualImporting} onClick={async()=>{
+              setManualImporting(true);setManualMessage('');
+              try {
+                const response=await fetch(API+'/api/v1/integrations/zabbix/import-device',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hostid:manualZabbixHost,vendor:manualVendor,model:manualModel,device_type:manualDeviceType})});
+                const payload=await response.json();
+                if(!response.ok) throw new Error(payload.detail||'Não foi possível importar o equipamento.');
+                setManualMessage((payload.created?'Equipamento importado com sucesso.':'Cadastro existente atualizado.')+' '+(payload.name||''));
+                setManualZabbixHost('');
+                const devicesResponse=await fetch(API+'/api/v1/network/devices');
+                const devicesPayload=await devicesResponse.json();
+                if(devicesResponse.ok) setModuleItems(devicesPayload.items||[]);
+              } catch(err) { setManualMessage(err.message||'Falha na importação manual.'); }
+              finally { setManualImporting(false); }
+            }}>{manualImporting?'Importando...':'Importar equipamento escolhido'}</button>
+          </div>
+          {manualMessage && <p className="module-message" role="status">{manualMessage}</p>}
+          <p className="module-message">A lista vem do último relatório recebido do conector Zabbix. A importação não altera o Zabbix.</p>
+        </section>}
         {!moduleLoading && !moduleError && (activePage === 'sites' || activePage === 'devices') && <section className="panel" style={{marginBottom:18}}>
           <div className="panel-head"><div><h2>Importar switches Huawei do Zabbix</h2><p>Hosts PE identificados dentro do grupo MPLS. Os dois Huawei 6720 não entram nesta lista.</p></div><span className="tag">GRUPO MPLS</span></div>
           <div className="module-list">
