@@ -279,3 +279,8 @@ Ao clicar sobre um cabo de fibra no mapa, o SL Monitor oferece duas ações. **R
 ## Ação de rompimento com botão direito — 06/12/2026
 
 No mapa, o usuário pode clicar com o botão direito diretamente sobre o traçado do cabo óptico para abrir o mesmo menu contextual disponível no clique esquerdo. A posição `event.latLng` do evento do Google Maps é usada como coordenada do rompimento; assim, o registro fica no ponto escolhido sobre a linha, não apenas associado genericamente ao cabo. O menu mantém as ações **Registrar rompimento aqui** e **Remover fibra**. O clique direito é tratado pelo evento `rightclick` da Polyline do Google Maps.
+
+
+## Verificações de CI para a ferramenta de rompimento — 06/12/2026
+
+Após adicionar o evento `rightclick` na Polyline do cabo óptico, o build do frontend foi aprovado. Foram corrigidos dois pontos de configuração dos workflows: o filtro de higiene agora permite `.env.example` em qualquer diretório sem permitir `.env` real; os testes pytest do backend recebem `PYTHONPATH=.` para importar `app` a partir da pasta `backend`. Essas mudanças ajustam apenas o ambiente de validação, não alteram configurações de produção ou do Zabbix.
