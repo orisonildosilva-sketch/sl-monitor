@@ -13,7 +13,7 @@ const TYPES = [
 const emptyTech = {fiber_count:'24',cable_type:'ASU/ADSS',origin:'',destination:'',olt:'',pon_port:'',splitter_ratio:'1:8',cto_capacity:'16',cto_used:'0',fiber_number:'',attenuation_db:'',radio_brand:'',radio_model:'',frequency_ghz:'',channel_mhz:'',polarization:'',tx_power_dbm:'',antenna_gain_dbi:'',height_m:'',distance_km:'',capacity_mbps:'',ip_a:'',ip_b:'',vlan:'',notes:''};
 
 export default function NetworkEngineering({ onBack }) {
-  const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), drawListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null);
+  const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), renderFrame=useRef(null), drawListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null);
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState(''), [mapNotice,setMapNotice]=useState('');
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
   const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
@@ -56,32 +56,39 @@ export default function NetworkEngineering({ onBack }) {
     } catch(e){setError(e.message||'Falha ao consultar documentação.');}
   }
   function renderAssets(items){
+    if(renderFrame.current!==null){window.cancelAnimationFrame(renderFrame.current);renderFrame.current=null;}
     overlays.current.forEach(o=>o.setMap(null)); overlays.current=[];
-    (items||[]).forEach(item=>{
-      const g=item.geometry, props=item.properties||{};
-      if(!g || visibleLayers[item.asset_type]===false) return;
-      const monitored=fiberMonitorStatuses.find(x=>x.asset_id===item.id);
-      const statusColors={UP:'#159957',DEGRADED:'#e0a000',DOWN:'#dc3545',UNKNOWN:'#8b929a',MAINTENANCE:'#2563eb'};
-      const color=monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65');
-      if(g.type==='Point'){
-        const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,label:{text:item.asset_type==='CTO'?'C':item.asset_type==='OLT'?'O':item.asset_type==='SPLITTER'?'S':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:8,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
-        const info=new window.google.maps.InfoWindow({content:'<b>'+String(item.name).replace(/[&<>"]/g,'')+'</b><br>'+String(item.code).replace(/[&<>"]/g,'')+'<br>'+item.asset_type+'<br>'+Object.entries(props).map(([k,v])=>String(k)+': '+String(v)).join('<br>')});
-        const isCeo=/CEO/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
-        marker.addListener('click',()=>{
-          if(isCeo){
-            selectCeo(item.id);
-            window.setTimeout(()=>document.getElementById('ceo-fusion-plans')?.scrollIntoView({behavior:'smooth',block:'start'}),120);
-          }else{
-            info.open({anchor:marker,map:map.current});
-          }
-        });
-        overlays.current.push(marker);
-      } else if(g.type==='LineString'){
-        const path=g.coordinates.map(c=>({lat:c[1],lng:c[0]}));
-        const line=new window.google.maps.Polyline({map:map.current,path,strokeColor:color,strokeWeight:4,strokeOpacity:.95});
-        overlays.current.push(line);
+    const statusByAsset=new Map(fiberMonitorStatuses.map(x=>[x.asset_id,x]));
+    const statusColors={UP:'#159957',DEGRADED:'#e0a000',DOWN:'#dc3545',UNKNOWN:'#8b929a',MAINTENANCE:'#2563eb'};
+    const queue=(items||[]).filter(item=>item.geometry&&visibleLayers[item.asset_type]!==false);
+    let index=0;
+    const drawBatch=()=>{
+      const stop=Math.min(index+40,queue.length);
+      for(;index<stop;index++){
+        const item=queue[index], g=item.geometry, props=item.properties||{};
+        const monitored=statusByAsset.get(item.id);
+        const color=monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65');
+        if(g.type==='Point'){
+          const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,label:{text:item.asset_type==='CTO'?'C':item.asset_type==='OLT'?'O':item.asset_type==='SPLITTER'?'S':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:8,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
+          const info=new window.google.maps.InfoWindow({content:'<b>'+String(item.name).replace(/[&<>"]/g,'')+'</b><br>'+String(item.code).replace(/[&<>"]/g,'')+'<br>'+item.asset_type+'<br>'+Object.entries(props).map(([k,v])=>String(k)+': '+String(v)).join('<br>')});
+          const isCeo=/CEO/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
+          marker.addListener('click',()=>{
+            if(isCeo){
+              selectCeo(item.id);
+              window.setTimeout(()=>document.getElementById('ceo-fusion-plans')?.scrollIntoView({behavior:'smooth',block:'start'}),120);
+            }else info.open({anchor:marker,map:map.current});
+          });
+          overlays.current.push(marker);
+        }else if(g.type==='LineString'){
+          const path=g.coordinates.map(coord=>({lat:coord[1],lng:coord[0]}));
+          const line=new window.google.maps.Polyline({map:map.current,path,strokeColor:color,strokeWeight:4,strokeOpacity:.95});
+          overlays.current.push(line);
+        }
       }
-    });
+      if(index<queue.length) renderFrame.current=window.requestAnimationFrame(drawBatch);
+      else renderFrame.current=null;
+    };
+    renderFrame.current=window.requestAnimationFrame(drawBatch);
   }
   useEffect(()=>{
     const refreshFiberStatus=async()=>{
