@@ -114,6 +114,39 @@ def create_device(data:DeviceIn):
     except Exception as exc:
         raise HTTPException(409,f"Não foi possível cadastrar equipamento. Verifique POP e hostname. ({type(exc).__name__})")
 
+
+class DeviceUpdate(BaseModel):
+    hostname:str=Field(min_length=1,max_length=160)
+    display_name:str=Field(min_length=1,max_length=160)
+    device_type:Literal["ROUTER","SWITCH","OLT","DWDM","RADIO","OTHER"]
+    site_id:str|None=None
+    vendor:str|None=None
+    model:str|None=None
+    management_ip:IPvAnyAddress|None=None
+    zabbix_hostid:str|None=Field(default=None,max_length=80)
+
+@router.put("/devices/{device_id}")
+def update_device(device_id:str,data:DeviceUpdate):
+    db_guard()
+    try:
+        with connection() as conn:
+            row=conn.execute("""UPDATE network_devices SET
+              site_id=%s,hostname=%s,display_name=%s,vendor=%s,model=%s,
+              device_type=%s,management_ip=%s,zabbix_hostid=%s,updated_at=now()
+              WHERE id=%s
+              RETURNING id,site_id,hostname,display_name,vendor,model,device_type,
+                management_ip::text AS management_ip,zabbix_hostid""",
+              (data.site_id,data.hostname,data.display_name,data.vendor,data.model,
+               data.device_type,str(data.management_ip) if data.management_ip else None,
+               data.zabbix_hostid,device_id)).fetchone()
+        if not row:
+            raise HTTPException(404,"Equipamento não encontrado.")
+        return dict(row)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(409,f"Não foi possível atualizar equipamento. ({type(exc).__name__})")
+
 @router.get("/devices/{device_id}/ports")
 def list_device_ports(device_id:str):
     db_guard()
