@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import logging
 import hmac
 import os
 from fastapi import FastAPI, Header, HTTPException
@@ -7,6 +8,8 @@ from app.zabbix import ZabbixClient, ZabbixError
 from app.network import router as network_router
 from app.network_engineering import router as engineering_router
 from app.db import apply_network_schema, connection
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="SL Monitor API", version="0.5.0",
               description="API de inventário, documentação e engenharia geográfica da rede Sem Limite Telecom.")
