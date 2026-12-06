@@ -309,3 +309,12 @@ O formulário de conexão física também registra o tipo (fibra, patch cord, fu
 ### Correção do workflow de CI — 06/12/2026
 
 Corrigida a sintaxe do filtro de `.env.example` no workflow `.github/workflows/ci.yml`. O filtro agora exclui somente os arquivos de exemplo e continua sinalizando arquivos locais de ambiente que possam conter segredos.
+
+
+## Traçado de caminho físico — 06/12/2026
+
+Foi adicionado o endpoint `GET /api/v1/network/engineering/topology/trace?from_asset_id={uuid}&to_asset_id={uuid}`. Ele percorre o grafo formado exclusivamente por registros de `backbone_physical_connections`, tratando cada conexão documentada como adjacência física entre duas pontas. O algoritmo retorna a cadeia ordenada de ativos e conexões, com portas, fibras, cabos associados e estado de validação. Entre caminhos com o mesmo número de segmentos, prioriza conexões `FIELD_VALIDATED`, depois `PENDING` e por último `INFERRED`.
+
+A aba **Topologia** agora permite associar também um cabo do inventário de fibras, registrar observações e selecionar origem/destino para **Traçar caminho**. Quando não há continuidade cadastrada, a API retorna `found=false`; não cria ligações ausentes, não estima rotas e não altera o Zabbix. O resultado sinaliza se todas as conexões do caminho foram validadas em campo.
+
+Validação técnica desta alteração: aguardando execução dos workflows e confirmação do deploy DEV.
