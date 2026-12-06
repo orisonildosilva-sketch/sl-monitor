@@ -375,7 +375,7 @@ export default function App() {
               <select value={manualVendor} onChange={e=>setManualVendor(e.target.value)}><option>Huawei</option><option>MikroTik</option><option>ZTE</option><option>Cisco</option><option>Nokia</option><option>Outro</option></select>
             </label>
             <label className="import-field">Modelo
-              <select value={manualModel} onChange={e=>setManualModel(e.target.value)}><option>CloudEngine S6730</option><option>CloudEngine S6720</option><option>Outro / informar abaixo</option></select>
+              <input type="text" value={manualModel} onChange={e=>setManualModel(e.target.value)} placeholder="Ex.: CloudEngine S6730" list="manual-switch-models"/><datalist id="manual-switch-models"><option value="CloudEngine S6730"/><option value="CloudEngine S6720"/><option value="MikroTik CCR"/><option value="ZTE C620"/></datalist>
             </label>
             <label className="import-field">Tipo
               <select value={manualDeviceType} onChange={e=>setManualDeviceType(e.target.value)}><option value="SWITCH">Switch</option><option value="ROUTER">Roteador</option><option value="OLT">OLT</option><option value="DWDM">DWDM</option><option value="RADIO">Rádio</option><option value="OTHER">Outro</option></select>
