@@ -13,7 +13,7 @@ export function loadGoogleMaps(key) {
     const callback = '__slMonitorMapsReady';
     window[callback] = () => { delete window[callback]; if (window.google?.maps) resolve(window.google.maps); else reject(new Error('Google Maps não disponibilizou a API.')); };
     const script = document.createElement('script');
-    script.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&v=weekly&callback=' + callback;
+    script.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&v=weekly&libraries=drawing&callback=' + callback;
     script.async = true; script.defer = true;
     script.onerror = () => { delete window[callback]; mapsPromise = undefined; reject(new Error('Não foi possível carregar Google Maps. Verifique chave, faturamento, APIs e domínio autorizado.')); };
     document.head.appendChild(script);
