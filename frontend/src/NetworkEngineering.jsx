@@ -66,7 +66,16 @@ export default function NetworkEngineering({ onBack }) {
       if(g.type==='Point'){
         const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,label:{text:item.asset_type==='CTO'?'C':item.asset_type==='OLT'?'O':item.asset_type==='SPLITTER'?'S':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:8,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
         const info=new window.google.maps.InfoWindow({content:'<b>'+String(item.name).replace(/[&<>"]/g,'')+'</b><br>'+String(item.code).replace(/[&<>"]/g,'')+'<br>'+item.asset_type+'<br>'+Object.entries(props).map(([k,v])=>String(k)+': '+String(v)).join('<br>')});
-        marker.addListener('click',()=>info.open({anchor:marker,map:map.current})); overlays.current.push(marker);
+        const isCeo=/CEO/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
+        marker.addListener('click',()=>{
+          if(isCeo){
+            selectCeo(item.id);
+            window.setTimeout(()=>document.getElementById('ceo-fusion-plans')?.scrollIntoView({behavior:'smooth',block:'start'}),120);
+          }else{
+            info.open({anchor:marker,map:map.current});
+          }
+        });
+        overlays.current.push(marker);
       } else if(g.type==='LineString'){
         const path=g.coordinates.map(c=>({lat:c[1],lng:c[0]}));
         const line=new window.google.maps.Polyline({map:map.current,path,strokeColor:color,strokeWeight:4,strokeOpacity:.95});
