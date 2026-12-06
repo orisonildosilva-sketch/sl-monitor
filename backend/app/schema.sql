@@ -294,6 +294,13 @@ CREATE TABLE IF NOT EXISTS fiber_optical_links (
   wavelength_nm_b integer CHECK (wavelength_nm_b IS NULL OR wavelength_nm_b > 0),
   operational_status varchar(20) NOT NULL DEFAULT 'PLANNED'
     CHECK (operational_status IN ('PLANNED','UP','DEGRADED','DOWN','MAINTENANCE','RETIRED')),
+  asset_id uuid REFERENCES network_map_assets(id) ON DELETE SET NULL,
+  rx_itemid_a varchar(100),
+  rx_itemid_b varchar(100),
+  degraded_threshold_a double precision,
+  critical_threshold_a double precision,
+  degraded_threshold_b double precision,
+  critical_threshold_b double precision,
   notes text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
