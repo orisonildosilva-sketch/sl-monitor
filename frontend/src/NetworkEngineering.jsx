@@ -153,59 +153,40 @@ export default function NetworkEngineering({ onBack }) {
               window.google.maps.event.addListenerOnce(info,'domready',()=>{
                 const editLineButton=document.getElementById('edit-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,''));
                 if(editLineButton)editLineButton.onclick=()=>{
-                  const originalPath=line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
                   info.close();
+                  const originalPath=line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
                   const editMenu=new window.google.maps.InfoWindow({position:event.latLng});
-                  let panel=null, savingGeometry=false, saveButton=null, statusNode=null;
+                  const panel=document.createElement('div');
+                  panel.style.cssText='display:flex;flex-direction:column;gap:1px;min-width:92px;padding:3px;background:#fff;font:12px Arial,sans-serif';
+                  const status=document.createElement('div');
+                  status.style.cssText='font-size:10px;padding:3px 6px;color:#1d4ed8;max-width:150px;white-space:normal';
                   const currentPath=()=>line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
-                  const removePanel=()=>{if(panel){editMenu.close();panel=null;}saveButton=null;statusNode=null;};
-                  const addButton=(label,onClick,primary=false)=>{
-                    const button=document.createElement('button');button.type='button';button.textContent=label;
-                    button.style.cssText='padding:5px 8px;margin:0;border:0;border-radius:3px;background:'+(primary?'#eff6ff':'#fff')+';color:'+(primary?'#1d4ed8':'#172033')+';font:12px Arial,sans-serif;text-align:left;cursor:pointer';
-                    button.addEventListener('click',(event)=>{event.preventDefault();event.stopPropagation();if(!button.disabled)onClick(event);});panel.appendChild(button);return button;
+                  const button=(label,fn,color='#172033')=>{
+                    const b=document.createElement('button');b.type='button';b.textContent=label;
+                    b.style.cssText='border:0;background:#fff;color:'+color+';padding:5px 7px;text-align:left;font:12px Arial,sans-serif;cursor:pointer';
+                    b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();fn();});
+                    panel.appendChild(b);return b;
                   };
-                  const showPanel=(heading,description)=>{
-                    removePanel();panel=document.createElement('div');
-                    panel.style.cssText='display:flex;flex-direction:column;gap:1px;min-width:90px;padding:3px;background:#fff;color:#172033;font:12px Arial,sans-serif;pointer-events:auto';
-                    statusNode=document.createElement('div');statusNode.setAttribute('role','status');statusNode.setAttribute('aria-live','polite');statusNode.style.cssText='font-size:11px;margin:3px 5px;color:#1d4ed8;font-weight:600';
-                    panel.append(statusNode);
-                    editMenu.setContent(panel);editMenu.open({map:map.current});
-                  };
-                  const cleanup=()=>{line.setEditable(false);line.setDraggable(false);removePanel();};
-                  const restore=()=>{line.setPath(originalPath);line.setEditable(false);line.setDraggable(false);showPanel('Alterações descartadas','O traçado voltou exatamente à posição original.');addButton('Fechar',cleanup);};
-                  const save=async()=>{
-                    if(savingGeometry)return;
-                    const coordinates=currentPath().map(point=>[point.lng,point.lat]);
-                    if(coordinates.length<2){if(statusNode)statusNode.textContent='A fibra precisa ter pelo menos dois pontos.';return;}
-                    savingGeometry=true;
-                    if(saveButton){saveButton.disabled=true;saveButton.textContent='Salvando...';saveButton.style.opacity='.65';}
-                    if(statusNode)statusNode.textContent='Enviando novo traçado para o servidor...';
+                  const close=()=>{line.setEditable(false);line.setDraggable(false);editMenu.close();};
+                  button('Editar',()=>{line.setDraggable(false);line.setEditable(true);status.textContent='Arraste os pontos da fibra para ajustar o traçado.';},'#1d4ed8');
+                  button('Mover',()=>{line.setEditable(false);line.setDraggable(true);status.textContent='Arraste a linha para mudar sua posição.';},'#1d4ed8');
+                  const saveButton=button('Salvar',async()=>{
+                    saveButton.disabled=true;status.textContent='Salvando...';
                     try{
+                      const coordinates=currentPath().map(point=>[point.lng,point.lat]);
+                      if(coordinates.length<2)throw new Error('A fibra precisa ter pelo menos dois pontos.');
                       const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/geometry',{method:'PUT',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({geometry:{type:'LineString',coordinates}})});
-                      const raw=await response.text();let result={};
-                      try{result=raw?JSON.parse(raw):{};}catch{throw new Error('O servidor respondeu em formato inválido (HTTP '+response.status+').');}
-                      if(!response.ok)throw new Error(result.detail||('Falha ao salvar o novo traçado (HTTP '+response.status+').'));
-                      if(!result.id)throw new Error('O servidor não confirmou a gravação do traçado. Tente novamente.');
-                      if(statusNode)statusNode.textContent='Salvo no servidor. Atualizando o mapa...';
-                      cleanup();setMessage('Traçado '+(item.code||item.name)+' salvo com sucesso.');await loadData();
-                    }catch(error){
-                      savingGeometry=false;
-                      if(saveButton){saveButton.disabled=false;saveButton.textContent='Salvar alterações';saveButton.style.opacity='1';}
-                      if(statusNode)statusNode.textContent='Não foi possível salvar: '+(error.message||'erro desconhecido');
-                      setError(error.message||'Falha ao salvar o traçado.');
-                    }
-                  };
-                  const actionButtons=()=>{saveButton=addButton('Salvar',save,true);addButton('Desfazer',restore);addButton('Fechar',()=>{line.setPath(originalPath);cleanup();});};
-                  const setMode=(next)=>{
-                    line.setEditable(next==='points');line.setDraggable(next==='move');
-                    if(next==='points')showPanel('Editando pontos · '+(item.code||item.name),'Arraste os vértices. Para inserir ponto, arraste o ponto intermediário entre dois vértices.');
-                    else showPanel('Movendo fibra inteira · '+(item.code||item.name),'Segure a própria linha e arraste. O formato e as curvas serão preservados.');
-                    actionButtons();
-                  };
-                  showPanel('Editar fibra · '+(item.code||item.name),'Escolha uma operação. A linha ficará destacada enquanto estiver em edição.');
-                  addButton('Editar pontos',()=>setMode('points'),true);
-                  addButton('Mover',()=>setMode('move'));
-                  addButton('Cancelar',cleanup);
+                      const raw=await response.text();let result={};try{result=raw?JSON.parse(raw):{};}catch{throw new Error('Resposta inválida do servidor.');}
+                      if(!response.ok)throw new Error(result.detail||'Falha ao salvar o traçado.');
+                      if(!result.id)throw new Error('O servidor não confirmou a gravação.');
+                      line.setEditable(false);line.setDraggable(false);editMenu.close();
+                      setMessage('Traçado '+(item.code||item.name)+' salvo com sucesso.');await loadData();
+                    }catch(error){saveButton.disabled=false;status.textContent=error.message||'Falha ao salvar.';setError(error.message||'Falha ao salvar o traçado.');}
+                  },'#15803d');
+                  button('Desfazer',()=>{line.setPath(originalPath);line.setEditable(false);line.setDraggable(false);status.textContent='Alterações desfeitas.';});
+                  button('Fechar',close);
+                  panel.appendChild(status);
+                  editMenu.setContent(panel);editMenu.open({map:map.current});
                 };
                 const ruptureButton=document.getElementById(ruptureId);
                 if(ruptureButton)ruptureButton.onclick=async()=>{
