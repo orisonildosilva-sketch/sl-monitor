@@ -302,3 +302,10 @@ API:
 
 A aba **Topologia** foi adicionada ao inventário físico do backbone. O formulário permite selecionar origem, destino, portas, cabo geográfico e estado de validação. Próxima evolução: incluir fibra por ponta, integração automática com portas do inventário de DIO/switch e visualização do caminho físico no mapa. A migration é idempotente e aplicada pelo schema do backend na inicialização em DEV.
 
+### Complemento da topologia — 06/12/2026
+
+O formulário de conexão física também registra o tipo (fibra, patch cord, fusão ou outro) e a identificação da fibra em cada ponta, além das portas/posições. O backend valida números positivos e, quando um cabo do inventário é selecionado, impede informar uma fibra acima da capacidade cadastrada.
+
+### Correção do workflow de CI — 06/12/2026
+
+Corrigida a sintaxe do filtro de `.env.example` no workflow `.github/workflows/ci.yml`. O filtro agora exclui somente os arquivos de exemplo e continua sinalizando arquivos locais de ambiente que possam conter segredos.
