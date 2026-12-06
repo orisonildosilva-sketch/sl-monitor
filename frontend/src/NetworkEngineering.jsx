@@ -121,45 +121,50 @@ export default function NetworkEngineering({ onBack }) {
                   const originalPath=line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
                   info.close();
                   const token=String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
-                  const modeInfo=new window.google.maps.InfoWindow({position:event.latLng,content:'<b>Editar traçado '+safe(item.code)+'</b><br><button id="edit-points-'+token+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Editar pontos</button><button id="move-whole-'+token+'" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer">Mover linha inteira</button>'});
-                  modeInfo.open({map:map.current});
-                  window.google.maps.event.addListenerOnce(modeInfo,'domready',()=>{
-                    const beginEdit=(mode)=>{
-                      modeInfo.close();
-                      line.setEditable(mode==='points');
-                      let moveHandle=null;
-                      let moveListener=null;
-                      const anchor=originalPath[Math.floor(originalPath.length/2)];
-                      if(mode==='whole'){
-                        moveHandle=new window.google.maps.Marker({map:map.current,position:anchor,draggable:true,title:'Arraste para mover toda a fibra',label:{text:'↔',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#2563eb',fillOpacity:1,strokeColor:'#fff',strokeWeight:2},zIndex:1500});
-                        moveListener=moveHandle.addListener('drag',()=>{
-                          const p=moveHandle.getPosition();
-                          const deltaLat=p.lat()-anchor.lat, deltaLng=p.lng()-anchor.lng;
-                          line.setPath(originalPath.map(point=>({lat:point.lat+deltaLat,lng:point.lng+deltaLng})));
-                        });
-                      }
-                      const centerIndex=Math.floor(line.getPath().getLength()/2);
-                      const saveInfo=new window.google.maps.InfoWindow({position:line.getPath().getAt(centerIndex),content:'<b>'+(mode==='whole'?'Movendo linha inteira':'Editando pontos')+' — '+safe(item.code)+'</b><br>'+(mode==='whole'?'Arraste o marcador azul para deslocar toda a fibra sem alterar seu formato.':'Arraste os vértices para ajustar a rota e use os pontos intermediários para criar curvas.')+'<br><button id="save-line-'+token+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Salvar traçado</button><button id="cancel-line-'+token+'" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer">Cancelar</button>'});
-                      saveInfo.open({map:map.current});
-                      window.google.maps.event.addListenerOnce(saveInfo,'domready',()=>{
-                        const saveButton=document.getElementById('save-line-'+token);
-                        const cancelButton=document.getElementById('cancel-line-'+token);
-                        const cleanup=()=>{line.setEditable(false);if(moveListener)window.google.maps.event.removeListener(moveListener);if(moveHandle)moveHandle.setMap(null);};
-                        if(cancelButton)cancelButton.onclick=()=>{line.setPath(originalPath);cleanup();saveInfo.close();};
-                        if(saveButton)saveButton.onclick=async()=>{
-                          const coordinates=line.getPath().getArray().map(point=>[point.lng(),point.lat()]);
-                          try{
-                            const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/geometry',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({geometry:{type:'LineString',coordinates}})});
-                            const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar o novo traçado.');
-                            cleanup();saveInfo.close();setMessage('Traçado da fibra atualizado no mapa.');await loadData();
-                          }catch(error){setError(error.message||'Falha ao salvar o traçado.');}
-                        };
-                      });
-                    };
-                    const pointsButton=document.getElementById('edit-points-'+token);
-                    const wholeButton=document.getElementById('move-whole-'+token);
-                    if(pointsButton)pointsButton.onclick=()=>beginEdit('points');
-                    if(wholeButton)wholeButton.onclick=()=>beginEdit('whole');
+                  const controls=map.current.controls[window.google.maps.ControlPosition.TOP_CENTER];
+                  let panel=null, moveHandle=null, moveListener=null;
+                  const removePanel=()=>{if(panel){const i=controls.getArray().indexOf(panel);if(i>=0)controls.removeAt(i);panel=null;}};
+                  const addButton=(label,onClick)=>{
+                    const button=document.createElement('button');button.type='button';button.textContent=label;
+                    button.style.cssText='padding:8px 12px;margin:4px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#172033;font-weight:600;cursor:pointer;box-shadow:0 1px 4px #0002';
+                    button.addEventListener('click',onClick);panel.appendChild(button);return button;
+                  };
+                  const showPanel=(heading,description)=>{
+                    removePanel();panel=document.createElement('div');
+                    panel.style.cssText='margin:12px auto 0;padding:10px 12px;background:#fff;border:1px solid #cbd5e1;border-radius:9px;box-shadow:0 3px 12px #0003;color:#172033;font:13px Arial,sans-serif;text-align:center;max-width:min(94vw,520px)';
+                    const title=document.createElement('div');title.textContent=heading;title.style.cssText='font-weight:700;margin-bottom:4px';
+                    const detail=document.createElement('div');detail.textContent=description;detail.style.cssText='margin-bottom:5px';
+                    panel.append(title,detail);controls.push(panel);
+                  };
+                  const cleanup=()=>{line.setEditable(false);if(moveListener)window.google.maps.event.removeListener(moveListener);if(moveHandle)moveHandle.setMap(null);removePanel();};
+                  const save=async()=>{
+                    const coordinates=line.getPath().getArray().map(point=>[point.lng(),point.lat()]);
+                    try{
+                      const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/geometry',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({geometry:{type:'LineString',coordinates}})});
+                      const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar o novo traçado.');
+                      cleanup();setMessage('Traçado da fibra atualizado no mapa.');await loadData();
+                    }catch(error){setError(error.message||'Falha ao salvar o traçado.');}
+                  };
+                  const actionButtons=()=>{
+                    addButton('Salvar traçado',save);
+                    addButton('Cancelar',()=>{line.setPath(originalPath);cleanup();});
+                  };
+                  showPanel('Editar fibra '+safe(item.code),'Escolha como deseja alterar o traçado.');
+                  addButton('Editar pontos',()=>{
+                    line.setEditable(true);
+                    showPanel('Editando pontos — '+safe(item.code),'Arraste os vértices da linha para ajustar o caminho.');
+                    actionButtons();
+                  });
+                  addButton('Mover linha inteira',()=>{
+                    const anchor=originalPath[Math.floor(originalPath.length/2)];
+                    moveHandle=new window.google.maps.Marker({map:map.current,position:anchor,draggable:true,title:'Arraste para mover toda a fibra',label:{text:'↔',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#2563eb',fillOpacity:1,strokeColor:'#fff',strokeWeight:2},zIndex:1500});
+                    moveListener=moveHandle.addListener('drag',()=>{
+                      const p=moveHandle.getPosition();
+                      const deltaLat=p.lat()-anchor.lat,deltaLng=p.lng()-anchor.lng;
+                      line.setPath(originalPath.map(point=>({lat:point.lat+deltaLat,lng:point.lng+deltaLng})));
+                    });
+                    showPanel('Movendo fibra '+safe(item.code),'Arraste o marcador azul. O formato da linha será preservado.');
+                    actionButtons();
                   });
                 };
                 const ruptureButton=document.getElementById(ruptureId);
