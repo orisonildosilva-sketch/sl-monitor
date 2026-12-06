@@ -170,3 +170,57 @@
 .ceo-fiber-state i{width:9px;height:9px;flex:0 0 9px;border-radius:50%;display:inline-block}
 .ceo-fiber-state select{width:100%;min-width:0;padding:5px;border:1px solid #d5dfe2;border-radius:5px;background:white;font-size:11px}
 @media(max-width:600px){.ceo-fiber-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ceo-fusion-diagram{padding:9px}.ceo-tray{padding:8px}.ceo-fiber-cell{padding:7px}.ceo-fiber-identity{flex-wrap:wrap;gap:4px}}
+
+
+/* SL MONITOR — DESIGN SYSTEM UNIFICADO */
+:root{
+  --sl-navy:#0b1f36;
+  --sl-blue:#1769aa;
+  --sl-blue-dark:#125487;
+  --sl-bg:#f4f7fb;
+  --sl-surface:#ffffff;
+  --sl-border:#dce5ee;
+  --sl-text:#172b42;
+  --sl-muted:#687b90;
+  --sl-success:#16865d;
+  --sl-warning:#c58a19;
+  --sl-danger:#c44747;
+  --sl-radius:12px;
+  --sl-shadow:0 2px 10px rgba(16,42,67,.06);
+}
+html{background:var(--sl-bg)}
+body{font-family:'DM Sans',Arial,sans-serif;color:var(--sl-text);background:var(--sl-bg)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #69aee8;outline-offset:2px}
+.panel,.card,.engineering-card,.metric,.status-strip,.ceo-fusion-diagram{
+  border:1px solid var(--sl-border);
+  border-radius:var(--sl-radius);
+  box-shadow:var(--sl-shadow);
+}
+.panel,.card,.engineering-card{background:var(--sl-surface);color:var(--sl-text)}
+.panel-head h2,.engineering-card h3{color:var(--sl-text);font-weight:700;letter-spacing:-.2px}
+.panel-head p,.engineering-card p,.muted{color:var(--sl-muted)}
+button.primary,.primary-btn,.save-btn,.engineering-card button.primary{
+  background:var(--sl-blue);border:1px solid var(--sl-blue);color:#fff;
+  border-radius:8px;font-weight:700;min-height:38px;padding:9px 14px;
+}
+button.primary:hover,.primary-btn:hover,.save-btn:hover{background:var(--sl-blue-dark)}
+button.secondary,.refresh,.engineering-card button,.engineering-card a.refresh{
+  border-radius:8px;font-weight:600;
+}
+input,select,textarea,.engineering-card input,.engineering-card select,.engineering-card textarea{
+  color:var(--sl-text);border:1px solid var(--sl-border);border-radius:8px;background:#fff;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--sl-blue);box-shadow:0 0 0 3px #1769aa18;outline:0}
+.ceo-fusion-diagram{background:#f8fafd;border-color:var(--sl-border);color:var(--sl-text)}
+.ceo-diagram-head{background:#edf3f9;color:var(--sl-text)}
+.ceo-diagram-head span,.ceo-tray-title{color:var(--sl-muted)}
+.ceo-tray{border-color:var(--sl-border);border-radius:10px}
+.ceo-fiber-cell{border-color:var(--sl-border);border-radius:8px;background:#fff}
+.ceo-fiber-state select{border-color:var(--sl-border);border-radius:7px}
+@media(max-width:700px){
+  .panel,.card,.engineering-card{border-radius:10px}
+  .main{min-width:0}
+  .panel-head{flex-wrap:wrap}
+}
