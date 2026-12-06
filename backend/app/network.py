@@ -397,7 +397,8 @@ def remove_imported_google_earth():
             raise HTTPException(409, f"Existem {refs['total']} conexões físicas vinculadas a elementos importados. Remova ou reassocie esses vínculos antes de limpar os KMZ.")
         deleted = conn.execute("""DELETE FROM network_map_assets
             WHERE properties->>'source'='Google Earth KMZ' RETURNING id""").fetchall()
-        sources = conn.execute("DELETE FROM network_kmz_sources RETURNING id").fetchall()
+        source_table = conn.execute("SELECT to_regclass('public.network_kmz_sources') AS table_name").fetchone()
+        sources = conn.execute("DELETE FROM network_kmz_sources RETURNING id").fetchall() if source_table and source_table["table_name"] else []
     return {"ok": True, "assets_deleted": len(deleted), "sources_deleted": len(sources),
             "message": "Importações KMZ/KML removidas; demais registros preservados."}
 
