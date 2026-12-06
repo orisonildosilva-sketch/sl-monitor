@@ -206,6 +206,11 @@ export default function App() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail || 'Não foi possível carregar este módulo.');
       setModuleItems(page === 'integrations' ? [payload] : (payload.items || []));
+      if (page === 'sites' || page === 'devices') {
+        const monitorResponse = await fetch(API + '/api/v1/integrations/zabbix/hosts');
+        const monitorPayload = await monitorResponse.json();
+        if (monitorResponse.ok) setHosts(Array.isArray(monitorPayload.hosts) ? monitorPayload.hosts : []);
+      }
     } catch (err) { setModuleError(err.message || 'Falha ao carregar módulo.'); }
     finally { setModuleLoading(false); }
   }
@@ -246,7 +251,27 @@ export default function App() {
         {moduleError && <div className="error-banner"><AlertTriangle size={16}/>{moduleError}</div>}
         {!moduleLoading && !moduleError && activePage === 'events' && <p className="module-message">O módulo de eventos ainda está em desenvolvimento. A tela já está acessível; a próxima etapa é integrar alarmes e histórico.</p>}
         {!moduleLoading && !moduleError && activePage === 'integrations' && <div className="module-list"><div className="module-row"><b>Integração Zabbix</b><span>{moduleItems[0]?.connected ? 'Conectado' : 'Aguardando / indisponível'}</span></div><div className="module-row"><b>Modo de operação</b><span>{moduleItems[0]?.mode || '—'}</span></div><div className="module-row"><b>Versão</b><span>{moduleItems[0]?.version || moduleItems[0]?.expected_version || '—'}</span></div><div className="module-row"><b>Mensagem</b><span>{moduleItems[0]?.message || 'Status recebido da API.'}</span></div></div>}
-        {!moduleLoading && !moduleError && (activePage === 'sites' || activePage === 'devices' || activePage === 'links') && <div className="module-list">{moduleItems.length ? moduleItems.map((item,index) => <div className="module-row" key={item.id || item.code || item.hostname || index}><b>{item.name || item.display_name || item.hostname || item.code || 'Registro'}</b><span>{item.site_name || item.site_a && item.site_b && (item.site_a + ' → ' + item.site_b) || item.site_type || item.device_type || item.operational_status || 'Cadastrado'}</span></div>) : <p className="module-message">Nenhum registro cadastrado neste módulo.</p>}</div>}
+        {!moduleLoading && !moduleError && (activePage === 'sites' || activePage === 'devices') && <div className="monitoring-module">
+          <div className="monitoring-summary">
+            <div><b>{hosts.filter(h=>h.reachability==='UP').length}</b><span>Respondendo</span></div>
+            <div className="monitoring-down"><b>{hosts.filter(h=>h.reachability==='DOWN').length}</b><span>FORA DO AR</span></div>
+            <div><b>{hosts.filter(h=>h.reachability==='UNKNOWN').length}</b><span>Sem ICMP</span></div>
+          </div>
+          <label className="search-box monitor-search"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar roteador, switch, OLT ou IP..."/></label>
+          <p className="module-message">Status de disponibilidade confirmado pelo item ICMP do Zabbix. Toque no IP para abrir o equipamento. Equipamentos sem ICMP ficam como “Sem confirmação”.</p>
+          <div className="module-list">{hosts.filter(h=>[h.name,h.host,h.hostid,...(h.management_ips||[])].join(' ').toLowerCase().includes(search.toLowerCase())).map(host=>{
+            const ips=host.management_ips?.length?host.management_ips:[hostAddress(host)];
+            const down=host.reachability==='DOWN', up=host.reachability==='UP';
+            return <div className={'monitor-device '+(down?'monitor-device-down':'')} key={host.hostid||host.host}>
+              <span className={'monitor-light '+(down?'red':up?'green':'amber')}></span>
+              <div className="monitor-device-main"><b>{host.name||host.host||'Equipamento sem nome'}</b><small>{host.host||'Chave técnica não informada'} • ID {host.hostid||'—'}</small>
+              <div className="monitor-ips">{ips.map(ip=>ip&&ip!=='—'?<a key={ip} href={'http://'+ip} target="_blank" rel="noreferrer">{ip} ↗</a>:<span key="none">IP não cadastrado</span>)}</div></div>
+              <strong className={'monitor-state '+(down?'red-text':up?'green-text':'amber-text')}>{down?'FORA DO AR':up?'ONLINE':'SEM CONFIRMAÇÃO'}</strong>
+            </div>;
+          })}</div>
+          <div className="module-list registered-pops">{moduleItems.map((item,index)=><div className="module-row" key={item.id||item.code||index}><b>{item.name||item.code||'POP'}</b><span>{item.site_type||'POP cadastrado'}</span></div>)}</div>
+        </div>}
+        {!moduleLoading && !moduleError && activePage === 'links' && <div className="module-list">{moduleItems.length ? moduleItems.map((item,index)=><div className="module-row" key={item.id||item.code||index}><b>{item.name||item.code||'Enlace'}</b><span>{item.site_a&&item.site_b?(item.site_a+' → '+item.site_b):item.operational_status||'Cadastrado'}</span></div>):<p className="module-message">Nenhum enlace cadastrado.</p>}</div>}
       </section> : <>
       <section className="metrics">
         <Metric icon={Server} label="Equipamentos" value={hosts.length || summary?.hosts_total || 0} detail="Hosts recebidos do Zabbix"/>
