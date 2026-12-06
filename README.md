@@ -41,3 +41,7 @@ Estrutura documental e CI inicial. Backend, frontend, migrações e deploy serã
 
 ## Desenvolvimento
 Consulte [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) e [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Wiki e documentação técnica
+
+Consulte a [Wiki técnica do SL Monitor](docs/WIKI.md). Toda alteração funcional deve atualizar a Wiki e seu histórico no mesmo conjunto de commits.
