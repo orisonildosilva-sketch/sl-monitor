@@ -19,7 +19,7 @@ class AssetIn(BaseModel):
     properties: dict[str, Any] = Field(default_factory=dict)
 
 class DocumentIn(BaseModel):
-    document_type: Literal["FTTX", "PTP", "BACKBONE", "GENERAL"]
+    document_type: Literal["PTP", "BACKBONE", "GENERAL"]
     title: str = Field(min_length=1, max_length=180)
     asset_id: str | None = None
     data: dict[str, Any] = Field(default_factory=dict)
