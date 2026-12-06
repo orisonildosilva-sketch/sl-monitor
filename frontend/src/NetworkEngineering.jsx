@@ -104,8 +104,8 @@ export default function NetworkEngineering({ onBack }) {
         const safe=(v)=>String(v??'').replace(/[&<>"]/g,'');
         const color=monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65');
         if(g.type==='Point'){
-          const isCeo=item.asset_type==='CEO'||item.asset_type==='SPLICE_BOX'||/CEO|CAIXA.?EMENDA/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
-          const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,cursor:'pointer',clickable:true,zIndex:isCeo?1000:undefined,label:{text:item.asset_type==='DIO'?'D':isCeo?'C':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:isCeo?11:8,fillColor:isCeo?'#d97706':color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
+          const isCeo=['CEO','SPLICE_BOX','CTO','MANHOLE','SUB'].includes(item.asset_type)||/CEO|CAIXA.?EMENDA|CAIXA.?SUB|SPLICE.?BOX|MANHOLE|(^|[^A-Z])SUB([^A-Z]|$)/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
+          const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,cursor:'pointer',clickable:true,zIndex:isCeo?1000:undefined,label:{text:item.asset_type==='DIO'?'D':isCeo&&(['SUB','MANHOLE'].includes(item.asset_type)||/CAIXA.?SUB|MANHOLE|(^|[^A-Z])SUB([^A-Z]|$)/i.test(String(item.code||'')+' '+String(item.name||'')))?'S':isCeo?'C':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:isCeo?11:8,fillColor:isCeo?'#d97706':color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
           const editButtonId='edit-asset-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
           const ceoNameInputId='ceo-name-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
           const ceoSaveButtonId='ceo-save-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
@@ -119,14 +119,14 @@ export default function NetworkEngineering({ onBack }) {
             if(isCeo){
               selectCeo(item.id);
               window.setTimeout(()=>document.getElementById('ceo-fusion-plans')?.scrollIntoView({behavior:'smooth',block:'start'}),80);
-              setMessage('CEO '+(item.code||'')+' selecionada. Preencha as informações abaixo.');
+              setMessage('Caixa CEO / SUB '+(item.code||'')+' selecionada. Preencha o plano de emendas abaixo.');
               return;
             }
             info.open({anchor:marker,map:map.current});
           });
           if(isCeo){
             marker.addListener('rightclick',()=>{
-              const content='<div style="font:13px Arial,sans-serif;min-width:220px;color:#172033"><b>Editar nome da CEO</b><div style="margin-top:8px"><input id="'+ceoNameInputId+'" type="text" value="'+safe(item.name||'')+'" placeholder="Nome da caixa de emenda" style="box-sizing:border-box;width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px"><button id="'+ceoSaveButtonId+'" type="button" style="margin-top:7px;width:100%;padding:8px 10px;border:0;border-radius:6px;background:#d97706;color:#fff;font-weight:700;cursor:pointer">Salvar nome</button></div></div>';
+              const content='<div style="font:13px Arial,sans-serif;min-width:220px;color:#172033"><b>Editar nome da caixa</b><div style="margin-top:8px"><input id="'+ceoNameInputId+'" type="text" value="'+safe(item.name||'')+'" placeholder="Nome da caixa CEO / SUB" style="box-sizing:border-box;width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px"><button id="'+ceoSaveButtonId+'" type="button" style="margin-top:7px;width:100%;padding:8px 10px;border:0;border-radius:6px;background:#d97706;color:#fff;font-weight:700;cursor:pointer">Salvar nome</button></div></div>';
               const editor=new window.google.maps.InfoWindow({content});
               editor.open({anchor:marker,map:map.current});
               editor.addListener('domready',()=>{
@@ -478,7 +478,7 @@ export default function NetworkEngineering({ onBack }) {
   }
 
 
-  const ceoAssets=assets.filter(a=>a.asset_type==='CEO'||a.asset_type==='SPLICE_BOX'||((a.asset_type==='OTHER'||a.asset_type==='CTO'||a.asset_type==='MANHOLE'||!a.asset_type)&&/CEO|CAIXA.?EMENDA|SPLICE.?BOX/i.test(String(a.code)+' '+String(a.name)+' '+JSON.stringify(a.properties||{}))));
+  const ceoAssets=assets.filter(a=>['CEO','SPLICE_BOX','CTO','MANHOLE','SUB'].includes(a.asset_type)||((a.asset_type==='OTHER'||!a.asset_type)&&/CEO|CAIXA.?EMENDA|CAIXA.?SUB|SPLICE.?BOX|MANHOLE|(^|[^A-Z])SUB([^A-Z]|$)/i.test(String(a.code)+' '+String(a.name)+' '+JSON.stringify(a.properties||{}))));
   const fiberColors=['#168447','#f0d51b','#f4f4f4','#1769d2','#e53935','#7b3fb4','#8b5a2b','#ed8ac7','#252525','#858585','#f28c28','#25b9c5'];
   const fiberColorNames=['Verde','Amarelo','Branco','Azul','Vermelho','Violeta','Marrom','Rosa','Preto','Cinza','Laranja','Aqua'];
   const ceoStatuses=[['CONNECTED','Conectada','#159957'],['BROKEN','Rompida','#dc3545'],['SUSPECT','Suspeita','#e4aa18'],['SPARE','Reserva','#8b929a'],['UNKNOWN','Não verificada','#a0a0a0']];
@@ -687,7 +687,7 @@ export default function NetworkEngineering({ onBack }) {
       <h3><Cable size={17}/> Plano de fusão das caixas de emenda</h3>
       <p>Diagrama técnico por caixa. A cor identifica a fibra; o indicador de estado é independente e não altera essa identificação.</p>
       <div className="engineering-two">
-        <label>Selecionar caixa de emenda do KMZ
+        <label>Selecionar caixa CEO / SUB importada do KMZ
           <select value={selectedCeoId} onChange={e=>selectCeo(e.target.value)}>
             <option value="">Selecione uma caixa de emenda</option>
             {ceoAssets.map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
@@ -726,7 +726,7 @@ export default function NetworkEngineering({ onBack }) {
         <label>Observações técnicas<textarea rows="2" value={ceoPlan.notes} onChange={e=>setCeoPlan(old=>({...old,notes:e.target.value}))} placeholder="Identificação de cabos, bandejas, posições e observações de campo"/></label>
         <button className="refresh import-button" disabled={saving} onClick={saveCeoPlan}><Save size={15}/> Salvar plano de fusão</button>
       </div>}
-      {!ceoAssets.length&&<p>Nenhuma caixa de emenda identificada entre os elementos importados. Confira a importação do KMZ e a classificação dos pontos.</p>}
+      {!ceoAssets.length&&<p>Nenhuma caixa CEO / SUB identificada entre os elementos importados. Confira a importação do KMZ e a classificação dos pontos. Confira a importação do KMZ e a classificação dos pontos.</p>}
       <div className="engineering-records">{ceoPlans.map(p=><div key={p.id}><b>{p.title}</b><span>{p.data?.fiber_count||12} fibras · {p.data?.tray_count||1} bandeja(s) · atualizado em {new Date(p.updated_at).toLocaleString('pt-BR')}</span></div>)}</div>
     </section>
     <section className="engineering-card fiber-tools" id="fiber-inventory" style={{scrollMarginTop:80}}>
