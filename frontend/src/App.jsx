@@ -32,7 +32,12 @@ export default function App() {
   const [activePage, setActivePage] = useState('overview');
   const [moduleItems, setModuleItems] = useState([]);
   const [moduleError, setModuleError] = useState('');
-  const [moduleLoading, setModuleLoading] = useState(false);\n  const [importFile, setImportFile] = useState(null);\n  const [fiberCount, setFiberCount] = useState('24');\n  const [importing, setImporting] = useState(false);\n  const [importResult, setImportResult] = useState(null);\n  const [importError, setImportError] = useState('');
+  const [moduleLoading, setModuleLoading] = useState(false);
+  const [importFile, setImportFile] = useState(null);
+  const [fiberCount, setFiberCount] = useState('24');
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState(null);
+  const [importError, setImportError] = useState('');
 
   async function refresh() {
     setLoading(true);
