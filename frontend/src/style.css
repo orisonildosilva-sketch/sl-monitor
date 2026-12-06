@@ -486,3 +486,65 @@ tbody tr:hover{background:#f6f9fc}
 .bb-optic-all summary{cursor:pointer;font-weight:700;padding:5px 0}
 .bb-optic-all .bb-optic-row{display:grid;grid-template-columns:65px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #e9eff4}
 @media(max-width:760px){.bb-optic-endpoints{grid-template-columns:1fr}.bb-optic-endpoint-head{align-items:flex-start}}
+
+
+/* Correção definitiva da barra de ferramentas do mapa: neutraliza o toolbar antigo absoluto de ícones */
+.engineering-map-area .fiberdocs-top-tools{
+  position:relative !important;
+  inset:auto !important;
+  transform:none !important;
+  height:auto !important;
+  min-height:0 !important;
+  width:100%;
+  max-width:100%;
+  display:flex !important;
+  flex-wrap:wrap !important;
+  align-items:stretch !important;
+  justify-content:flex-start;
+  gap:8px !important;
+  padding:12px !important;
+  margin:0 0 10px;
+  box-sizing:border-box;
+  white-space:normal !important;
+  overflow:visible;
+}
+.engineering-map-area .fiberdocs-top-tools > strong,
+.engineering-map-area .fiberdocs-top-tools > span{
+  flex:0 0 100% !important;
+  width:100%;
+  white-space:normal !important;
+  line-height:1.45;
+}
+.engineering-map-area .fiberdocs-top-tools > button{
+  position:static !important;
+  display:inline-flex !important;
+  flex:0 0 auto !important;
+  width:auto !important;
+  min-width:0;
+  max-width:100%;
+  height:auto !important;
+  min-height:42px;
+  padding:9px 12px !important;
+  gap:7px;
+  white-space:nowrap !important;
+  line-height:1.2;
+  font-size:13px !important;
+  border:1px solid #cbd5e1 !important;
+  border-radius:9px !important;
+  background:#f8fafc !important;
+  color:#1e293b !important;
+}
+.engineering-map-area .fiberdocs-top-tools > button.active,
+.engineering-map-area .fiberdocs-top-tools > button:hover{
+  background:#e8f1ff !important;
+  border-color:#7aa7e8 !important;
+  color:#174b88 !important;
+}
+@media(max-width:700px){
+  .engineering-map-area .fiberdocs-top-tools > button{
+    flex:1 1 calc(50% - 8px) !important;
+    justify-content:flex-start;
+    white-space:normal !important;
+    overflow-wrap:anywhere;
+  }
+}
