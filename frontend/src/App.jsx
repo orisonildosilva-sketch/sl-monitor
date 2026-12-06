@@ -55,19 +55,23 @@ function GoogleNetworkMap() {
           mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid','terrain']}
         });
         mapInstance.current = map;
-        const [sitesRes, linksRes] = await Promise.all([
-          fetch(API + '/api/v1/network/sites'), fetch(API + '/api/v1/network/links')
+        const [sitesRes, linksRes, assetsRes] = await Promise.all([
+          fetch(API + '/api/v1/network/sites'),
+          fetch(API + '/api/v1/network/links'),
+          fetch(API + '/api/v1/network/engineering/assets')
         ]);
-        const [sitesData, linksData] = await Promise.all([sitesRes.json(),linksRes.json()]);
-        if (!sitesRes.ok || !linksRes.ok) throw new Error('Não foi possível carregar POPs e enlaces. Verifique a API e o banco.');
-        const sites = sitesData.items || [], links = linksData.items || [];
+        const [sitesData, linksData, assetsData] = await Promise.all([sitesRes.json(),linksRes.json(),assetsRes.json()]);
+        if (!sitesRes.ok || !linksRes.ok || !assetsRes.ok) throw new Error('Não foi possível carregar POPs, enlaces e elementos geográficos. Verifique a API e o banco.');
+        const sites = sitesData.items || [], links = linksData.items || [], assets = assetsData.items || [];
         const bounds = new window.google.maps.LatLngBounds();
-        let points = 0, routes = 0;
+        let points = 0, routes = 0, assetPoints = 0, assetLines = 0;
+        const safe = value => String(value ?? '').replace(/[&<>"]/g,'');
         sites.forEach(site => {
           if (site.latitude == null || site.longitude == null) return;
           const position = {lat:Number(site.latitude),lng:Number(site.longitude)};
+          if (!Number.isFinite(position.lat) || !Number.isFinite(position.lng)) return;
           const marker = new window.google.maps.Marker({position,map,title:site.name,label:{text:'P',color:'#fff'}});
-          const info = new window.google.maps.InfoWindow({content:'<strong>'+String(site.name).replace(/[&<>"]/g,'')+'</strong><br>'+String(site.code || '').replace(/[&<>"]/g,'')});
+          const info = new window.google.maps.InfoWindow({content:'<strong>'+safe(site.name)+'</strong><br>'+safe(site.code || '')});
           marker.addListener('click',()=>info.open({anchor:marker,map}));
           bounds.extend(position); points++;
         });
@@ -75,12 +79,36 @@ function GoogleNetworkMap() {
           const geometry = link.route_geojson;
           if (!geometry?.coordinates) return;
           const coords = geometry.type === 'MultiLineString' ? geometry.coordinates.flat() : geometry.coordinates;
-          const path = coords.map(([lng,lat])=>({lat:Number(lat),lng:Number(lng)}));
+          const path = coords.map(([lng,lat])=>({lat:Number(lat),lng:Number(lng)})).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng));
           if (path.length < 2) return;
           new window.google.maps.Polyline({path,map,geodesic:true,strokeColor:'#ff8a24',strokeOpacity:.95,strokeWeight:4});
           path.forEach(p=>bounds.extend(p)); routes++;
         });
-        setMapCounts({pops:points,links:routes,cables:0});
+        const assetColors={FIBER_CABLE:'#ff8a24',PTP_LINK:'#a855f7',POP:'#0e8a65',OLT:'#2563eb',CTO:'#0e8a65',SPLITTER:'#0891b2',RADIO:'#7c3aed',CUSTOMER:'#64748b',MANHOLE:'#a16207',OTHER:'#64748b'};
+        assets.forEach(asset=>{
+          const geometry=asset.geometry, type=asset.asset_type||'OTHER', color=assetColors[type]||'#64748b';
+          if(!geometry?.coordinates) return;
+          if(geometry.type==='Point'){
+            const [lng,lat]=geometry.coordinates;
+            const position={lat:Number(lat),lng:Number(lng)};
+            if(!Number.isFinite(position.lat)||!Number.isFinite(position.lng)) return;
+            const marker=new window.google.maps.Marker({position,map,title:asset.name||type,icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:7,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
+            const props=asset.properties||{};
+            const details=Object.entries(props).slice(0,12).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>');
+            const info=new window.google.maps.InfoWindow({content:'<strong>'+safe(asset.name||type)+'</strong><br>'+safe(asset.code||'')+'<br>'+safe(type)+(details?'<br>'+details:'')});
+            marker.addListener('click',()=>info.open({anchor:marker,map}));
+            bounds.extend(position); assetPoints++;
+          } else if(geometry.type==='LineString'||geometry.type==='MultiLineString'){
+            const segments=geometry.type==='MultiLineString'?geometry.coordinates:[geometry.coordinates];
+            segments.forEach(segment=>{
+              const path=segment.map(([lng,lat])=>({lat:Number(lat),lng:Number(lng)})).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng));
+              if(path.length<2)return;
+              new window.google.maps.Polyline({path,map,geodesic:true,strokeColor:color,strokeOpacity:.95,strokeWeight:type==='PTP_LINK'?5:4});
+              path.forEach(p=>bounds.extend(p));assetLines++;
+            });
+          }
+        });
+        setMapCounts({pops:points,links:routes,cables:assetLines,assetPoints});
         if (points || routes) map.fitBounds(bounds);
         setMapReady(true);
       } catch (err) { if (!cancelled) setMapError(err.message || 'Falha ao carregar Google Maps.'); }
@@ -139,7 +167,7 @@ function GoogleNetworkMap() {
   }
 
   return <section className="panel module-view map-panel">
-    <div className="panel-head"><div><h2>Mapa geográfico da rede</h2><p>Satélite • POPs cadastrados • enlaces com geometria • desenho de rotas</p></div><span className="tag">GOOGLE MAPS</span></div>
+    <div className="panel-head"><div><h2>Mapa geográfico da rede</h2><p>Satélite • POPs • enlaces • cabos e pontos importados do KML/KMZ • desenho de rotas</p></div><span className="tag">GOOGLE MAPS</span></div>
     {mapError && <div className="error-banner"><AlertTriangle size={16}/>{mapError}</div>}
     <div ref={mapRef} className="network-map" />
     <div className="map-tools">
@@ -153,7 +181,7 @@ function GoogleNetworkMap() {
       <button className="refresh import-button" type="button" disabled={!file || busy} onClick={importKml}>{busy ? 'Importando...' : 'Importar para o inventário'}</button>
     </div>
     {message && <div className="import-result"><p>{message}</p></div>}
-    <div className="map-legend"><span><i className="map-pin"/> POPs: {mapCounts.pops}</span><span><i className="map-line"/> Enlaces com rota: {mapCounts.links}</span><small>Rotas sem geometria cadastrada não são desenhadas.</small></div>
+    <div className="map-legend"><span><i className="map-pin"/> POPs: {mapCounts.pops}</span><span><i className="map-line"/> Enlaces com rota: {mapCounts.links}</span><span>Elementos importados: {mapCounts.cables} traçados / {mapCounts.assetPoints||0} pontos</span><small>Exibe também os elementos do inventário geográfico KML/KMZ.</small></div>
   </section>;
 }
 
