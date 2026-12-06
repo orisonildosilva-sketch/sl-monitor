@@ -155,10 +155,10 @@ export default function NetworkEngineering({ onBack }) {
                 if(editLineButton)editLineButton.onclick=()=>{
                   const originalPath=line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
                   info.close();
-                  const controls=map.current.controls[window.google.maps.ControlPosition.TOP_CENTER];
+                  const editMenu=new window.google.maps.InfoWindow({position:event.latLng});
                   let panel=null, savingGeometry=false, saveButton=null, statusNode=null;
                   const currentPath=()=>line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
-                  const removePanel=()=>{if(panel){const i=controls.getArray().indexOf(panel);if(i>=0)controls.removeAt(i);panel=null;}saveButton=null;statusNode=null;};
+                  const removePanel=()=>{if(panel){editMenu.close();panel=null;}saveButton=null;statusNode=null;};
                   const addButton=(label,onClick,primary=false)=>{
                     const button=document.createElement('button');button.type='button';button.textContent=label;
                     button.style.cssText='padding:8px 12px;margin:4px;border:1px solid '+(primary?'#1d4ed8':'#cbd5e1')+';border-radius:7px;background:'+(primary?'#2563eb':'#fff')+';color:'+(primary?'#fff':'#172033')+';font-weight:700;cursor:pointer;box-shadow:0 1px 4px #0002';
@@ -166,11 +166,14 @@ export default function NetworkEngineering({ onBack }) {
                   };
                   const showPanel=(heading,description)=>{
                     removePanel();panel=document.createElement('div');
-                    panel.style.cssText='margin:12px auto 0;padding:10px 12px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 3px 14px #0004;color:#172033;font:13px Arial,sans-serif;text-align:center;max-width:min(96vw,620px);pointer-events:auto';
+                    panel.style.cssText='display:flex;flex-direction:column;gap:5px;min-width:190px;padding:7px;background:#fff;color:#172033;font:13px Arial,sans-serif;pointer-events:auto';
                     const title=document.createElement('div');title.textContent=heading;title.style.cssText='font-weight:800;margin-bottom:5px';
                     const detail=document.createElement('div');detail.textContent=description;detail.style.cssText='margin-bottom:7px';
                     statusNode=document.createElement('div');statusNode.setAttribute('role','status');statusNode.setAttribute('aria-live','polite');statusNode.style.cssText='min-height:16px;margin:5px 0;color:#1d4ed8;font-weight:700';
-                    panel.append(title,detail,statusNode);controls.push(panel);
+                    title.style.cssText='font-weight:800;margin-bottom:2px';
+                    detail.style.cssText='margin-bottom:3px;color:#475569';
+                    panel.append(title,detail,statusNode);
+                    editMenu.setContent(panel);editMenu.open({map:map.current});
                   };
                   const cleanup=()=>{line.setEditable(false);line.setDraggable(false);removePanel();};
                   const restore=()=>{line.setPath(originalPath);line.setEditable(false);line.setDraggable(false);showPanel('Alterações descartadas','O traçado voltou exatamente à posição original.');addButton('Fechar',cleanup);};
