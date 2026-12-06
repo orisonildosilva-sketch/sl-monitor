@@ -221,3 +221,54 @@ CREATE TABLE IF NOT EXISTS network_engineering_documents (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS ix_network_engineering_documents_type ON network_engineering_documents(document_type);
+
+
+-- Inventário físico detalhado de fibra óptica.
+CREATE TABLE IF NOT EXISTS fiber_inventory_cables (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code varchar(60) NOT NULL UNIQUE,
+  name varchar(180) NOT NULL,
+  cable_type varchar(60) NOT NULL DEFAULT 'ASU/ADSS',
+  fiber_count integer NOT NULL CHECK (fiber_count IN (6,12,24,36,48,60,72,96,144,288)),
+  origin text,
+  destination text,
+  status varchar(20) NOT NULL DEFAULT 'INSTALLED'
+    CHECK (status IN ('PLANNED','INSTALLED','MAINTENANCE','DAMAGED','RETIRED')),
+  length_m numeric(12,2),
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS fiber_splice_boxes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code varchar(60) NOT NULL UNIQUE,
+  name varchar(180) NOT NULL,
+  box_type varchar(30) NOT NULL DEFAULT 'EMENDA',
+  capacity integer NOT NULL DEFAULT 24 CHECK (capacity > 0),
+  location_description text,
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS fiber_fusions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  box_id uuid NOT NULL REFERENCES fiber_splice_boxes(id) ON DELETE CASCADE,
+  cable_a_id uuid NOT NULL REFERENCES fiber_inventory_cables(id) ON DELETE CASCADE,
+  fiber_a integer NOT NULL CHECK (fiber_a > 0),
+  cable_b_id uuid NOT NULL REFERENCES fiber_inventory_cables(id) ON DELETE CASCADE,
+  fiber_b integer NOT NULL CHECK (fiber_b > 0),
+  attenuation_db numeric(7,3),
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (cable_a_id <> cable_b_id OR fiber_a <> fiber_b)
+);
+CREATE INDEX IF NOT EXISTS ix_fiber_fusions_box ON fiber_fusions(box_id);
+CREATE TABLE IF NOT EXISTS fiber_splitter_inventory (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code varchar(60) NOT NULL UNIQUE,
+  name varchar(180) NOT NULL,
+  ratio varchar(10) NOT NULL CHECK (ratio IN ('1:2','1:4','1:8','1:16','1:32','1:64')),
+  input_description text,
+  output_count integer NOT NULL,
+  notes text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
