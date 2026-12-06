@@ -129,7 +129,7 @@ export default function NetworkEngineering({ onBack }) {
             const openFiberActions=async(event)=>{
               const ruptureId='rupture-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
               const removeId='remove-fiber-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
-              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<b>'+safe(item.name)+'</b><br>'+safe(item.code)+'<br><button id="edit-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'')+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Editar / mover traçado</button><button id="'+ruptureId+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Registrar rompimento aqui</button><button id="'+removeId+'" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer;color:#b91c1c">Remover fibra</button>'});
+              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<b>'+safe(item.name)+'</b><br>'+safe(item.code)+'<br><button id="edit-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'')+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Editar / mover traçado</button><button id="'+ruptureId+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Registrar rompimento aqui</button><button id="'+removeId+'" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer;color:#b91c1c">Remover fibra</button><button id="remove-all-fibers" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer;color:#b91c1c;font-weight:700">Remover todas as fibras desenhadas</button>'});
               info.open({map:map.current});
               window.google.maps.event.addListenerOnce(info,'domready',()=>{
                 const editLineButton=document.getElementById('edit-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,''));
@@ -198,9 +198,27 @@ export default function NetworkEngineering({ onBack }) {
                     info.close();setMessage('Fibra removida do inventário geográfico.');await loadData();
                   }catch(error){setError(error.message||'Falha ao remover fibra.');}
                 };
+                const removeAllButton=document.getElementById('remove-all-fibers');
+                if(removeAllButton)removeAllButton.onclick=async()=>{
+                  const fibers=assets.filter(asset=>asset.asset_type==='FIBER_CABLE');
+                  if(!fibers.length){setMessage('Não há fibras desenhadas para remover.');info.close();return;}
+                  if(!window.confirm('Excluir definitivamente todas as '+fibers.length+' fibras desenhadas do inventário geográfico? POPs, DIOs, CEOs, CTOs, enlaces PTP e demais equipamentos serão preservados. Esta ação não pode ser desfeita.'))return;
+                  removeAllButton.disabled=true;removeAllButton.textContent='Removendo fibras...';
+                  let removed=0;const failures=[];
+                  for(const fiber of fibers){
+                    try{
+                      const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(fiber.id),{method:'DELETE'});
+                      const result=await response.json();
+                      if(!response.ok)throw new Error(result.detail||'Falha ao remover '+(fiber.code||fiber.name||fiber.id));
+                      removed++;
+                    }catch(error){failures.push(error.message||'Falha ao remover '+fiber.id);}
+                  }
+                  info.close();await loadData();
+                  if(failures.length)setError(removed+' fibra(s) removida(s); '+failures.length+' não puderam ser removidas: '+failures.slice(0,3).join('; '));
+                  else setMessage('Todas as '+removed+' fibras desenhadas foram removidas. POPs, DIOs, CEOs, CTOs e equipamentos foram preservados.');
+                };
               });
             };
-            line.addListener('click',openFiberActions);
             line.addListener('rightclick',openFiberActions);
           }
           overlays.current.push(line);
