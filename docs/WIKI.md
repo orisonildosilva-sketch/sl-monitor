@@ -234,3 +234,8 @@ Sempre que uma alteração for feita no projeto:
 | 06/12/2026 | `89ccb9eff423fbae2b6e83aa1ed3931f715a49c1` | Barra superior do mapa reorganizada com botões nomeados, ícones legíveis, quebra automática de linha e instruções de uso para pontos e traçados. |
 | 06/12/2026 | `4d56f1e3c71718bc051d6cb9db5561ad042ed351` | Corrigido conflito de CSS que reduzia os botões da barra do mapa a 34 px e sobrepunha os rótulos; aplicada largura automática e quebra responsiva. |
 | 06/12/2026 | `24264fccce45b92ce7bcaf868b03f906f003c368` | Wiki interna do sistema atualizada com histórico da correção visual e acesso pelo menu Wiki técnica. |\n| 06/12/2026 | `c640558`, `cc7d72a`, `0a38ce2` | Wiki técnica integrada ao frontend do SL Monitor, com entrada própria no menu lateral, busca por conteúdo, navegação por tópicos e layout responsivo. |
+
+
+## Identidade visual do sistema
+
+O cabeçalho lateral utiliza uma identidade genérica própria do produto: ícone de rede em azul e identificação **SL MONITOR — NETWORK OPERATIONS**. A logomarca Sem Limite Telecom não é exibida no menu.
