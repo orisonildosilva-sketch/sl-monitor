@@ -383,3 +383,5 @@ API: DELETE /api/v1/network/import/google-earth. A operação verifica vínculos
 Durante **Importar para inventário**, a interface exibe barra de progresso: percentual de envio do arquivo, etapa de processamento/gravacão e 100% somente após resposta de sucesso da API. Em caso de erro, a barra não é marcada como concluída e a mensagem de falha é exibida. A limpeza também remove a camada de referência carregada na sessão atual.
 
 Validação de CI, testes e deploy DEV: pendentes.
+
+A rota de limpeza também funciona quando ainda não existe tabela de arquivos KMZ (nenhuma importação anterior), retornando contagem zero sem interromper a operação.
