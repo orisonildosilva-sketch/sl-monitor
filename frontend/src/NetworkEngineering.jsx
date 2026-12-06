@@ -12,7 +12,7 @@ const TYPES = [
 const emptyTech = {fiber_count:'24',cable_type:'ASU/ADSS',origin:'',destination:'',olt:'',pon_port:'',splitter_ratio:'1:8',cto_capacity:'16',cto_used:'0',fiber_number:'',attenuation_db:'',radio_brand:'',radio_model:'',frequency_ghz:'',channel_mhz:'',polarization:'',tx_power_dbm:'',antenna_gain_dbi:'',height_m:'',distance_km:'',capacity_mbps:'',ip_a:'',ip_b:'',vlan:'',notes:''};
 
 export default function NetworkEngineering() {
-  const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]);
+  const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), drawListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null);
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState('');
   const [assets,setAssets]=useState([]), [docs,setDocs]=useState([]);
   const [kind,setKind]=useState('FIBER_CABLE'), [code,setCode]=useState(''), [name,setName]=useState('');
@@ -53,7 +53,7 @@ export default function NetworkEngineering() {
         if(!window.google?.maps) await new Promise((resolve,reject)=>{
           const existing=document.querySelector('script[data-google-maps="sl-engineering"]');
           if(existing){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});return;}
-          const script=document.createElement('script');script.dataset.googleMaps='sl-engineering';script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(KEY)+'&v=weekly&libraries=drawing';script.async=true;script.defer=true;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
+          const script=document.createElement('script');script.dataset.googleMaps='sl-engineering';script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(KEY)+'&v=weekly';script.async=true;script.defer=true;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
         });
         if(cancelled||!mapRef.current)return;
         map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'satellite',streetViewControl:false,mapTypeControl:true,fullscreenControl:true});
@@ -64,20 +64,31 @@ export default function NetworkEngineering() {
   },[]);
   useEffect(()=>{if(ready&&window.google?.maps)renderAssets(assets);},[assets,ready]);
 
+  function stopDraw(){
+    if(drawListener.current){window.google.maps.event.removeListener(drawListener.current);drawListener.current=null;}
+    if(previewLine.current){previewLine.current.setMap(null);previewLine.current=null;}
+  }
+  function finishLine(){
+    if(drawPath.current.length<2){setMessage('Marque pelo menos dois pontos para formar o traçado.');return;}
+    const coordinates=drawPath.current.map(p=>[p.lng(),p.lat()]);
+    setGeometry({type:'LineString',coordinates});stopDraw();drawPath.current=[];
+    setMessage('Traçado capturado. Preencha os dados técnicos e clique em Salvar elemento.');
+  }
   function startDraw(){
     if(!ready||!map.current)return;
-    if(manager.current){manager.current.setMap(null);manager.current=null;}
+    stopDraw();drawPath.current=[];setGeometry(null);
     const shape=TYPES.find(t=>t[0]===kind)?.[2];
-    const mode=shape==='line'?window.google.maps.drawing.OverlayType.POLYLINE:window.google.maps.drawing.OverlayType.MARKER;
-    const dm=new window.google.maps.drawing.DrawingManager({drawingMode:mode,drawingControl:false,markerOptions:{draggable:true},polylineOptions:{strokeColor:kind==='PTP_LINK'?'#a855f7':'#ff8a24',strokeWeight:4,editable:true}});
-    dm.setMap(map.current); manager.current=dm;
-    dm.addListener('overlaycomplete',ev=>{
-      const obj=ev.overlay; let geo;
-      if(ev.type==='marker'){const p=obj.getPosition();geo={type:'Point',coordinates:[p.lng(),p.lat()]};}
-      else {geo={type:'LineString',coordinates:obj.getPath().getArray().map(p=>[p.lng(),p.lat()])};}
-      setGeometry(geo); obj.setMap(null); dm.setDrawingMode(null); setMessage('Desenho capturado. Preencha os dados técnicos e clique em Salvar elemento.');
+    drawListener.current=map.current.addListener('click',ev=>{
+      if(shape==='point'){
+        setGeometry({type:'Point',coordinates:[ev.latLng.lng(),ev.latLng.lat()]});
+        stopDraw();setMessage('Ponto capturado. Preencha os dados técnicos e clique em Salvar elemento.');
+      }else{
+        drawPath.current.push(ev.latLng);
+        if(previewLine.current)previewLine.current.setPath(drawPath.current);
+        else previewLine.current=new window.google.maps.Polyline({map:map.current,path:drawPath.current,strokeColor:kind==='PTP_LINK'?'#a855f7':'#ff8a24',strokeWeight:4,strokeOpacity:1});
+        setMessage('Pontos marcados: '+drawPath.current.length+'. Continue clicando no mapa e depois clique em Concluir traçado.');
+      }
     });
-    setMessage(shape==='line'?'Clique no mapa para desenhar o traçado e finalize com duplo clique.':'Clique no mapa para posicionar o equipamento.');
   }
   async function saveAsset(){
     if(!geometry||!code.trim()||!name.trim()){setError('Informe código, nome e desenhe o elemento no mapa.');return;}
@@ -120,7 +131,7 @@ export default function NetworkEngineering() {
         <h3><MapPin size={17}/> Desenhar e cadastrar no mapa</h3>
         <label>Tipo de elemento<select value={kind} onChange={e=>{setKind(e.target.value);setGeometry(null);}}>{TYPES.map(t=><option key={t[0]} value={t[0]}>{t[1]}</option>)}</select></label>
         <div className="engineering-two"><label>Código<input value={code} onChange={e=>setCode(e.target.value)} placeholder="Ex.: CTO-001 / PTP-001"/></label><label>Nome<input value={name} onChange={e=>setName(e.target.value)} placeholder="Nome do elemento"/></label></div>
-        <button className="refresh import-button" type="button" disabled={!ready} onClick={startDraw}> {line?'Desenhar traçado no mapa':'Marcar ponto no mapa'}</button>
+        <button className="refresh import-button" type="button" disabled={!ready} onClick={startDraw}> {line?'Iniciar desenho do traçado':'Marcar ponto no mapa'}</button>{line&&<button className="refresh" type="button" onClick={finishLine} disabled={!drawPath.current.length}>Concluir traçado</button>}
         {kind==='FIBER_CABLE'&&<div className="engineering-two"><label>Fibras<select value={tech.fiber_count} onChange={e=>set('fiber_count',e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n}>{n}</option>)}</select></label><label>Tipo de cabo<input value={tech.cable_type} onChange={e=>set('cable_type',e.target.value)}/></label></div>}
         {kind==='PTP_LINK'&&<div className="engineering-two"><label>Frequência GHz<input value={tech.frequency_ghz} onChange={e=>set('frequency_ghz',e.target.value)} placeholder="Ex.: 6 / 11 / 18"/></label><label>Canal MHz<input value={tech.channel_mhz} onChange={e=>set('channel_mhz',e.target.value)}/></label><label>Capacidade Mbps<input value={tech.capacity_mbps} onChange={e=>set('capacity_mbps',e.target.value)}/></label><label>Distância km<input value={tech.distance_km} onChange={e=>set('distance_km',e.target.value)}/></label><label>Polarização<input value={tech.polarization} onChange={e=>set('polarization',e.target.value)}/></label><label>Potência TX dBm<input value={tech.tx_power_dbm} onChange={e=>set('tx_power_dbm',e.target.value)}/></label></div>}
         {kind==='CTO'&&<div className="engineering-two"><label>Capacidade de portas<input value={tech.cto_capacity} onChange={e=>set('cto_capacity',e.target.value)}/></label><label>Portas ocupadas<input value={tech.cto_used} onChange={e=>set('cto_used',e.target.value)}/></label></div>}
