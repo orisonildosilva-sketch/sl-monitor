@@ -81,6 +81,140 @@ def create_document(data: DocumentIn):
     except Exception as exc:
         raise HTTPException(409, f"Não foi possível salvar a documentação. ({type(exc).__name__})")
 
+
+
+class FiberCableIn(BaseModel):
+    code: str = Field(min_length=1, max_length=60)
+    name: str = Field(min_length=1, max_length=180)
+    cable_type: str = "ASU/ADSS"
+    fiber_count: int
+    origin: str = ""
+    destination: str = ""
+    status: Literal["PLANNED","INSTALLED","MAINTENANCE","DAMAGED","RETIRED"] = "INSTALLED"
+    length_m: float | None = None
+    notes: str = ""
+
+class SpliceBoxIn(BaseModel):
+    code: str = Field(min_length=1, max_length=60)
+    name: str = Field(min_length=1, max_length=180)
+    box_type: str = "EMENDA"
+    capacity: int = Field(default=24, gt=0)
+    location_description: str = ""
+    notes: str = ""
+
+class FusionIn(BaseModel):
+    box_id: str
+    cable_a_id: str
+    fiber_a: int = Field(gt=0)
+    cable_b_id: str
+    fiber_b: int = Field(gt=0)
+    attenuation_db: float | None = None
+    notes: str = ""
+
+class FiberSplitterIn(BaseModel):
+    code: str = Field(min_length=1, max_length=60)
+    name: str = Field(min_length=1, max_length=180)
+    ratio: Literal["1:2","1:4","1:8","1:16","1:32","1:64"]
+    input_description: str = ""
+    output_count: int = Field(gt=0)
+    notes: str = ""
+
+@router.get("/fiber/cables")
+def list_fiber_cables():
+    guard()
+    with connection() as conn:
+        rows=conn.execute("SELECT * FROM fiber_inventory_cables ORDER BY code").fetchall()
+    return {"items":[dict(r) for r in rows]}
+
+@router.post("/fiber/cables", status_code=201)
+def create_fiber_cable(data: FiberCableIn):
+    guard()
+    if data.fiber_count not in {6,12,24,36,48,60,72,96,144,288}:
+        raise HTTPException(422,"Quantidade de fibras inválida.")
+    try:
+        with connection() as conn:
+            row=conn.execute("""INSERT INTO fiber_inventory_cables
+                (code,name,cable_type,fiber_count,origin,destination,status,length_m,notes)
+                VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
+                (data.code,data.name,data.cable_type,data.fiber_count,data.origin,data.destination,
+                 data.status,data.length_m,data.notes)).fetchone()
+        return dict(row)
+    except Exception as exc:
+        raise HTTPException(409,f"Não foi possível cadastrar o cabo. Verifique código duplicado. ({type(exc).__name__})")
+
+@router.get("/fiber/boxes")
+def list_splice_boxes():
+    guard()
+    with connection() as conn:
+        rows=conn.execute("SELECT * FROM fiber_splice_boxes ORDER BY code").fetchall()
+    return {"items":[dict(r) for r in rows]}
+
+@router.post("/fiber/boxes", status_code=201)
+def create_splice_box(data: SpliceBoxIn):
+    guard()
+    try:
+        with connection() as conn:
+            row=conn.execute("""INSERT INTO fiber_splice_boxes
+                (code,name,box_type,capacity,location_description,notes)
+                VALUES(%s,%s,%s,%s,%s,%s) RETURNING *""",
+                (data.code,data.name,data.box_type,data.capacity,data.location_description,data.notes)).fetchone()
+        return dict(row)
+    except Exception as exc:
+        raise HTTPException(409,f"Não foi possível cadastrar a caixa. Verifique código duplicado. ({type(exc).__name__})")
+
+@router.get("/fiber/fusions")
+def list_fusions():
+    guard()
+    with connection() as conn:
+        rows=conn.execute("""SELECT f.*, b.code AS box_code, ca.code AS cable_a_code,
+            cb.code AS cable_b_code FROM fiber_fusions f
+            JOIN fiber_splice_boxes b ON b.id=f.box_id
+            JOIN fiber_inventory_cables ca ON ca.id=f.cable_a_id
+            JOIN fiber_inventory_cables cb ON cb.id=f.cable_b_id
+            ORDER BY f.created_at DESC""").fetchall()
+    return {"items":[dict(r) for r in rows]}
+
+@router.post("/fiber/fusions", status_code=201)
+def create_fusion(data: FusionIn):
+    guard()
+    try:
+        with connection() as conn:
+            for cable_id, fiber_no in ((data.cable_a_id,data.fiber_a),(data.cable_b_id,data.fiber_b)):
+                cable=conn.execute("SELECT fiber_count FROM fiber_inventory_cables WHERE id=%s",(cable_id,)).fetchone()
+                if not cable:
+                    raise HTTPException(404,"Cabo não encontrado.")
+                if fiber_no > cable["fiber_count"]:
+                    raise HTTPException(422,f"A fibra {fiber_no} excede a capacidade do cabo.")
+            row=conn.execute("""INSERT INTO fiber_fusions
+                (box_id,cable_a_id,fiber_a,cable_b_id,fiber_b,attenuation_db,notes)
+                VALUES(%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
+                (data.box_id,data.cable_a_id,data.fiber_a,data.cable_b_id,data.fiber_b,data.attenuation_db,data.notes)).fetchone()
+        return dict(row)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(409,f"Não foi possível registrar a fusão. Confira a caixa e os cabos. ({type(exc).__name__})")
+
+@router.get("/fiber/splitters")
+def list_fiber_splitters():
+    guard()
+    with connection() as conn:
+        rows=conn.execute("SELECT * FROM fiber_splitter_inventory ORDER BY code").fetchall()
+    return {"items":[dict(r) for r in rows]}
+
+@router.post("/fiber/splitters", status_code=201)
+def create_fiber_splitter(data: FiberSplitterIn):
+    guard()
+    try:
+        with connection() as conn:
+            row=conn.execute("""INSERT INTO fiber_splitter_inventory
+                (code,name,ratio,input_description,output_count,notes)
+                VALUES(%s,%s,%s,%s,%s,%s) RETURNING *""",
+                (data.code,data.name,data.ratio,data.input_description,data.output_count,data.notes)).fetchone()
+        return dict(row)
+    except Exception as exc:
+        raise HTTPException(409,f"Não foi possível cadastrar o splitter. ({type(exc).__name__})")
+
 @router.get("/export/google-earth.kmz")
 def export_engineering_kmz():
     guard()
