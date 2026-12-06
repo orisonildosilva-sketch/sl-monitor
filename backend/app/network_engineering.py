@@ -37,19 +37,23 @@ def list_assets():
             FROM network_map_assets ORDER BY name""").fetchall()
     return {"items": [dict(row) for row in rows]}
 
-class AssetNameUpdate(BaseModel):
+class AssetUpdate(BaseModel):
+    code: str = Field(min_length=1, max_length=60)
     name: str = Field(min_length=1, max_length=180)
 
 @router.patch("/assets/{asset_id}")
-def update_asset_name(asset_id: str, data: AssetNameUpdate):
+def update_asset(asset_id: str, data: AssetUpdate):
     guard()
     with connection() as conn:
-        row = conn.execute("""UPDATE network_map_assets
-            SET name=%s, updated_at=now()
-            WHERE id=%s
-            RETURNING id,code,name,asset_type,properties,
-                ST_AsGeoJSON(geom)::json AS geometry,created_at,updated_at""",
-            (data.name.strip(), asset_id)).fetchone()
+        try:
+            row = conn.execute("""UPDATE network_map_assets
+                SET code=%s, name=%s, updated_at=now()
+                WHERE id=%s
+                RETURNING id,code,name,asset_type,properties,
+                    ST_AsGeoJSON(geom)::json AS geometry,created_at,updated_at""",
+                (data.code.strip(), data.name.strip(), asset_id)).fetchone()
+        except Exception as exc:
+            raise HTTPException(409, f"Não foi possível atualizar o elemento. Confira se o código já está em uso. ({type(exc).__name__})")
     if not row:
         raise HTTPException(404, "Elemento do mapa não encontrado.")
     return dict(row)
