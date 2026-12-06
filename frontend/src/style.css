@@ -74,3 +74,43 @@
 .fiberdocs-dark-mode .fiberdocs-brand,.fiberdocs-dark-mode .fiberdocs-user,.fiberdocs-dark-mode .fiberdocs-notify{border-color:#365057}
 @media(max-width:800px){.fiberdocs-sidebar{width:250px;flex-basis:250px}.fiberdocs-brand b{font-size:22px}.fiberdocs-brand span{font-size:11px}.fiberdocs-nav{padding:0 12px}.fiberdocs-nav b{font-size:14px}.fiberdocs-subnav{padding-left:38px}.fiberdocs-subnav button{font-size:13px}.fiberdocs-map-stage .engineering-filters{width:220px;flex-basis:220px}}
 @media(max-width:560px){.fiberdocs-sidebar{width:64px;flex-basis:64px}.fiberdocs-brand{padding:0 8px}.fiberdocs-brand b{font-size:16px}.fiberdocs-brand span,.fiberdocs-user b,.fiberdocs-notify b,.fiberdocs-notify small,.fiberdocs-nav b,.fiberdocs-nav span,.fiberdocs-subnav,.fiberdocs-dark{display:none}.fiberdocs-user,.fiberdocs-notify,.fiberdocs-nav{justify-content:center;padding:0}.fiberdocs-avatar{margin:0}.fiberdocs-nav{font-size:20px}.fiberdocs-map-stage .engineering-filters{width:195px;flex-basis:195px}.fiberdocs-top-tools span{font-size:11px}.fiberdocs-top-tools{gap:0}}
+
+
+/* Smartphone layout: map first, touch controls and slide-over layers */
+.mobile-engineering-menu{display:none}
+@media(max-width:600px){
+  .fiberdocs-shell,.fiberdocs-shell>.main{width:100%;max-width:100%;overflow-x:hidden}
+  .fiberdocs-app{height:100dvh;min-height:0;display:block;overflow:hidden}
+  .fiberdocs-sidebar{display:none}
+  .fiberdocs-map-stage{height:100dvh;width:100%;overflow:hidden}
+  .fiberdocs-map-stage .engineering-workspace{height:100dvh;min-height:0;width:100%;display:block;position:relative}
+  .fiberdocs-map-stage .engineering-map-area{height:100%;width:100%}
+  .fiberdocs-map-stage .engineering-map-area .engineering-map{height:100%;min-height:0;width:100%;border:0}
+  .fiberdocs-map-stage .engineering-filters{display:none;position:absolute;z-index:12;left:8px;top:58px;bottom:68px;width:min(84vw,330px);max-width:330px;flex-basis:auto;border:1px solid #cbd5dc;border-radius:12px;box-shadow:0 8px 28px #0004}
+  .fiberdocs-map-stage .engineering-filters.mobile-open{display:flex}
+  .mobile-engineering-menu{display:flex;position:absolute;z-index:15;top:10px;left:10px;align-items:center;gap:7px;border:1px solid #d4dfe2;border-radius:9px;background:#fff;color:#174e57;padding:10px 12px;box-shadow:0 2px 10px #0002;font-size:13px;font-weight:700}
+  .fiberdocs-top-tools{top:9px;left:auto;right:8px;transform:none;height:42px;max-width:calc(100% - 155px);overflow-x:auto;gap:1px;padding:0 3px}
+  .fiberdocs-top-tools span{display:none}
+  .fiberdocs-top-tools button{flex:0 0 34px}
+  .fiberdocs-bottom-tools{bottom:12px;max-width:calc(100% - 20px);overflow-x:auto;left:50%;transform:translateX(-50%);gap:2px}
+  .fiberdocs-bottom-tools button{flex:0 0 38px;width:38px;height:38px}
+  .engineering-map-actions{top:auto;bottom:68px;right:9px;gap:5px}
+  .engineering-map-actions button{font-size:11px;padding:8px 9px}
+  .engineering-map-actions button:first-child{display:none}
+  .engineering{padding:10px!important}
+  .engineering>.panel-head{padding:8px 2px;gap:8px}
+  .engineering>.panel-head h2{font-size:18px;line-height:1.2}
+  .engineering>.panel-head p{font-size:12px;line-height:1.4}
+  .engineering>.panel-head .tag{display:none}
+  .map-legend{gap:10px;font-size:10px;padding:9px 2px;line-height:1.4}
+  .engineering-grid{grid-template-columns:1fr;gap:0;margin-top:8px}
+  .engineering-card{padding:13px;margin-top:10px;border-radius:12px}
+  .engineering-card h3{font-size:14px}
+  .engineering-two{grid-template-columns:1fr;gap:0}
+  .engineering-card input,.engineering-card select,.engineering-card textarea{font-size:16px;min-height:44px}
+  .engineering-card button,.engineering-card .refresh,.engineering-card a.refresh{min-height:44px;font-size:13px}
+  .engineering-records{grid-template-columns:1fr}
+  .map-tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .map-tools .refresh,.map-tools button{width:100%;min-height:42px;font-size:11px}
+  .fiberdocs-tool-pop{position:fixed;top:60px;left:10px;right:10px;width:auto}
+}
