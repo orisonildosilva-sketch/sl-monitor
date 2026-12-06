@@ -358,6 +358,101 @@ def create_fiber_splitter(data: FiberSplitterIn):
     except Exception as exc:
         raise HTTPException(409,f"Não foi possível cadastrar o splitter. ({type(exc).__name__})")
 
+
+class PhysicalConnectionIn(BaseModel):
+    code: str = Field(min_length=1, max_length=60)
+    name: str = Field(min_length=1, max_length=180)
+    connection_type: Literal["FIBER","PATCH","SPLICE","OTHER"] = "FIBER"
+    from_asset_id: str
+    from_port: str = Field(default="", max_length=100)
+    from_fiber: int | None = Field(default=None, gt=0)
+    to_asset_id: str
+    to_port: str = Field(default="", max_length=100)
+    to_fiber: int | None = Field(default=None, gt=0)
+    cable_asset_id: str | None = None
+    fiber_cable_id: str | None = None
+    validation_status: Literal["PENDING","FIELD_VALIDATED","INFERRED"] = "PENDING"
+    notes: str = Field(default="", max_length=2000)
+
+
+@router.get("/topology/connections")
+def list_physical_connections():
+    guard()
+    with connection() as conn:
+        rows = conn.execute("""
+            SELECT c.*,
+              fa.code AS from_asset_code, fa.name AS from_asset_name, fa.asset_type AS from_asset_type,
+              ta.code AS to_asset_code, ta.name AS to_asset_name, ta.asset_type AS to_asset_type,
+              ca.code AS cable_asset_code, fc.code AS fiber_cable_code
+            FROM backbone_physical_connections c
+            JOIN network_map_assets fa ON fa.id=c.from_asset_id
+            JOIN network_map_assets ta ON ta.id=c.to_asset_id
+            LEFT JOIN network_map_assets ca ON ca.id=c.cable_asset_id
+            LEFT JOIN fiber_inventory_cables fc ON fc.id=c.fiber_cable_id
+            ORDER BY c.code
+        """).fetchall()
+    return {"items":[dict(row) for row in rows]}
+
+
+@router.post("/topology/connections", status_code=201)
+def create_physical_connection(data: PhysicalConnectionIn):
+    guard()
+    if data.from_asset_id == data.to_asset_id:
+        raise HTTPException(422, "A origem e o destino precisam ser elementos diferentes.")
+    with connection() as conn:
+        assets = conn.execute(
+            "SELECT id,asset_type FROM network_map_assets WHERE id = ANY(%s::uuid[])",
+            ([data.from_asset_id, data.to_asset_id],)
+        ).fetchall()
+        if len(assets) != 2:
+            raise HTTPException(404, "Origem ou destino não encontrado no inventário geográfico.")
+        if data.cable_asset_id:
+            cable = conn.execute(
+                "SELECT id FROM network_map_assets WHERE id=%s AND asset_type='FIBER_CABLE'",
+                (data.cable_asset_id,)
+            ).fetchone()
+            if not cable:
+                raise HTTPException(422, "O traçado selecionado não é um cabo de fibra do mapa.")
+        if data.fiber_cable_id:
+            cable = conn.execute(
+                "SELECT fiber_count FROM fiber_inventory_cables WHERE id=%s",
+                (data.fiber_cable_id,)
+            ).fetchone()
+            if not cable:
+                raise HTTPException(404, "Cabo do inventário físico não encontrado.")
+            for number in (data.from_fiber, data.to_fiber):
+                if number is not None and number > cable["fiber_count"]:
+                    raise HTTPException(422, "Número de fibra excede a capacidade do cabo selecionado.")
+        try:
+            row = conn.execute("""
+                INSERT INTO backbone_physical_connections
+                  (code,name,connection_type,from_asset_id,from_port,from_fiber,
+                   to_asset_id,to_port,to_fiber,cable_asset_id,fiber_cable_id,
+                   validation_status,notes)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                RETURNING *
+            """, (data.code.strip(),data.name.strip(),data.connection_type,
+                  data.from_asset_id,data.from_port.strip(),data.from_fiber,
+                  data.to_asset_id,data.to_port.strip(),data.to_fiber,
+                  data.cable_asset_id,data.fiber_cable_id,data.validation_status,data.notes.strip())).fetchone()
+            return dict(row)
+        except Exception as exc:
+            raise HTTPException(409, f"Não foi possível registrar a conexão física. Confira se o código já existe. ({type(exc).__name__})")
+
+
+@router.delete("/topology/connections/{connection_id}")
+def delete_physical_connection(connection_id: str):
+    guard()
+    with connection() as conn:
+        row = conn.execute(
+            "DELETE FROM backbone_physical_connections WHERE id=%s RETURNING id",
+            (connection_id,)
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "Conexão física não encontrada.")
+    return {"deleted": True, "id": connection_id}
+
+
 @router.get("/export/google-earth.kmz")
 def export_engineering_kmz():
     guard()
