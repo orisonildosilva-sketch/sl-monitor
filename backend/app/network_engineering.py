@@ -292,3 +292,76 @@ def export_engineering_kmz():
     from fastapi.responses import StreamingResponse
     return StreamingResponse(buffer, media_type="application/vnd.google-earth.kmz",
         headers={"Content-Disposition": 'attachment; filename="sem-limite-engenharia.kmz"'})
+
+class OpticalLinkIn(BaseModel):
+    code: str = Field(min_length=1, max_length=60)
+    name: str = Field(min_length=1, max_length=180)
+    site_a_id: str
+    site_b_id: str
+    device_a_id: str
+    port_a_id: str
+    device_b_id: str
+    port_b_id: str
+    capacity_mbps: int | None = Field(default=None, gt=0)
+    fiber_number: int | None = Field(default=None, gt=0)
+    fiber_color: str | None = None
+    module_type_a: str | None = None
+    module_type_b: str | None = None
+    module_speed_a: str | None = None
+    module_speed_b: str | None = None
+    module_vendor_a: str | None = None
+    module_vendor_b: str | None = None
+    wavelength_nm_a: int | None = Field(default=None, gt=0)
+    wavelength_nm_b: int | None = Field(default=None, gt=0)
+    operational_status: Literal["PLANNED","UP","DEGRADED","DOWN","MAINTENANCE","RETIRED"] = "PLANNED"
+    notes: str = ""
+
+@router.get("/fiber/optical-links")
+def list_optical_links():
+    guard()
+    with connection() as conn:
+        rows = conn.execute("""SELECT l.*,
+            sa.code AS pop_a_code, sa.name AS pop_a_name,
+            sb.code AS pop_b_code, sb.name AS pop_b_name,
+            da.display_name AS switch_a_name, pa.port_name AS sfp_a_port,
+            db.display_name AS switch_b_name, pb.port_name AS sfp_b_port
+            FROM fiber_optical_links l
+            JOIN sites sa ON sa.id=l.site_a_id
+            JOIN sites sb ON sb.id=l.site_b_id
+            JOIN network_devices da ON da.id=l.device_a_id
+            JOIN device_ports pa ON pa.id=l.port_a_id
+            JOIN network_devices db ON db.id=l.device_b_id
+            JOIN device_ports pb ON pb.id=l.port_b_id
+            ORDER BY l.code""").fetchall()
+    return {"items":[dict(r) for r in rows]}
+
+@router.post("/fiber/optical-links", status_code=201)
+def create_optical_link(data: OpticalLinkIn):
+    guard()
+    if data.site_a_id == data.site_b_id or data.device_a_id == data.device_b_id or data.port_a_id == data.port_b_id:
+        raise HTTPException(422, "As pontas A e B precisam ser diferentes.")
+    try:
+        with connection() as conn:
+            for device_id, port_id in ((data.device_a_id,data.port_a_id),(data.device_b_id,data.port_b_id)):
+                port = conn.execute("SELECT id FROM device_ports WHERE id=%s AND device_id=%s",
+                    (port_id,device_id)).fetchone()
+                if not port:
+                    raise HTTPException(422, "A porta SFP selecionada não pertence ao switch informado.")
+            row = conn.execute("""INSERT INTO fiber_optical_links
+                (code,name,site_a_id,site_b_id,device_a_id,port_a_id,device_b_id,port_b_id,
+                 capacity_mbps,fiber_number,fiber_color,module_type_a,module_type_b,module_speed_a,
+                 module_speed_b,module_vendor_a,module_vendor_b,wavelength_nm_a,wavelength_nm_b,
+                 operational_status,notes)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                RETURNING *""",
+                (data.code,data.name,data.site_a_id,data.site_b_id,data.device_a_id,data.port_a_id,
+                 data.device_b_id,data.port_b_id,data.capacity_mbps,data.fiber_number,data.fiber_color,
+                 data.module_type_a,data.module_type_b,data.module_speed_a,data.module_speed_b,
+                 data.module_vendor_a,data.module_vendor_b,data.wavelength_nm_a,data.wavelength_nm_b,
+                 data.operational_status,data.notes)).fetchone()
+        return dict(row)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        msg = "Uma das portas SFP já está vinculada a outro enlace ativo." if "ux_fiber_optical_link" in str(exc) or "duplicate key" in str(exc).lower() else "Não foi possível cadastrar o enlace óptico."
+        raise HTTPException(409, f"{msg} ({type(exc).__name__})")
