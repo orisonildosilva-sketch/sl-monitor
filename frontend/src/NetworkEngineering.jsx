@@ -24,6 +24,8 @@ export default function NetworkEngineering() {
   const [fiberTab,setFiberTab]=useState('cabos');
   const [opticalLinks,setOpticalLinks]=useState([]);
   const [opticalTelemetry,setOpticalTelemetry]=useState({items:[],connected:false,notice:''});
+  const [opticalSearch,setOpticalSearch]=useState('');
+  const [showOpticalForm,setShowOpticalForm]=useState(false);
   const [opticalSites,setOpticalSites]=useState([]);
   const [opticalDevices,setOpticalDevices]=useState([]);
   const [opticalPortsA,setOpticalPortsA]=useState([]);
@@ -331,7 +333,25 @@ export default function NetworkEngineering() {
       </div><button className="refresh import-button" disabled={saving} onClick={()=>submitFiber('fusions',{...fusionForm,attenuation_db:fusionForm.attenuation_db?Number(fusionForm.attenuation_db):null},()=>setFusionForm({box_id:'',cable_a_id:'',fiber_a:1,cable_b_id:'',fiber_b:1,attenuation_db:'',notes:''}),['box_id','cable_a_id','cable_b_id'])}>Registrar fusão</button>
       <div className="engineering-records">{fusions.map(f=><div key={f.id}><b>{f.box_code}: {f.cable_a_code} fibra {f.fiber_a} ↔ {f.cable_b_code} fibra {f.fiber_b}</b><span>Atenuação: {f.attenuation_db??'não informada'} dB</span></div>)}</div></>}
 
-      {fiberTab==='enlaces'&&<><p><b>Topologia:</b> POP A → Switch A → SFP A → Fibra → SFP B → Switch B → POP B</p>
+      {fiberTab==='enlaces'&&<>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(135px,1fr))',gap:12,margin:'14px 0'}}>
+        <div className="engineering-records"><b style={{fontSize:24}}>{opticalLinks.length}</b><span>Enlaces cadastrados</span></div>
+        <div className="engineering-records"><b style={{fontSize:24,color:'#159957'}}>{opticalLinks.filter(x=>x.operational_status==='UP').length}</b><span>Ativos</span></div>
+        <div className="engineering-records"><b style={{fontSize:24,color:'#d97706'}}>{opticalLinks.filter(x=>['DEGRADED','MAINTENANCE'].includes(x.operational_status)).length}</b><span>Atenção</span></div>
+        <div className="engineering-records"><b style={{fontSize:24,color:'#dc3545'}}>{opticalLinks.filter(x=>x.operational_status==='DOWN').length}</b><span>Inoperantes</span></div>
+      </div>
+      <div style={{background:'var(--card-soft, rgba(100,116,139,.08))',border:'1px solid var(--border-color, rgba(128,128,128,.2))',borderRadius:12,padding:14,marginBottom:14}}>
+        <b>Como funciona o enlace</b>
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:6,flexWrap:'wrap',marginTop:12,textAlign:'center'}}>
+          {['POP A','Switch A','SFP A','FIBRA ÓPTICA','SFP B','Switch B','POP B'].map((v,i)=><React.Fragment key={v}><div style={{padding:'9px 11px',borderRadius:9,background:'var(--surface, rgba(100,116,139,.12))',fontWeight:700,fontSize:12}}>{v}</div>{i<6&&<span style={{opacity:.6}}>→</span>}</React.Fragment>)}
+        </div>
+      </div>
+      <div style={{display:'flex',gap:10,alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',margin:'12px 0'}}>
+        <div><b>Enlaces ópticos</b><div style={{fontSize:12,opacity:.7}}>Cadastre as duas pontas e acompanhe o estado do circuito</div></div>
+        <button type="button" className="refresh import-button" onClick={()=>setShowOpticalForm(v=>!v)}>{showOpticalForm?'Fechar cadastro':'+ Novo enlace SFP'}</button>
+      </div>
+      {showOpticalForm&&<>
+      <p><b>Cadastro guiado:</b> primeiro informe a ponta A, depois a ponta B e os dados do módulo óptico.</p>
       <div className="engineering-two">
         <label>Código do enlace<input value={opticalForm.code} onChange={e=>setOpticalForm({...opticalForm,code:e.target.value})} placeholder="ENL-POP-001"/></label>
         <label>Nome / identificação<input value={opticalForm.name} onChange={e=>setOpticalForm({...opticalForm,name:e.target.value})} placeholder="POP Centro ↔ POP Norte"/></label>
@@ -354,8 +374,10 @@ export default function NetworkEngineering() {
         <label>Comprimento de onda B (nm)<input type="number" value={opticalForm.wavelength_nm_b} onChange={e=>setOpticalForm({...opticalForm,wavelength_nm_b:e.target.value})}/></label>
         <label>Status<select value={opticalForm.operational_status} onChange={e=>setOpticalForm({...opticalForm,operational_status:e.target.value})}><option value="PLANNED">Planejado</option><option value="UP">Ativo</option><option value="DEGRADED">Degradado</option><option value="DOWN">Inoperante</option><option value="MAINTENANCE">Manutenção</option><option value="RETIRED">Desativado</option></select></label>
       </div><label>Observações<textarea rows="2" value={opticalForm.notes} onChange={e=>setOpticalForm({...opticalForm,notes:e.target.value})}/></label>
-      <button className="refresh import-button" disabled={saving} onClick={saveOpticalLink}>Cadastrar enlace SFP</button>
-      <div className="engineering-records">{opticalLinks.map(l=><div key={l.id}><b>{l.code} · {l.name}</b><span>{l.pop_a_code} → {l.switch_a_name} / {l.sfp_a_port} → fibra {l.fiber_number||'—'} → {l.switch_b_name} / {l.sfp_b_port} → {l.pop_b_code} · {l.capacity_mbps?l.capacity_mbps/1000+' Gbps':'capacidade não informada'} · {l.operational_status}</span></div>)}{!opticalLinks.length&&<p>Nenhum enlace SFP cadastrado.</p>}</div>
+      <button className="refresh import-button" disabled={saving} onClick={saveOpticalLink}>Salvar enlace SFP</button>
+      </>}
+      <label style={{display:'block',margin:'14px 0'}}>Buscar enlace<input value={opticalSearch} onChange={e=>setOpticalSearch(e.target.value)} placeholder="Digite código, nome, POP ou switch..."/></label>
+      <div className="engineering-records">{opticalLinks.filter(l=>([l.code,l.name,l.pop_a_code,l.pop_b_code,l.switch_a_name,l.switch_b_name].join(' ')).toLowerCase().includes(opticalSearch.toLowerCase())).map(l=><div key={l.id}><b>{l.code} · {l.name}</b><span>{l.pop_a_code} → {l.switch_a_name} / {l.sfp_a_port} → fibra {l.fiber_number||'—'} → {l.switch_b_name} / {l.sfp_b_port} → {l.pop_b_code} · {l.capacity_mbps?l.capacity_mbps/1000+' Gbps':'capacidade não informada'} · {l.operational_status}</span></div>)}{!opticalLinks.length&&<p>Nenhum enlace SFP cadastrado. Clique em “Novo enlace SFP” para começar.</p>}{opticalLinks.length>0&&!opticalLinks.some(l=>([l.code,l.name,l.pop_a_code,l.pop_b_code,l.switch_a_name,l.switch_b_name].join(' ')).toLowerCase().includes(opticalSearch.toLowerCase()))&&<p>Nenhum enlace corresponde à busca.</p>}</div>
       <h4>Telemetria óptica recebida do Zabbix</h4>
       <p>{opticalTelemetry.connected?'Conector recebido em '+(opticalTelemetry.last_connector_seen||'horário não informado')+' · Zabbix '+(opticalTelemetry.zabbix_version||'versão não informada'):'Aguardando comunicação do conector Zabbix.'}</p>
       {opticalTelemetry.notice&&<p>{opticalTelemetry.notice}</p>}
