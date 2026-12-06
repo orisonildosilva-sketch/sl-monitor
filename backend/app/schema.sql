@@ -349,3 +349,30 @@ ALTER TABLE fiber_optical_links
   ADD COLUMN IF NOT EXISTS degraded_threshold_b double precision,
   ADD COLUMN IF NOT EXISTS critical_threshold_b double precision;
 CREATE INDEX IF NOT EXISTS ix_fiber_optical_links_asset ON fiber_optical_links(asset_id);
+
+
+-- Topologia física validada do backbone: conexão entre ativos, portas e fibras.
+CREATE TABLE IF NOT EXISTS backbone_physical_connections (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code varchar(60) NOT NULL UNIQUE,
+  name varchar(180) NOT NULL,
+  connection_type varchar(20) NOT NULL DEFAULT 'FIBER'
+    CHECK (connection_type IN ('FIBER','PATCH','SPLICE','OTHER')),
+  from_asset_id uuid NOT NULL REFERENCES network_map_assets(id) ON DELETE CASCADE,
+  from_port varchar(100),
+  from_fiber integer CHECK (from_fiber IS NULL OR from_fiber > 0),
+  to_asset_id uuid NOT NULL REFERENCES network_map_assets(id) ON DELETE CASCADE,
+  to_port varchar(100),
+  to_fiber integer CHECK (to_fiber IS NULL OR to_fiber > 0),
+  cable_asset_id uuid REFERENCES network_map_assets(id) ON DELETE SET NULL,
+  fiber_cable_id uuid REFERENCES fiber_inventory_cables(id) ON DELETE SET NULL,
+  validation_status varchar(20) NOT NULL DEFAULT 'PENDING'
+    CHECK (validation_status IN ('PENDING','FIELD_VALIDATED','INFERRED')),
+  notes text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (from_asset_id <> to_asset_id)
+);
+CREATE INDEX IF NOT EXISTS ix_backbone_physical_from ON backbone_physical_connections(from_asset_id);
+CREATE INDEX IF NOT EXISTS ix_backbone_physical_to ON backbone_physical_connections(to_asset_id);
+CREATE INDEX IF NOT EXISTS ix_backbone_physical_cable ON backbone_physical_connections(cable_asset_id);
