@@ -58,6 +58,28 @@ function GoogleNetworkMap() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [drawMode, setDrawMode] = useState(false);
+  const [addressQuery, setAddressQuery] = useState('');
+  const [addressSearching, setAddressSearching] = useState(false);
+  const [addressMessage, setAddressMessage] = useState('');
+  async function searchMapAddress(event) {
+    event?.preventDefault?.();
+    const query = addressQuery.trim();
+    if (!query) { setAddressMessage('Digite um endereço ou local para buscar.'); return; }
+    setAddressSearching(true); setAddressMessage('');
+    try {
+      const response = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(query), { headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('Serviço de busca de endereços indisponível. Tente novamente.');
+      const results = await response.json();
+      if (!results.length) throw new Error('Endereço não encontrado. Tente informar rua, número, cidade e estado.');
+      const place = results[0], lat = Number(place.lat), lng = Number(place.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error('A busca retornou uma localização inválida.');
+      if (mapInstance.current?.setView) mapInstance.current.setView([lat, lng], 17);
+      else if (mapInstance.current?.panTo) { mapInstance.current.panTo({ lat, lng }); mapInstance.current.setZoom(17); }
+      else throw new Error('O mapa ainda está carregando. Tente novamente em instantes.');
+      setAddressMessage(place.display_name || 'Local encontrado.');
+    } catch (err) { setAddressMessage(err.message || 'Não foi possível localizar o endereço.'); }
+    finally { setAddressSearching(false); }
+  }
 
   useEffect(() => {
     const key = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -205,6 +227,11 @@ function GoogleNetworkMap() {
   return <section className="panel module-view map-panel">
     <div className="panel-head"><div><h2>Mapa geográfico da rede</h2><p>Satélite • POPs • enlaces • cabos e pontos importados do KML/KMZ • desenho de rotas</p></div><span className="tag">MAPA DA REDE • GOOGLE / OPENSTREETMAP</span></div>
     {mapError && <div className="error-banner"><AlertTriangle size={16}/>{mapError}</div>}
+    <form onSubmit={searchMapAddress} className="map-address-search" style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',margin:'12px 0'}}>
+      <input aria-label="Buscar endereço no mapa" value={addressQuery} onChange={e=>setAddressQuery(e.target.value)} placeholder="Buscar endereço, rua, bairro, cidade ou CEP..." style={{flex:'1 1 320px',minWidth:220}}/>
+      <button className="refresh" type="submit" disabled={addressSearching}>{addressSearching ? 'Buscando...' : 'Buscar endereço'}</button>
+    </form>
+    {addressMessage && <p className="module-message" role="status">{addressMessage}</p>}
     <div ref={mapRef} className="network-map" />
     <div className="map-tools">
       <button className="refresh" type="button" onClick={toggleDrawing} disabled={!mapReady}>{drawMode ? 'Finalizar desenho' : 'Desenhar rota de fibra'}</button>
