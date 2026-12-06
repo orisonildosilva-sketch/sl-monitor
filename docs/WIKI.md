@@ -244,3 +244,8 @@ O cabeçalho lateral utiliza uma identidade genérica própria do produto: ícon
 ## Barra de ferramentas de desenho do mapa — 06/12/2026
 
 As ferramentas de seleção, desenho de cabo, enlace PTP, CEO, SUB, DIO, POP, equipamento MPLS e busca ficam em uma coluna compacta sobre o lado esquerdo do mapa. Os botões usam ícones com dicas de identificação (tooltip), sem ocupar uma faixa horizontal nem reduzir a altura útil do mapa. A ação de desenho informa quando o mapa ainda não está pronto; traçados lineares exibem o comando de concluir após os pontos serem marcados. A barra deve permanecer sobre o mapa e não alterar o tamanho do canvas geográfico.
+
+
+## Correção da captura de pontos — 06/12/2026
+
+A seleção de CEO, SUB, DIO, POP e equipamento MPLS inicia o modo de desenho de ponto. Um clique no mapa captura longitude/latitude, exibe um marcador temporário verde e leva o usuário ao formulário para informar código e nome. O tipo selecionado é definido dentro da rotina de desenho para evitar divergência causada por atualização assíncrona de estado. O marcador temporário é removido após salvar ou ao iniciar outro desenho. Cabos e enlaces PTP continuam usando traçado de múltiplos pontos e botão Concluir.
