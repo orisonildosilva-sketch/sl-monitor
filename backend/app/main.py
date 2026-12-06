@@ -82,6 +82,52 @@ async def zabbix_status():
 class ZabbixDeviceImport(BaseModel):
     hostids: list[str] = Field(min_length=1, max_length=50)
 
+class ManualZabbixDeviceImport(BaseModel):
+    hostid: str = Field(min_length=1, max_length=80)
+    vendor: str = Field(default="Huawei", min_length=1, max_length=60)
+    model: str = Field(min_length=1, max_length=100)
+    device_type: str = Field(default="SWITCH", pattern="^(ROUTER|SWITCH|OLT|DWDM|RADIO|OTHER)$")
+
+
+@app.post("/api/v1/integrations/zabbix/import-device", tags=["integrations"])
+def import_zabbix_device_manual(data: ManualZabbixDeviceImport):
+    """Importa manualmente um host escolhido da lista recebida do conector."""
+    if not os.getenv("DATABASE_URL"):
+        raise HTTPException(503, "Banco de dados não configurado.")
+    report = _latest_connector_report or {}
+    host = next((h for h in report.get("hosts", [])
+                 if str(h.get("hostid") or "") == data.hostid), None)
+    if not host:
+        raise HTTPException(404, "Equipamento não encontrado no último inventário recebido do Zabbix.")
+    hostname = str(host.get("host") or host.get("name") or data.hostid)[:160]
+    display_name = str(host.get("name") or host.get("host") or hostname)[:160]
+    interfaces = host.get("interfaces") if isinstance(host.get("interfaces"), list) else []
+    ip = next((i.get("ip") for i in interfaces
+               if i.get("ip") and i.get("ip") != "0.0.0.0"), None)
+    try:
+        with connection() as conn:
+            existing = conn.execute(
+                "SELECT id FROM network_devices WHERE zabbix_hostid=%s", (data.hostid,)).fetchone()
+            row = conn.execute("""INSERT INTO network_devices
+                (hostname,display_name,vendor,model,device_type,management_ip,zabbix_hostid,
+                 monitoring_enabled,inventory_status,last_seen_at)
+                VALUES(%s,%s,%s,%s,%s,%s,%s,true,'ACTIVE',now())
+                ON CONFLICT(zabbix_hostid) DO UPDATE SET
+                  hostname=EXCLUDED.hostname,display_name=EXCLUDED.display_name,
+                  vendor=EXCLUDED.vendor,model=EXCLUDED.model,device_type=EXCLUDED.device_type,
+                  management_ip=COALESCE(EXCLUDED.management_ip,network_devices.management_ip),
+                  monitoring_enabled=true,inventory_status='ACTIVE',updated_at=now()
+                RETURNING id""",
+                (hostname, display_name, data.vendor.strip(), data.model.strip(),
+                 data.device_type, ip, data.hostid)).fetchone()
+    except Exception as exc:
+        logger.exception("Falha na importação manual de equipamento Zabbix")
+        raise HTTPException(503, f"Falha ao gravar inventário ({type(exc).__name__}).")
+    return {"ok": True, "created": not bool(existing), "id": str(row["id"]),
+            "hostid": data.hostid, "name": display_name,
+            "message": "Equipamento importado/atualizado no inventário do SL Monitor. Zabbix somente leitura."}
+
+
 
 def _mpls_pe_host(host: dict) -> bool:
     import re
