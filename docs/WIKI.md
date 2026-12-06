@@ -1,0 +1,223 @@
+# Wiki técnica — SL Monitor
+
+> **Projeto:** Sem Limite Telecom · **Escopo:** documentação e monitoramento de backbone  
+> **Repositório:** `orisonildosilva-sketch/sl-monitor` · **Branch de trabalho:** `develop`  
+> **Última revisão desta página:** 06/12/2026
+
+Esta Wiki é a referência operacional do projeto. Ela deve acompanhar a implementação real do código, não apenas o planejamento. Sempre que uma alteração mudar telas, fluxos, APIs, dados, integrações, segurança ou implantação, atualizar esta Wiki e o histórico de alterações no mesmo conjunto de commits.
+
+## 1. Objetivo e escopo
+
+O SL Monitor centraliza inventário físico, documentação técnica, mapa/topologia e monitoramento do backbone:
+
+- POPs, datacenters e equipamentos MPLS;
+- enlaces ponto a ponto e rotas de backbone;
+- cabos ópticos, fibras, caixas de emenda e caixas subterrâneas;
+- DIOs, portas, identificação de fibras e interligações com switches;
+- planos de fusão e continuidade de fibras;
+- telemetria disponível no Zabbix: estado de interface, tráfego, erros, ping e potência óptica RX/TX, quando coletados.
+
+**Fora do escopo atual:** ferramentas de acesso FTTH/FTTx, CTO e fluxo de assinantes. O sistema é voltado ao backbone.
+
+## 2. Ambientes e regras de segurança
+
+| Ambiente | Branch | Finalidade |
+|---|---|---|
+| Desenvolvimento | `develop` | Implementação, testes e validação |
+| Produção | `main` | Operação estável, somente após revisão e aprovação |
+
+Regras obrigatórias:
+1. Desenvolver e validar primeiro em `develop`.
+2. Não alterar `main`, produção, banco de produção ou configuração do Zabbix sem autorização explícita.
+3. A integração com Zabbix é somente leitura.
+4. Não publicar a API do Zabbix diretamente na internet; preferir conector local com conexão de saída TLS ou VPN.
+5. Nunca gravar senhas, tokens, chaves privadas ou dados pessoais de clientes no Git.
+6. Não criar associações físicas automaticamente com base apenas em nomes de interfaces ou itens Zabbix. A porta e a fibra devem ser confirmadas por quem conhece a instalação.
+7. Se não houver leitura, exibir “Sem dados”/“Não coletado”; nunca inventar valores.
+
+## 3. Arquitetura
+
+- **Frontend:** React + Vite em `frontend/`.
+- **Backend:** Python + FastAPI em `backend/`.
+- **Banco:** PostgreSQL 16 com PostGIS para dados geográficos.
+- **Conector:** componente dentro da rede privada que coleta snapshots do Zabbix e envia para a API.
+- **Zabbix:** versão de referência 4.4.10, consultada em modo somente leitura.
+
+### Fluxo de telemetria
+
+```text
+Equipamentos de rede → Zabbix 4.4.10
+                         ↓ leitura
+                 Conector na rede privada
+                         ↓ HTTPS/TLS de saída
+                   API SL Monitor
+                         ↓
+                 PostgreSQL / Frontend
+```
+
+No Zabbix 4.4.10, a autenticação de referência é `user.login`. Não presumir suporte a API tokens sem validar a versão.
+
+## 4. Elementos do inventário geográfico
+
+Tipos aceitos pelo backend em `network_engineering.py`:
+
+| Tipo interno | Uso | Geometria |
+|---|---|---|
+| `POP` | Ponto de presença / site | Ponto |
+| `MPLS_DEVICE` | Roteador ou switch MPLS | Ponto |
+| `DIO` | Distribuidor interno óptico | Ponto |
+| `CEO` | Caixa de emenda | Ponto |
+| `SUB` | Caixa subterrânea | Ponto |
+| `FIBER_CABLE` | Traçado de cabo óptico | Linha |
+| `PTP_LINK` | Enlace ponto a ponto | Linha |
+| `RADIO` | Ponto de rádio | Ponto |
+| `OTHER` | Outro elemento documentado | Ponto |
+
+CEO significa caixa de emenda e SUB significa caixa subterrânea. São categorias únicas no cadastro; não criar categorias duplicadas com nomes equivalentes.
+
+## 5. Fluxos operacionais
+
+### 5.1 Mapa e desenho
+
+1. Abrir Engenharia de Rede / mapa.
+2. Escolher a ferramenta na barra superior: cabo, enlace PTP, caixa de emenda, caixa subterrânea, DIO, POP ou equipamento MPLS.
+3. Para pontos, marcar a localização no mapa. Para linhas, marcar os vértices do traçado e concluir o desenho.
+4. Informar código, nome e propriedades técnicas no formulário.
+5. Salvar o elemento e conferir sua presença no inventário/mapa.
+
+Os elementos geográficos são armazenados em `network_map_assets`. A geometria do mapa não representa, sozinha, uma associação monitorada.
+
+### 5.2 DIO, portas e switch
+
+O DIO é passivo e não fornece telemetria por si só. Sua documentação deve identificar as portas e os circuitos físicos.
+
+Modelo de associação desejado por porta:
+- identificação da porta do DIO;
+- ID da conexão gerado automaticamente ou informado manualmente;
+- identificação do cabo/fibra;
+- equipamento ativo associado;
+- porta/interface correspondente no switch;
+- observações e estado da conexão.
+
+Exemplo ilustrativo de ID automático: `DIO-SP1-01-P001`. O padrão definitivo deve respeitar o padrão de identificação adotado pela operação. A identificação manual deve continuar disponível.
+
+A associação com switch/interface deve ser explícita e validada. A telemetria vem do equipamento ativo no Zabbix, não do DIO passivo.
+
+### 5.3 Caixa de emenda e plano de fusão
+
+1. Cadastrar ou importar a caixa de emenda no mapa.
+2. Selecionar a caixa no módulo de plano de fusão.
+3. Definir quantidade de fibras e bandejas.
+4. Para cada fibra, documentar cabo/fibra de entrada, cabo/fibra de saída, estado e observação da fusão.
+5. Salvar e reabrir o plano para conferir persistência.
+
+O clique no marcador de caixa de emenda no mapa deve selecionar a caixa correspondente e levar ao painel **Plano de fusão**. Se o clique não abrir o plano, verificar se o elemento está classificado como `CEO` ou se código/nome/propriedades permitem reconhecê-lo como caixa de emenda.
+
+### 5.4 Cabos e enlaces
+
+O cadastro de cabos registra código, nome, tipo, quantidade de fibras, origem, destino, estado, comprimento e observações. O desenho da rota é um elemento geográfico separado do inventário de cabo; confirmar a associação entre ambos quando aplicável.
+
+### 5.5 Rotas MPLS
+
+As rotas devem usar equipamentos do inventário associados aos hosts do Zabbix. Pontos passivos e trechos físicos precisam ser documentados na topologia; não tratar uma sequência de PEs como prova de continuidade física do cabo.
+
+## 6. Integração Zabbix e estados
+
+A API recebe snapshots do conector em `/api/v1/connector/report`. Há endpoints de consulta de hosts e itens do snapshot e candidatos de equipamentos MPLS.
+
+A associação de monitoramento de enlace óptico usa itens RX em dBm disponíveis no snapshot. O backend valida:
+- presença do item no snapshot atual;
+- identificação como RX/Receive;
+- unidade em dBm;
+- limites críticos abaixo dos limites de degradação (valores mais negativos).
+
+Estados visuais definidos na arquitetura:
+- **Verde:** normal confirmado.
+- **Vermelho:** indisponibilidade/queda confirmada.
+- **Amarelo:** sinal fraco ou instabilidade confirmada.
+- **Cinza:** sem leitura ou sem comunicação.
+
+Limites e alertas devem usar dados reais e parâmetros validados. Não afirmar que um alarme, gráfico histórico ou métrica está implementado sem verificar endpoint, dados e interface.
+
+## 7. APIs de engenharia atualmente identificadas
+
+Prefixo: `/api/v1/network/engineering`
+
+| Método | Caminho | Finalidade |
+|---|---|---|
+| GET | `/assets` | Listar elementos geográficos |
+| POST | `/assets` | Criar elemento geográfico |
+| GET | `/documents` | Listar documentos técnicos |
+| POST | `/documents` | Criar documento técnico |
+| PUT | `/documents/{document_id}` | Atualizar registro de inventário DIO |
+| GET | `/fiber/ceo-plans` | Listar planos de fusão |
+| POST | `/fiber/ceo-plans` | Criar/atualizar plano de fusão |
+| GET / POST | `/fiber/cables` | Consultar/cadastrar cabos |
+| GET / POST | `/fiber/boxes` | Consultar/cadastrar caixas |
+| GET / POST | `/fiber/fusions` | Consultar/cadastrar fusões |
+| GET | `/fiber/monitoring/status` | Consultar estado do monitoramento óptico |
+| PUT | `/fiber/optical-links/{link_id}/monitoring` | Configurar associação dos itens RX |
+
+A documentação de API deve ser atualizada junto com qualquer alteração de rota, método, payload, validação ou resposta. Consultar o código atual antes de usar esta tabela como contrato definitivo.
+
+## 8. Estrutura do repositório
+
+- `frontend/src/`: telas e componentes React.
+- `backend/app/`: API, regras de negócio e integração.
+- `database/`: migrações e estrutura de dados.
+- `connector/`: agente/conector local.
+- `docs/`: Wiki, arquitetura e procedimentos.
+- `.github/workflows/`: validações automatizadas.
+
+## 9. Desenvolvimento, testes e publicação
+
+1. Confirmar branch atual: `develop`.
+2. Identificar arquivos e comportamento afetados.
+3. Implementar a alteração sem modificar produção.
+4. Executar build do frontend quando houver mudança de frontend.
+5. Executar testes do backend quando houver mudança de backend.
+6. Verificar workflows do GitHub.
+7. Confirmar deploy DEV no Railway antes de dizer que está publicado.
+8. Testar o fluxo funcional no DEV, não apenas a compilação.
+9. Atualizar esta Wiki e o histórico de alterações no mesmo commit ou em commit documental imediatamente associado.
+10. Só promover para produção mediante autorização e revisão.
+
+### URLs DEV conhecidas
+
+- Frontend: https://sl-monitor-frontend-development.up.railway.app
+- Backend: https://sl-monitor-development.up.railway.app
+
+Essas URLs são referências de desenvolvimento; não garantem que o serviço esteja ativo ou que a última alteração esteja implantada.
+
+## 10. Estado funcional e itens que exigem validação
+
+A existência de código não significa que a função esteja operacional em produção. Antes de marcar um item como concluído, validar interface, API, persistência e deploy DEV.
+
+| Área | Situação documental |
+|---|---|
+| Inventário geográfico de backbone | Endpoints de leitura/criação identificados |
+| Desenho no mapa | Ferramentas de desenho presentes no frontend; validar fluxo completo após deploy |
+| Plano de fusão | Endpoint de gravação e listagem implementado; validar clique no mapa e persistência |
+| Inventário DIO e portas | Estrutura de cadastro/associação em evolução; validar geração/manual de IDs e vínculo switch/fibra |
+| Integração Zabbix | Conector e snapshots previstos/implementados em partes; validar recebimento real |
+| Telemetria óptica RX | Endpoint de configuração com validação de item RX em dBm; validar dados reais |
+| Alarmes e gráficos históricos completos | Não declarar concluídos sem verificação específica |
+| Exportação KMZ | Endpoint de exportação presente no backend |
+
+## 11. Padrão obrigatório para manter esta Wiki atualizada
+
+Sempre que uma alteração for feita no projeto:
+
+- atualizar a seção correspondente desta Wiki;
+- registrar a mudança no histórico abaixo;
+- documentar novos endpoints, campos, validações e efeitos sobre dados;
+- registrar testes executados e seus resultados reais;
+- distinguir **implementado**, **testado em DEV**, **implantado em DEV** e **produção**;
+- anotar limitações, migrações necessárias e compatibilidade com dados antigos;
+- não remover instruções antigas importantes sem registrar a mudança.
+
+### Histórico de alterações
+
+| Data | Commit | Alteração |
+|---|---|---|
+| 06/12/2026 | Inicial | Criação da Wiki técnica consolidando arquitetura, inventário backbone, DIO, plano de fusão, Zabbix, APIs e fluxo de desenvolvimento. |
