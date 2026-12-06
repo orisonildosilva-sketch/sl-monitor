@@ -43,6 +43,10 @@ export default function NetworkEngineering({ onBack }) {
   const [kind,setKind]=useState('FIBER_CABLE'), [code,setCode]=useState(''), [name,setName]=useState('');
   const [tech,setTech]=useState(emptyTech), [geometry,setGeometry]=useState(null), [file,setFile]=useState(null);
   const [saving,setSaving]=useState(false), [docType,setDocType]=useState('FTTX');
+  const [routeName,setRouteName]=useState('Backbone Equinix SP1 – Dutra – Guarulhos');
+  const [routeStops,setRouteStops]=useState(['Equinix SP1','Dutra','Guarulhos – Timóteo','SP4','SP1'].map((name,i)=>({name,kind:i===0||i===3||i===4?'POP':'PONTO',notes:''})));
+  const [routeSearch,setRouteSearch]=useState('');
+
 
   async function loadData(){
     try {
@@ -159,6 +163,21 @@ export default function NetworkEngineering({ onBack }) {
       const data=await r.json();if(!r.ok)throw new Error(data.detail||'Falha ao salvar elemento.');
       setGeometry(null);setCode('');setName('');setMessage('Elemento salvo no inventário geográfico.');await loadData();
     }catch(e){setError(e.message||'Falha ao salvar.');}finally{setSaving(false);}
+  }
+
+  async function saveBackboneRoute(){
+    const stops=routeStops.map(s=>({...s,name:String(s.name||'').trim()}));
+    if(!routeName.trim()||stops.length<2||stops.some(s=>!s.name)){
+      setError('Informe o nome da rota e pelo menos dois pontos identificados.');return;
+    }
+    setSaving(true);setError('');
+    try{
+      const r=await fetch(API+'/api/v1/network/engineering/documents',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({document_type:'BACKBONE',title:routeName.trim(),data:{kind:'BACKBONE_ROUTE',stops}})});
+      const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha ao salvar rota.');
+      setMessage('Rota de backbone salva no inventário de engenharia. Você pode reabrir e criar uma nova versão quando precisar.');
+      await loadData();
+    }catch(e){setError(e.message||'Falha ao salvar rota.');}finally{setSaving(false);}
   }
   async function saveDocument(){
     setSaving(true);setError('');
@@ -308,6 +327,38 @@ export default function NetworkEngineering({ onBack }) {
       </section>
     </div>
 
+
+
+    <section className="engineering-card fiber-tools" id="backbone-routes" style={{scrollMarginTop:80}}>
+      <h3><Cable size={17}/> Rotas de backbone — caminho editável</h3>
+      <p>Adicione quantos pontos forem necessários. Use os controles para inserir, remover ou mudar a ordem dos trechos.</p>
+      <label>Nome da rota<input value={routeName} onChange={e=>setRouteName(e.target.value)} placeholder="Nome / contrato / circuito"/></label>
+      <div style={{display:'grid',gap:10,marginTop:12}}>
+        {routeStops.map((stop,index)=><div key={index} style={{display:'grid',gridTemplateColumns:'36px minmax(160px,2fr) minmax(120px,1fr) minmax(120px,1.5fr) auto',gap:8,alignItems:'end',padding:10,border:'1px solid var(--border-color, rgba(128,128,128,.2))',borderRadius:10}}>
+          <b style={{paddingBottom:10}}>{index+1}.</b>
+          <label>Ponto / POP / local<input value={stop.name} onChange={e=>setRouteStops(old=>old.map((s,i)=>i===index?{...s,name:e.target.value}:s))} placeholder="Ex.: Dutra"/></label>
+          <label>Tipo<select value={stop.kind} onChange={e=>setRouteStops(old=>old.map((s,i)=>i===index?{...s,kind:e.target.value}:s))}><option value="POP">POP / Datacenter</option><option value="PONTO">Ponto de passagem</option><option value="CEO">CEO</option><option value="CTO">CTO</option><option value="PTP">Enlace PTP</option><option value="OUTRO">Outro</option></select></label>
+          <label>Observação<input value={stop.notes} onChange={e=>setRouteStops(old=>old.map((s,i)=>i===index?{...s,notes:e.target.value}:s))} placeholder="Opcional"/></label>
+          <div style={{display:'flex',gap:4,paddingBottom:2}}>
+            <button type="button" className="refresh" title="Mover para cima" disabled={index===0} onClick={()=>setRouteStops(old=>{const a=[...old];[a[index-1],a[index]]=[a[index],a[index-1]];return a;})}>↑</button>
+            <button type="button" className="refresh" title="Mover para baixo" disabled={index===routeStops.length-1} onClick={()=>setRouteStops(old=>{const a=[...old];[a[index+1],a[index]]=[a[index],a[index+1]];return a;})}>↓</button>
+            <button type="button" className="refresh" title="Remover ponto" disabled={routeStops.length<=2} onClick={()=>setRouteStops(old=>old.filter((_,i)=>i!==index))}>×</button>
+          </div>
+        </div>)}
+      </div>
+      <div className="map-tools" style={{marginTop:12}}>
+        <button type="button" className="refresh import-button" onClick={()=>setRouteStops(old=>[...old,{name:'',kind:'PONTO',notes:''}])}>+ Adicionar ponto</button>
+        <button type="button" className="refresh import-button" disabled={saving} onClick={saveBackboneRoute}><Save size={15}/> Salvar rota</button>
+      </div>
+      <div style={{marginTop:12,padding:12,borderRadius:10,background:'var(--card-soft, rgba(100,116,139,.08))'}}>
+        <b>Sequência atual</b>
+        <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',marginTop:8}}>
+          {routeStops.map((s,i)=><React.Fragment key={i}><span style={{padding:'7px 10px',borderRadius:8,background:'var(--surface, rgba(100,116,139,.12))'}}>{s.name||'Novo ponto'}</span>{i<routeStops.length-1&&<b>→</b>}</React.Fragment>)}
+        </div>
+      </div>
+      <label style={{display:'block',marginTop:14}}>Buscar rotas salvas<input value={routeSearch} onChange={e=>setRouteSearch(e.target.value)} placeholder="Nome da rota..."/></label>
+      <div className="engineering-records">{docs.filter(d=>d.document_type==='BACKBONE'&&d.data?.kind==='BACKBONE_ROUTE'&&d.title.toLowerCase().includes(routeSearch.toLowerCase())).map(d=><div key={d.id}><b>{d.title}</b><span>{(d.data.stops||[]).map(s=>s.name).join(' → ')} · {new Date(d.updated_at).toLocaleString('pt-BR')}</span></div>)}{!docs.some(d=>d.document_type==='BACKBONE'&&d.data?.kind==='BACKBONE_ROUTE')&&<p>Nenhuma rota de backbone salva ainda.</p>}</div>
+    </section>
 
     <section className="engineering-card fiber-tools" id="ceo-fusion-plans" style={{scrollMarginTop:80}}>
       <h3><Cable size={17}/> Plano de fusão individual das CEOs</h3>
