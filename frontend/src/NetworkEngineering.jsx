@@ -14,7 +14,7 @@ const emptyTech = {fiber_count:'24',cable_type:'ASU/ADSS',origin:'',destination:
 
 export default function NetworkEngineering() {
   const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), drawListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null);
-  const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState('');
+  const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState(''), [mapNotice,setMapNotice]=useState('');
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
   const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
   const [assets,setAssets]=useState([]), [docs,setDocs]=useState([]);
@@ -76,9 +76,9 @@ export default function NetworkEngineering() {
   useEffect(()=>{loadData();},[]);
 
   useEffect(()=>{
-    if(!KEY){setError('Mapa indisponível: configure VITE_GOOGLE_MAPS_API_KEY. Os cadastros e consultas continuam funcionando.');return;}
+    if(!KEY){setMapNotice('Mapa indisponível: configure VITE_GOOGLE_MAPS_API_KEY. Os cadastros, fichas técnicas e inventário continuam funcionando.');return;}
     let cancelled=false;
-    const authFailure=()=>{if(!cancelled)setError('Google recusou a autenticação do mapa. Verifique faturamento ativo, Maps JavaScript API habilitada e restrição HTTP referrer para este domínio.');};
+    const authFailure=()=>{if(!cancelled)setMapNotice('Google recusou a autenticação do mapa. Verifique faturamento, Maps JavaScript API e restrição HTTP referrer. O restante da Engenharia continua disponível.');};
     window.gm_authFailure=authFailure;
     const start=async()=>{
       try{
@@ -86,7 +86,7 @@ export default function NetworkEngineering() {
         if(cancelled||!mapRef.current)return;
         map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'satellite',streetViewControl:false,mapTypeControl:true,fullscreenControl:true});
         setReady(true);
-      }catch(e){if(!cancelled)setError('Google Maps não carregou. Confira chave, faturamento e restrições.');}
+      }catch(e){if(!cancelled)setMapNotice('Google Maps não carregou. Confira chave, faturamento e restrições. Os cadastros continuam disponíveis.');}
     };
     start(); return()=>{cancelled=true;if(window.gm_authFailure===authFailure)delete window.gm_authFailure;};
   },[]);
@@ -215,10 +215,13 @@ export default function NetworkEngineering() {
   const toggleLayer=(type)=>setVisibleLayers(old=>({...old,[type]:!old[type]}));
   const applyFavorite=(v)=>{setFavoriteView(v);const all={POP:true,OLT:true,CTO:true,SPLITTER:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:true,CUSTOMER:true,MANHOLE:true,OTHER:true};const next=v==='fttx'?{...all,PTP_LINK:false,RADIO:false}:v==='ptp'?{...all,FIBER_CABLE:false,CTO:false,SPLITTER:false,OLT:false}:v==='sites'?{...all,FIBER_CABLE:false,PTP_LINK:false}:all;setVisibleLayers(next);};
   return <div className="panel module-view engineering">
-    <div className="panel-head"><div><h2>Engenharia e documentação geográfica</h2><p>Desenhe, cadastre e documente rede FTTx, backbone e enlaces ponto a ponto</p></div><span className="tag">FTTx • PTP • KMZ</span></div>
-    <button type="button" className="mobile-engineering-menu" onClick={()=>setMobileMenuOpen(v=>!v)}>{mobileMenuOpen?<X size={19}/>:<Menu size={19}/>} {mobileMenuOpen?"Fechar menu":"Menu de camadas"}</button><div className="engineering-workspace"><aside className="engineering-filter-rail"><button title="Filtros" onClick={()=>setFiltersOpen(v=>!v)}>☷</button><button title="Mapa">◎</button><button title="Inventário" onClick={()=>document.getElementById('engineering-records')?.scrollIntoView({behavior:'smooth'})}>▦</button><button title="Ferramentas" onClick={()=>document.getElementById('engineering-tools')?.scrollIntoView({behavior:'smooth'})}>⚒</button></aside>{filtersOpen&&<aside className={"engineering-filters"+(mobileMenuOpen?" mobile-open":"")}><header><b>Camadas e filtros</b><button onClick={()=>{setFiltersOpen(false);setMobileMenuOpen(false);}}>‹</button></header><label>Projetos<input value={projectSearch} onChange={e=>setProjectSearch(e.target.value)} placeholder="Buscar projeto..."/></label><label>Visões favoritas<select value={favoriteView} onChange={e=>applyFavorite(e.target.value)}><option value="all">Visão geral</option><option value="fttx">Rede FTTx</option><option value="ptp">Ponto a ponto</option><option value="sites">Sites e POPs</option></select></label><div className="engineering-layer-list">{layerItems.map(([label,type,icon])=><label className="engineering-layer" key={label}><span className="engineering-layer-icon">{icon}</span><span>{label}</span><input aria-label={'Exibir '+label} type="checkbox" checked={visibleLayers[type]!==false} onChange={()=>toggleLayer(type)}/></label>)}</div></aside>}<div className="engineering-map-area"><div className="fiberdocs-top-tools"><span>Modo de {mapMode==="visualizar"?"visualização":mapMode==="editar"?"edição":"desenho"}</span><button className={mapMode==="visualizar"?"active":""} onClick={()=>setMapMode("visualizar")}>◉</button><button className={mapMode==="editar"?"active":""} onClick={()=>setMapMode("editar")}>♢</button><button className={mapMode==="desenhar"?"active":""} onClick={()=>{setMapMode("desenhar");startDraw();}}>／</button><button onClick={()=>setToolPanel("Buscar elemento")}>⌕</button></div><div className="engineering-map" ref={mapRef}/><div className="fiberdocs-bottom-tools"><button onClick={()=>setToolPanel("Medir distância")}>／</button><button onClick={()=>map.current?.setZoom((map.current.getZoom()||10)+1)}>⌖</button><button onClick={()=>setMenuSection("Árvore")}>♧</button><button onClick={()=>setToolPanel("Equipe técnica")}>♟</button><button onClick={()=>setFiltersOpen(v=>!v)}>▱</button><button onClick={loadData}>↻</button></div><div className="engineering-map-actions"><button onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?'Ocultar filtros':'Mostrar filtros'}</button><button onClick={()=>{map.current?.setZoom(11);map.current?.setCenter({lat:-23.4543,lng:-46.5337});}}>Centralizar mapa</button></div></div></div>
+    <div className="panel-head"><div><h2>Engenharia de Rede</h2><p>Gestão operacional FTTx, backbone, fusões ópticas e enlaces PTP</p></div><span className="tag">FTTx • PTP • KMZ</span></div>
+    <nav aria-label="Atalhos da engenharia" style={{display:'flex',gap:8,flexWrap:'wrap',padding:'12px 0 16px',position:'sticky',top:0,zIndex:5,background:'var(--panel-bg, var(--card, #fff))'}}>
+      {[['FTTx e PTP','#engineering-grid'],['Cabos, caixas e splitters','#fiber-inventory'],['Plano de fusão CEO','#ceo-fusion-plans'],['Enlaces SFP','#optical-links'],['Importar KMZ','#engineering-import'],['Inventário','#engineering-records']].map(([label,target])=><button key={target} type="button" className="refresh" onClick={()=>document.querySelector(target)?.scrollIntoView({behavior:'smooth',block:'start'})} style={{padding:'9px 13px',borderRadius:8,fontWeight:650}}>{label}</button>)}
+    </nav>
+    <button type="button" className="mobile-engineering-menu" onClick={()=>setMobileMenuOpen(v=>!v)}>{mobileMenuOpen?<X size={19}/>:<Menu size={19}/>} {mobileMenuOpen?"Fechar menu":"Menu de camadas"}</button><div className="engineering-workspace"><aside className="engineering-filter-rail"><button title="Filtros" onClick={()=>setFiltersOpen(v=>!v)}>☷</button><button title="Mapa">◎</button><button title="Inventário" onClick={()=>document.getElementById('engineering-records')?.scrollIntoView({behavior:'smooth'})}>▦</button><button title="Ferramentas" onClick={()=>document.getElementById('engineering-tools')?.scrollIntoView({behavior:'smooth'})}>⚒</button></aside>{filtersOpen&&<aside className={"engineering-filters"+(mobileMenuOpen?" mobile-open":"")}><header><b>Camadas e filtros</b><button onClick={()=>{setFiltersOpen(false);setMobileMenuOpen(false);}}>‹</button></header><label>Projetos<input value={projectSearch} onChange={e=>setProjectSearch(e.target.value)} placeholder="Buscar projeto..."/></label><label>Visões favoritas<select value={favoriteView} onChange={e=>applyFavorite(e.target.value)}><option value="all">Visão geral</option><option value="fttx">Rede FTTx</option><option value="ptp">Ponto a ponto</option><option value="sites">Sites e POPs</option></select></label><div className="engineering-layer-list">{layerItems.map(([label,type,icon])=><label className="engineering-layer" key={label}><span className="engineering-layer-icon">{icon}</span><span>{label}</span><input aria-label={'Exibir '+label} type="checkbox" checked={visibleLayers[type]!==false} onChange={()=>toggleLayer(type)}/></label>)}</div></aside>}<div className="engineering-map-area"><div className="fiberdocs-top-tools"><span>Modo de {mapMode==="visualizar"?"visualização":mapMode==="editar"?"edição":"desenho"}</span><button className={mapMode==="visualizar"?"active":""} onClick={()=>setMapMode("visualizar")}>◉</button><button className={mapMode==="editar"?"active":""} onClick={()=>setMapMode("editar")}>♢</button><button className={mapMode==="desenhar"?"active":""} onClick={()=>{setMapMode("desenhar");startDraw();}}>／</button><button onClick={()=>setToolPanel("Buscar elemento")}>⌕</button></div><div className="engineering-map" ref={mapRef}/>{mapNotice&&<div role="status" style={{margin:10,padding:12,borderRadius:8,background:"rgba(217,119,6,.12)",border:"1px solid rgba(217,119,6,.35)",fontSize:13}}>{mapNotice}</div>}<div className="fiberdocs-bottom-tools"><button onClick={()=>setToolPanel("Medir distância")}>／</button><button onClick={()=>map.current?.setZoom((map.current.getZoom()||10)+1)}>⌖</button><button onClick={()=>setMenuSection("Árvore")}>♧</button><button onClick={()=>setToolPanel("Equipe técnica")}>♟</button><button onClick={()=>setFiltersOpen(v=>!v)}>▱</button><button onClick={loadData}>↻</button></div><div className="engineering-map-actions"><button onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?'Ocultar filtros':'Mostrar filtros'}</button><button onClick={()=>{map.current?.setZoom(11);map.current?.setCenter({lat:-23.4543,lng:-46.5337});}}>Centralizar mapa</button></div></div></div>
     <div className="map-legend"><span><i className="map-line"/> Fibra / FTTx</span><span style={{color:'#a855f7'}}>━ Enlace PTP</span><span>● CTO / OLT / POP / splitter</span><small>{assets.length} elementos cadastrados</small></div>
-    <div className="engineering-grid">
+    <div className="engineering-grid" id="engineering-grid">
       <section className="engineering-card">
         <h3><MapPin size={17}/> Desenhar e cadastrar no mapa</h3>
         <label>Tipo de elemento<select value={kind} onChange={e=>{setKind(e.target.value);setGeometry(null);}}>{TYPES.map(t=><option key={t[0]} value={t[0]}>{t[1]}</option>)}</select></label>
@@ -258,7 +261,7 @@ export default function NetworkEngineering() {
     </div>
 
 
-    <section className="engineering-card fiber-tools" id="ceo-fusion-plans">
+    <section className="engineering-card fiber-tools" id="ceo-fusion-plans" style={{scrollMarginTop:80}}>
       <h3><Cable size={17}/> Plano de fusão individual das CEOs</h3>
       <p>Diagrama técnico por caixa. A cor identifica a fibra; o indicador de estado é independente e não altera essa identificação.</p>
       <div className="engineering-two">
@@ -299,7 +302,7 @@ export default function NetworkEngineering() {
       {!ceoAssets.length&&<p>Nenhuma CEO identificada entre os elementos importados. Confira a importação do KMZ e a classificação dos pontos.</p>}
       <div className="engineering-records">{ceoPlans.map(p=><div key={p.id}><b>{p.title}</b><span>{p.data?.fiber_count||12} fibras · {p.data?.tray_count||1} bandeja(s) · atualizado em {new Date(p.updated_at).toLocaleString('pt-BR')}</span></div>)}</div>
     </section>
-    <section className="engineering-card fiber-tools" id="fiber-inventory">
+    <section className="engineering-card fiber-tools" id="fiber-inventory" style={{scrollMarginTop:80}}>
       <h3><Cable size={17}/> Ferramentas de rede de fibra óptica</h3>
       <p>Inventário de cabos, caixas de emenda, fusões e splitters — registros persistidos no banco de dados.</p>
       <div className="map-tools">
@@ -398,12 +401,12 @@ export default function NetworkEngineering() {
       </div><button className="refresh import-button" disabled={saving} onClick={()=>submitFiber('splitters',splitterForm,()=>setSplitterForm({code:'',name:'',ratio:'1:8',input_description:'',output_count:8,notes:''}),['code','name'])}>Cadastrar splitter</button>
       <div className="engineering-records">{splitters.map(s=><div key={s.id}><b>{s.code} · {s.name}</b><span>Divisão {s.ratio} · {s.output_count} saídas</span></div>)}</div></>}
     </section>
-    <section className="engineering-card engineering-import">
+    <section className="engineering-card engineering-import" id="engineering-import" style={{scrollMarginTop:80}}>
       <h3><Upload size={17}/> Importar e exportar KMZ / KML</h3>
       <div className="engineering-two"><label>Arquivo KML ou KMZ<input type="file" accept=".kml,.kmz" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><label>Fibras padrão na importação<select value={tech.fiber_count} onChange={e=>set('fiber_count',e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n}>{n}</option>)}</select></label></div>
       <div className="map-tools"><button className="refresh import-button" type="button" disabled={!file||saving} onClick={importKmz}>Importar para inventário</button><a className="refresh" href={API+'/api/v1/network/engineering/export/google-earth.kmz'}><Download size={15}/> Exportar KMZ engenharia</a><a className="refresh" href={API+'/api/v1/network/export/google-earth.kmz'}>Exportar KMZ backbone</a></div>
     </section>
-    <section className="engineering-card" id="engineering-records"><h3>Elementos geográficos cadastrados ({assets.length})</h3><div className="engineering-records">{assets.filter(a=>(a.name+' '+a.code+' '+a.asset_type).toLowerCase().includes(projectSearch.toLowerCase())).slice(0,30).map(a=><div key={a.id}><b>{a.name}</b><span>{a.code} · {a.asset_type}</span></div>)}{!assets.length&&<p>Nenhum elemento técnico desenhado ainda.</p>}</div></section>
+    <section className="engineering-card" id="engineering-records" style={{scrollMarginTop:80}}><h3>Elementos geográficos cadastrados ({assets.length})</h3><div className="engineering-records">{assets.filter(a=>(a.name+' '+a.code+' '+a.asset_type).toLowerCase().includes(projectSearch.toLowerCase())).slice(0,30).map(a=><div key={a.id}><b>{a.name}</b><span>{a.code} · {a.asset_type}</span></div>)}{!assets.length&&<p>Nenhum elemento técnico desenhado ainda.</p>}</div></section>
     <section className="engineering-card"><h3>Fichas técnicas salvas ({docs.length})</h3><div className="engineering-records">{docs.slice(0,20).map(d=><div key={d.id}><b>{d.title}</b><span>{d.document_type} · {new Date(d.updated_at).toLocaleString('pt-BR')}</span></div>)}{!docs.length&&<p>Nenhuma ficha técnica cadastrada.</p>}</div></section>
     {message&&<div className="import-result">{message}</div>}{error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}
     {toolPanel&&<div className="fiberdocs-tool-pop"><button onClick={()=>setToolPanel('')}>×</button><b>{toolPanel}</b><p>Ferramenta do módulo de engenharia da rede.</p>{toolPanel==='Buscar elemento'&&<input placeholder="Buscar por código ou nome..." value={projectSearch} onChange={e=>setProjectSearch(e.target.value)}/>}</div>}</div>;
