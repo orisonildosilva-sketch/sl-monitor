@@ -7,7 +7,7 @@ const KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 const TYPES = [
   ['FIBER_CABLE','Cabo de backbone','line'],['PTP_LINK','Enlace PTP / backbone','line'],
   ['POP','POP / datacenter','point'],['MPLS_DEVICE','Equipamento MPLS','point'],['DIO','DIO','point'],
-  ['SPLICE_BOX','Caixa de emenda','point'],['CEO','CEO','point'],['SUB','SUB / subcaixa','point'],['MANHOLE','Caixa subterrânea','point'],['RADIO','Rádio / enlace','point'],['OTHER','Outro elemento de backbone','point']
+  ['CEO','Caixa de emenda','point'],['SUB','Caixa subterrânea','point'],['RADIO','Rádio / enlace','point'],['OTHER','Outro elemento de backbone','point']
 ];
 const emptyTech = {fiber_count:'24',cable_type:'ASU/ADSS',origin:'',destination:'',olt:'',pon_port:'',splitter_ratio:'1:8',cto_capacity:'16',cto_used:'0',fiber_number:'',attenuation_db:'',radio_brand:'',radio_model:'',frequency_ghz:'',channel_mhz:'',polarization:'',tx_power_dbm:'',antenna_gain_dbi:'',height_m:'',distance_km:'',capacity_mbps:'',ip_a:'',ip_b:'',vlan:'',notes:''};
 
@@ -17,7 +17,7 @@ export default function NetworkEngineering({ onBack }) {
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
   const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
   const [assets,setAssets]=useState([]), [docs,setDocs]=useState([]);
-  const [fiberCables,setFiberCables]=useState([]), [spliceBoxes,setSpliceBoxes]=useState([]), [fusions,setFusions]=useState([]), [splitters,setSplitters]=useState([]), [ceoPlans,setCeoPlans]=useState([]);
+  const [fiberCables,setFiberCables]=useState([]), [spliceBoxes,setSpliceBoxes]=useState([]), [fusions,setFusions]=useState([]), [ceoPlans,setCeoPlans]=useState([]);
   const [dioRecords,setDioRecords]=useState([]);
   const [dioForm,setDioForm]=useState({code:'',name:'',site:'',rack:'',position:'',port_count:24,connector:'SC/APC',notes:''});
   const [selectedCeoId,setSelectedCeoId]=useState('');
@@ -36,10 +36,10 @@ export default function NetworkEngineering({ onBack }) {
   const [opticalForm,setOpticalForm]=useState({code:'',name:'',site_a_id:'',site_b_id:'',device_a_id:'',port_a_id:'',device_b_id:'',port_b_id:'',capacity_mbps:10000,fiber_number:'',fiber_color:'',module_type_a:'SFP+',module_type_b:'SFP+',module_speed_a:'10G',module_speed_b:'10G',module_vendor_a:'',module_vendor_b:'',wavelength_nm_a:1310,wavelength_nm_b:1310,operational_status:'PLANNED',notes:''});
 
   const [cableForm,setCableForm]=useState({code:'',name:'',cable_type:'ASU/ADSS',fiber_count:24,origin:'',destination:'',status:'INSTALLED',length_m:'',notes:''});
-  const [boxForm,setBoxForm]=useState({code:'',name:'',box_type:'CAIXA_EMENDA',capacity:24,location_description:'',notes:''});
+  const [boxForm,setBoxForm]=useState({code:'',name:'',box_type:'CEO',capacity:24,location_description:'',notes:''});
   const [fusionForm,setFusionForm]=useState({box_id:'',cable_a_id:'',fiber_a:1,cable_b_id:'',fiber_b:1,attenuation_db:'',notes:''});
   const [splitterForm,setSplitterForm]=useState({code:'',name:'',ratio:'1:8',input_description:'',output_count:8,notes:''});
-  const [visibleLayers,setVisibleLayers]=useState({POP:true,MPLS_DEVICE:true,DIO:true,SPLICE_BOX:true,CEO:true,SUB:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:true,MANHOLE:true,OTHER:true});
+  const [visibleLayers,setVisibleLayers]=useState({POP:true,MPLS_DEVICE:true,DIO:true,CEO:true,SUB:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:true,OTHER:true});
   const [projectSearch,setProjectSearch]=useState(''), [favoriteView,setFavoriteView]=useState('all'), [filtersOpen,setFiltersOpen]=useState(true), [drawCount,setDrawCount]=useState(0);
   const [kind,setKind]=useState('FIBER_CABLE'), [code,setCode]=useState(''), [name,setName]=useState('');
   const [tech,setTech]=useState(emptyTech), [geometry,setGeometry]=useState(null), [file,setFile]=useState(null);
@@ -75,9 +75,9 @@ export default function NetworkEngineering({ onBack }) {
         const monitored=statusByAsset.get(item.id);
         const color=monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65');
         if(g.type==='Point'){
-          const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,label:{text:item.asset_type==='CEO'?'C':item.asset_type==='DIO'?'D':item.asset_type==='SUB'?'S':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:8,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
+          const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,label:{text:item.asset_type==='CEO'?'E':item.asset_type==='DIO'?'D':item.asset_type==='SUB'?'S':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:8,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
           const info=new window.google.maps.InfoWindow({content:'<b>'+String(item.name).replace(/[&<>"]/g,'')+'</b><br>'+String(item.code).replace(/[&<>"]/g,'')+'<br>'+item.asset_type+'<br>'+Object.entries(props).map(([k,v])=>String(k)+': '+String(v)).join('<br>')});
-          const isCeo=/CEO/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
+          const isCeo=/CEO|CAIXA.?EMENDA/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
           marker.addListener('click',()=>{
             if(isCeo){
               selectCeo(item.id);
@@ -202,7 +202,7 @@ export default function NetworkEngineering({ onBack }) {
   }
 
 
-  const ceoAssets=assets.filter(a=>a.asset_type==='CEO'||(a.asset_type==='OTHER'&&/CEO/i.test(String(a.code)+' '+String(a.name)+' '+JSON.stringify(a.properties||{}))));
+  const ceoAssets=assets.filter(a=>a.asset_type==='CEO'||(a.asset_type==='OTHER'&&/CEO|CAIXA.?EMENDA/i.test(String(a.code)+' '+String(a.name)+' '+JSON.stringify(a.properties||{}))));
   const fiberColors=['#168447','#f0d51b','#f4f4f4','#1769d2','#e53935','#7b3fb4','#8b5a2b','#ed8ac7','#252525','#858585','#f28c28','#25b9c5'];
   const fiberColorNames=['Verde','Amarelo','Branco','Azul','Vermelho','Violeta','Marrom','Rosa','Preto','Cinza','Laranja','Aqua'];
   const ceoStatuses=[['CONNECTED','Conectada','#159957'],['BROKEN','Rompida','#dc3545'],['SUSPECT','Suspeita','#e4aa18'],['SPARE','Reserva','#8b929a'],['UNKNOWN','Não verificada','#a0a0a0']];
@@ -217,12 +217,12 @@ export default function NetworkEngineering({ onBack }) {
   }
   async function saveCeoPlan(){
     const ceo=ceoAssets.find(a=>a.id===selectedCeoId);
-    if(!ceo){setError('Selecione uma CEO importada do KMZ.');return;}
+    if(!ceo){setError('Selecione uma caixa de emenda importada do KMZ.');return;}
     setSaving(true);setError('');
     try{
       const response=await fetch(API+'/api/v1/network/engineering/fiber/ceo-plans',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({asset_id:ceo.id,title:'Plano de fusão - '+ceo.code+' - '+ceo.name,data:ceoPlan})});
-      const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar plano da CEO.');
-      setMessage('Plano individual da CEO salvo no banco de dados.');await loadData();
+      const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar plano da caixa de emenda.');
+      setMessage('Plano de fusão salvo no banco de dados.');await loadData();
     }catch(e){setError(e.message||'Falha ao salvar plano da CEO.');}finally{setSaving(false);}
   }
 
@@ -280,21 +280,21 @@ export default function NetworkEngineering({ onBack }) {
   const set=(key,value)=>setTech(old=>({...old,[key]:value}));
   const line=TYPES.find(t=>t[0]===kind)?.[2]==='line';
   const ptp=kind==='PTP_LINK'||docType==='PTP';
-  const layerItems=[['POPs / datacenters','POP','▤'],['Equipamentos MPLS','MPLS_DEVICE','▥'],['DIOs','DIO','▤'],['Caixas de emenda','SPLICE_BOX','♟'],['CEOs','CEO','♧'],['SUB / subcaixas','SUB','▣'],['Caixas subterrâneas','MANHOLE','▤'],['Cabos de fibra','FIBER_CABLE','◎'],['Enlaces PTP','PTP_LINK','⌁'],['Rádios','RADIO','⌁'],['Outros elementos','OTHER','•']];
+  const layerItems=[['POPs / datacenters','POP','▤'],['Equipamentos MPLS','MPLS_DEVICE','▥'],['DIOs','DIO','▤'],['Caixas de emenda','CEO','♧'],['Caixas subterrâneas','SUB','▤'],['Cabos de fibra','FIBER_CABLE','◎'],['Enlaces PTP','PTP_LINK','⌁'],['Rádios','RADIO','⌁'],['Outros elementos','OTHER','•']];
   const toggleLayer=(type)=>setVisibleLayers(old=>({...old,[type]:!old[type]}));
-  const applyFavorite=(v)=>{setFavoriteView(v);const all={POP:true,MPLS_DEVICE:true,DIO:true,SPLICE_BOX:true,CEO:true,SUB:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:true,MANHOLE:true,OTHER:true};const next=v==='ptp'?{...all,FIBER_CABLE:false,DIO:false,SPLICE_BOX:false,CEO:false,SUB:false}:v==='sites'?{...all,FIBER_CABLE:false,PTP_LINK:false}:all;setVisibleLayers(next);};
+  const applyFavorite=(v)=>{setFavoriteView(v);const all={POP:true,MPLS_DEVICE:true,DIO:true,SPLICE_BOX:true,CEO:true,SUB:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:true,MANHOLE:true,OTHER:true};const next=v==='ptp'?{...all,FIBER_CABLE:false,DIO:false,CEO:false,SUB:false}:v==='sites'?{...all,FIBER_CABLE:false,PTP_LINK:false}:all;setVisibleLayers(next);};
   return <div className="panel module-view engineering">
     <div className="panel-head"><div><h2>Documentação de Backbone</h2><p>Inventário físico, rotas, fibras, caixas, DIOs, fusões e integração Zabbix</p></div><div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}><span className="tag">BACKBONE • FIBRA • MPLS</span><button type="button" className="refresh" onClick={onBack} aria-label="Voltar ao menu principal">← Menu principal</button></div></div>
     <nav aria-label="Atalhos da engenharia" style={{display:'flex',gap:8,flexWrap:'wrap',padding:'12px 0 16px',position:'sticky',top:0,zIndex:5,background:'var(--panel-bg, var(--card, #fff))'}}>
       {[['Cadastrar elemento','#engineering-grid',''],['Rotas backbone','#backbone-routes',''],['Cabos e fibras','#fiber-inventory','cabos'],['DIOs','#fiber-inventory','dios'],['Caixas e fusões','#fiber-inventory','caixas'],['Plano CEO','#ceo-fusion-plans',''],['Enlaces ópticos','#fiber-inventory','enlaces'],['Importar KMZ','#engineering-import',''],['Inventário','#engineering-records','']].map(([label,target,tab])=><button key={label} type="button" className="refresh" onClick={()=>{if(tab)setFiberTab(tab);document.querySelector(target)?.scrollIntoView({behavior:'smooth',block:'start'});}} style={{padding:'9px 13px',borderRadius:8,fontWeight:650}}>{label}</button>)}
     </nav>
     <button type="button" className="mobile-engineering-menu" onClick={()=>setMobileMenuOpen(v=>!v)}>{mobileMenuOpen?<X size={19}/>:<Menu size={19}/>} {mobileMenuOpen?"Fechar menu":"Menu de camadas"}</button><div className="engineering-workspace"><aside className="engineering-filter-rail"><button title="Filtros" onClick={()=>setFiltersOpen(v=>!v)}>☷</button><button title="Mapa">◎</button><button title="Inventário" onClick={()=>document.getElementById('engineering-records')?.scrollIntoView({behavior:'smooth'})}>▦</button><button title="Ferramentas" onClick={()=>document.getElementById('engineering-tools')?.scrollIntoView({behavior:'smooth'})}>⚒</button></aside>{filtersOpen&&<aside className={"engineering-filters"+(mobileMenuOpen?" mobile-open":"")}><header><b>Camadas e filtros</b><button onClick={()=>{setFiltersOpen(false);setMobileMenuOpen(false);}}>‹</button></header><label>Projetos<input value={projectSearch} onChange={e=>setProjectSearch(e.target.value)} placeholder="Buscar projeto..."/></label><label>Visões favoritas<select value={favoriteView} onChange={e=>applyFavorite(e.target.value)}><option value="all">Visão geral</option><option value="ptp">Ponto a ponto</option><option value="sites">Sites e POPs</option></select></label><div className="engineering-layer-list">{layerItems.map(([label,type,icon])=><label className="engineering-layer" key={label}><span className="engineering-layer-icon">{icon}</span><span>{label}</span><input aria-label={'Exibir '+label} type="checkbox" checked={visibleLayers[type]!==false} onChange={()=>toggleLayer(type)}/></label>)}</div></aside>}<div className="engineering-map-area"><div className="fiberdocs-top-tools"><span>Modo de {mapMode==="visualizar"?"visualização":mapMode==="editar"?"edição":"desenho"}</span><button className={mapMode==="visualizar"?"active":""} onClick={()=>setMapMode("visualizar")}>◉</button><button className={mapMode==="editar"?"active":""} onClick={()=>setMapMode("editar")}>♢</button><button className={mapMode==="desenhar"?"active":""} onClick={()=>{setMapMode("desenhar");startDraw();}}>／</button><button onClick={()=>setToolPanel("Buscar elemento")}>⌕</button></div><div className="engineering-map" ref={mapRef}/>{mapNotice&&<div role="status" style={{margin:10,padding:12,borderRadius:8,background:"rgba(217,119,6,.12)",border:"1px solid rgba(217,119,6,.35)",fontSize:13}}>{mapNotice}</div>}<div className="fiberdocs-bottom-tools"><button onClick={()=>setToolPanel("Medir distância")}>／</button><button onClick={()=>map.current?.setZoom((map.current.getZoom()||10)+1)}>⌖</button><button onClick={()=>setMenuSection("Árvore")}>♧</button><button onClick={()=>setToolPanel("Equipe técnica")}>♟</button><button onClick={()=>setFiltersOpen(v=>!v)}>▱</button><button onClick={loadData}>↻</button></div><div className="engineering-map-actions"><button onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?'Ocultar filtros':'Mostrar filtros'}</button><button onClick={()=>{map.current?.setZoom(11);map.current?.setCenter({lat:-23.4543,lng:-46.5337});}}>Centralizar mapa</button></div></div></div>
-    <div className="map-legend"><span><i className="map-line"/> Cabo de fibra</span><span style={{color:'#a855f7'}}>━ Enlace PTP</span><span>● POP / DIO / CEO / SUB / MPLS</span><small>{assets.length} elementos cadastrados</small></div>
+    <div className="map-legend"><span><i className="map-line"/> Cabo de fibra</span><span style={{color:'#a855f7'}}>━ Enlace PTP</span><span>● POP / DIO / Caixas de emenda e subterrâneas / MPLS</span><small>{assets.length} elementos cadastrados</small></div>
     <div className="engineering-grid" id="engineering-grid">
       <section className="engineering-card">
         <h3><MapPin size={17}/> Desenhar e cadastrar no mapa</h3>
         <label>Tipo de elemento<select value={kind} onChange={e=>{setKind(e.target.value);setGeometry(null);}}>{TYPES.map(t=><option key={t[0]} value={t[0]}>{t[1]}</option>)}</select></label>
-        <div className="engineering-two"><label>Código<input value={code} onChange={e=>setCode(e.target.value)} placeholder="Ex.: CEO-001 / SUB-001 / PTP-001"/></label><label>Nome<input value={name} onChange={e=>setName(e.target.value)} placeholder="Nome do elemento"/></label></div>
+        <div className="engineering-two"><label>Código<input value={code} onChange={e=>setCode(e.target.value)} placeholder="Ex.: CX-EMENDA-001 / CX-SUB-001 / PTP-001"/></label><label>Nome<input value={name} onChange={e=>setName(e.target.value)} placeholder="Nome do elemento"/></label></div>
         <button className="refresh import-button" type="button" disabled={!ready} onClick={startDraw}> {line?'Iniciar desenho do traçado':'Marcar ponto no mapa'}</button>{line&&<button className="refresh" type="button" onClick={finishLine} disabled={drawCount<2}>Concluir traçado</button>}
         {kind==='FIBER_CABLE'&&<div className="engineering-two"><label>Fibras<select value={tech.fiber_count} onChange={e=>set('fiber_count',e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n}>{n}</option>)}</select></label><label>Tipo de cabo<input value={tech.cable_type} onChange={e=>set('cable_type',e.target.value)}/></label></div>}
         {kind==='PTP_LINK'&&<div className="engineering-two"><label>Frequência GHz<input value={tech.frequency_ghz} onChange={e=>set('frequency_ghz',e.target.value)} placeholder="Ex.: 6 / 11 / 18"/></label><label>Canal MHz<input value={tech.channel_mhz} onChange={e=>set('channel_mhz',e.target.value)}/></label><label>Capacidade Mbps<input value={tech.capacity_mbps} onChange={e=>set('capacity_mbps',e.target.value)}/></label><label>Distância km<input value={tech.distance_km} onChange={e=>set('distance_km',e.target.value)}/></label><label>Polarização<input value={tech.polarization} onChange={e=>set('polarization',e.target.value)}/></label><label>Potência TX dBm<input value={tech.tx_power_dbm} onChange={e=>set('tx_power_dbm',e.target.value)}/></label></div>}
@@ -367,10 +367,10 @@ export default function NetworkEngineering({ onBack }) {
     </section>
 
     <section className="engineering-card fiber-tools" id="ceo-fusion-plans" style={{scrollMarginTop:80}}>
-      <h3><Cable size={17}/> Plano de fusão individual das CEOs</h3>
+      <h3><Cable size={17}/> Plano de fusão das caixas de emenda</h3>
       <p>Diagrama técnico por caixa. A cor identifica a fibra; o indicador de estado é independente e não altera essa identificação.</p>
       <div className="engineering-two">
-        <label>Selecionar CEO do KMZ
+        <label>Selecionar caixa de emenda do KMZ
           <select value={selectedCeoId} onChange={e=>selectCeo(e.target.value)}>
             <option value="">Selecione uma CEO</option>
             {ceoAssets.map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
@@ -409,7 +409,7 @@ export default function NetworkEngineering({ onBack }) {
         <label>Observações técnicas<textarea rows="2" value={ceoPlan.notes} onChange={e=>setCeoPlan(old=>({...old,notes:e.target.value}))} placeholder="Identificação de cabos, bandejas, posições e observações de campo"/></label>
         <button className="refresh import-button" disabled={saving} onClick={saveCeoPlan}><Save size={15}/> Salvar plano da CEO</button>
       </div>}
-      {!ceoAssets.length&&<p>Nenhuma CEO identificada entre os elementos importados. Confira a importação do KMZ e a classificação dos pontos.</p>}
+      {!ceoAssets.length&&<p>Nenhuma caixa de emenda identificada entre os elementos importados. Confira a importação do KMZ e a classificação dos pontos.</p>}
       <div className="engineering-records">{ceoPlans.map(p=><div key={p.id}><b>{p.title}</b><span>{p.data?.fiber_count||12} fibras · {p.data?.tray_count||1} bandeja(s) · atualizado em {new Date(p.updated_at).toLocaleString('pt-BR')}</span></div>)}</div>
     </section>
     <section className="engineering-card fiber-tools" id="fiber-inventory" style={{scrollMarginTop:80}}>
@@ -461,11 +461,11 @@ export default function NetworkEngineering({ onBack }) {
       <div className="engineering-records">{fiberCables.map(c=><div key={c.id}><b>{c.code} · {c.name}</b><span>{c.cable_type} · {c.fiber_count} fibras · {c.status} · {c.origin||'Origem não informada'} → {c.destination||'Destino não informado'}</span></div>)}</div></>}
       {fiberTab==='caixas'&&<><div className="engineering-two">
         <label>Código<input value={boxForm.code} onChange={e=>setBoxForm({...boxForm,code:e.target.value})}/></label><label>Nome<input value={boxForm.name} onChange={e=>setBoxForm({...boxForm,name:e.target.value})}/></label>
-        <label>Tipo<select value={boxForm.box_type} onChange={e=>setBoxForm({...boxForm,box_type:e.target.value})}><option value="CAIXA_EMENDA">Caixa de emenda</option><option value="CEO">CEO</option><option value="SUB">SUB / subcaixa</option><option value="SUBTERRANEA">Caixa subterrânea</option><option value="POSTE">Caixa em poste</option><option value="DIO">DIO</option></select></label>
+        <label>Tipo<select value={boxForm.box_type} onChange={e=>setBoxForm({...boxForm,box_type:e.target.value})}><option value="CEO">Caixa de emenda</option><option value="SUB">Caixa subterrânea</option></select></label>
         <label>Capacidade de fusões<input type="number" value={boxForm.capacity} onChange={e=>setBoxForm({...boxForm,capacity:Number(e.target.value)})}/></label>
         <label>Localização<input value={boxForm.location_description} onChange={e=>setBoxForm({...boxForm,location_description:e.target.value})}/></label>
-      </div><button className="refresh import-button" disabled={saving} onClick={()=>submitFiber('boxes',boxForm,()=>setBoxForm({code:'',name:'',box_type:'CAIXA_EMENDA',capacity:24,location_description:'',notes:''}),['code','name'])}>Cadastrar caixa</button>
-      <div className="engineering-records">{spliceBoxes.map(b=><div key={b.id}><b>{b.code} · {b.name}</b><span>{b.box_type} · capacidade {b.capacity} · {b.location_description}</span></div>)}</div></>}
+      </div><button className="refresh import-button" disabled={saving} onClick={()=>submitFiber('boxes',boxForm,()=>setBoxForm({code:'',name:'',box_type:'CEO',capacity:24,location_description:'',notes:''}),['code','name'])}>Cadastrar caixa</button>
+      <div className="engineering-records">{spliceBoxes.map(b=><div key={b.id}><b>{b.code} · {b.name}</b><span>{b.box_type==='CEO'?'Caixa de emenda':b.box_type==='SUB'?'Caixa subterrânea':b.box_type} · capacidade {b.capacity} · {b.location_description}</span></div>)}</div></>}
       {fiberTab==='fusoes'&&<><div className="engineering-two">
         <label>Caixa de emenda<select value={fusionForm.box_id} onChange={e=>setFusionForm({...fusionForm,box_id:e.target.value})}><option value="">Selecione</option>{spliceBoxes.map(b=><option key={b.id} value={b.id}>{b.code} - {b.name}</option>)}</select></label>
         <label>Cabo A<select value={fusionForm.cable_a_id} onChange={e=>setFusionForm({...fusionForm,cable_a_id:e.target.value})}><option value="">Selecione</option>{fiberCables.map(c=><option key={c.id} value={c.id}>{c.code} ({c.fiber_count}F)</option>)}</select></label>
