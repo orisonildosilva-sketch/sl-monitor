@@ -305,3 +305,29 @@ tbody tr:hover{background:#f6f9fc}
   table{min-width:760px}
   .fiberdocs-sidebar{background:var(--sl-surface)}
 }
+
+
+/* Central de disponibilidade de equipamentos */
+.monitoring-module{display:grid;gap:14px}
+.monitoring-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.monitoring-summary>div{display:flex;flex-direction:column;gap:4px;padding:14px;border:1px solid var(--border,#dce4ee);border-radius:14px;background:var(--surface,#fff)}
+.monitoring-summary b{font-size:24px;color:#16834b}
+.monitoring-summary span{font-size:12px;color:#718096}
+.monitoring-summary .monitoring-down b{color:#dc2626}
+.monitor-device{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--border,#e1e7ef);border-radius:12px;background:#fff;min-width:0}
+.monitor-device-down{border-color:#f2b8b8;background:#fff7f7}
+.monitor-light{width:12px;height:12px;flex:0 0 12px;border-radius:50%;box-shadow:0 0 0 4px #e8f5ed}
+.monitor-light.green{background:#16a34a}
+.monitor-light.red{background:#dc2626;box-shadow:0 0 0 4px #fee2e2}
+.monitor-light.amber{background:#d69e16;box-shadow:0 0 0 4px #fff4d6}
+.monitor-device-main{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.monitor-device-main>b{color:#23334b;overflow-wrap:anywhere}
+.monitor-device-main small{color:#8190a5;overflow-wrap:anywhere}
+.monitor-ips{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}
+.monitor-ips a{font-size:13px;font-weight:700;color:#245ea8;text-decoration:underline}
+.monitor-ips span{font-size:12px;color:#8a94a4}
+.monitor-state{font-size:11px;letter-spacing:.04em;white-space:nowrap}
+.red-text{color:#dc2626}.green-text{color:#16834b}.amber-text{color:#a87908}
+.monitor-search{width:100%}
+.registered-pops{margin-top:4px}
+@media(max-width:640px){.monitoring-summary{grid-template-columns:repeat(3,minmax(0,1fr))}.monitoring-summary>div{padding:10px}.monitoring-summary b{font-size:20px}.monitor-device{align-items:flex-start;flex-wrap:wrap}.monitor-state{margin-left:24px}.monitor-device-main{width:calc(100% - 28px);flex:1}}
