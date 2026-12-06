@@ -292,7 +292,7 @@ async def import_google_earth(file: UploadFile = File(...), fiber_count: int = Q
                          " ".join(f"{k} {v or ''}" for k, v in (ext or {}).items())]).upper()
         if geom_kind == "LineString" or folder.startswith("CABO"):
             return "FIBER_CABLE" if geom_kind == "LineString" else "OTHER"
-        if "POP" in folder or re.search(r"\\bPOP\\b", text): return "POP"
+        if "POP" in folder or re.search(r"\bPOP\b", text): return "POP"
         if any(term in text for term in ("CEO", "CAIXA DE EMENDA", "CAIXA EMENDA", "SPLICE BOX")):
             return "CTO"
         if any(term in text for term in ("SUBTERRAN", "CAIXA SUB", "MANHOLE", "SUB")):
@@ -390,7 +390,7 @@ async def import_google_earth(file: UploadFile = File(...), fiber_count: int = Q
                     for key, value in item["extended_data"].items():
                         if re.search(r"capacidade|fibras|fiber", str(key), re.I):
                             try:
-                                capacity = max(1, int(re.search(r"\\d+", str(value)).group()))
+                                capacity = max(1, int(re.search(r"\d+", str(value)).group()))
                             except Exception:
                                 pass
                     conn.execute("""INSERT INTO fiber_splice_boxes
