@@ -750,7 +750,7 @@ export default function NetworkEngineering({ onBack }) {
                 <label>Perda da fusão (dB)<input type="number" min="0" step="0.01" value={f.splice_loss_db??''} placeholder="Ex.: 0.05" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,splice_loss_db:e.target.value}:x)}))}/></label>
                 <label>Sinal RX do SFP (dBm)<input type="number" step="0.1" value={f.sfp_rx_dbm??''} placeholder="Ex.: -8.5" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,sfp_rx_dbm:e.target.value}:x)}))}/></label>
                 <label>Sinal TX do SFP (dBm)<input type="number" step="0.1" value={f.sfp_tx_dbm??''} placeholder="Ex.: -2.0" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,sfp_tx_dbm:e.target.value}:x)}))}/></label>
-                <label>Observação da emenda<input value={f.splice_notes||''} placeholder="Derivação, continuidade, reserva..." onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,splice_notes:e.target.value}:x)}))}/></label></div>
+                <label>Observação da emenda<input value={f.splice_notes||''} placeholder="Derivação, continuidade, reserva..." onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,splice_notes:e.target.value}:x)}))}/></label></div></div>
               </div>;
             })}
           </div>
