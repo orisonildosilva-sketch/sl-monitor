@@ -224,3 +224,84 @@ input:focus,select:focus,textarea:focus{border-color:var(--sl-blue);box-shadow:0
   .main{min-width:0}
   .panel-head{flex-wrap:wrap}
 }
+
+
+/* SL MONITOR — COMPONENTES COMPARTILHADOS E CONSISTÊNCIA ENTRE MÓDULOS */
+:root{
+  --sl-font-size:14px;
+  --sl-control-height:40px;
+  --sl-radius-sm:8px;
+  --sl-radius-lg:14px;
+}
+body{font-size:var(--sl-font-size);line-height:1.45}
+h1,h2,h3,p{overflow-wrap:anywhere}
+.panel,.engineering-card,.import-tool,.module-list,.table-wrap{
+  border-color:var(--sl-border);
+}
+.panel{border-radius:var(--sl-radius-lg);padding:20px}
+.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}
+.panel-head h2{margin:0 0 5px;font-size:18px;line-height:1.3}
+.panel-head p{font-size:13px;line-height:1.5}
+.refresh,.import-button,.engineering-card button,.engineering-map-actions button,
+.fiberdocs-top-tools button,.fiberdocs-bottom-tools button{
+  min-height:var(--sl-control-height);border-radius:var(--sl-radius-sm);
+  font-weight:650;transition:background .15s ease,border-color .15s ease,box-shadow .15s ease;
+}
+.refresh:hover,.engineering-map-actions button:hover{border-color:var(--sl-blue);box-shadow:0 2px 8px rgba(23,105,170,.12)}
+.refresh:disabled,button:disabled{cursor:not-allowed}
+input:not([type=checkbox]):not([type=radio]),select,textarea{
+  min-height:var(--sl-control-height);border-radius:var(--sl-radius-sm);
+}
+table{border-collapse:collapse}
+th{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--sl-muted)}
+td{font-size:13px;color:var(--sl-text)}
+tbody tr:hover{background:#f6f9fc}
+.empty-state{padding:28px 16px;text-align:center;color:var(--sl-muted)}
+.error-banner{border-radius:var(--sl-radius-sm);line-height:1.5}
+.state-pill,.tag,.version{border-radius:999px}
+.module-row{min-height:54px;align-items:center}
+.module-row b{font-weight:700}
+.import-tool{border-radius:var(--sl-radius-lg);background:#f8fafd}
+.import-result{border-radius:var(--sl-radius-lg)}
+/* O módulo de engenharia usa a mesma identidade azul do restante do painel. */
+.fiberdocs-shell{font-family:'DM Sans',Arial,sans-serif;background:var(--sl-bg);color:var(--sl-text)}
+.fiberdocs-app{font-family:inherit;color:var(--sl-text);background:var(--sl-surface)}
+.fiberdocs-sidebar{background:var(--sl-surface);border-color:var(--sl-border)}
+.fiberdocs-brand{color:var(--sl-blue);border-color:var(--sl-border)}
+.fiberdocs-brand span{color:var(--sl-text)}
+.fiberdocs-user{color:var(--sl-text);border-color:var(--sl-border)}
+.fiberdocs-avatar{background:#eaf2fa;color:var(--sl-blue)}
+.fiberdocs-notify,.fiberdocs-nav,.fiberdocs-subnav button,.fiberdocs-dark{
+  font-family:inherit;color:var(--sl-text);background:var(--sl-surface);
+  border-color:var(--sl-border);font-size:13px;
+}
+.fiberdocs-notify b,.fiberdocs-nav b,.fiberdocs-subnav button{font-size:13px}
+.fiberdocs-nav.selected{color:var(--sl-blue);background:#edf4fb;font-weight:700}
+.fiberdocs-nav:hover,.fiberdocs-subnav button:hover{background:#f3f7fb}
+.fiberdocs-notify small{background:var(--sl-blue)}
+.fiberdocs-filter-rail button,.engineering-filter-rail button{color:var(--sl-blue)}
+.engineering-filters{background:var(--sl-surface);border-color:var(--sl-border)}
+.engineering-filters header{color:var(--sl-text);border-color:var(--sl-border);font-size:15px}
+.engineering-filters>label{font-size:12px;color:var(--sl-muted)}
+.engineering-filters input:not([type=checkbox]),.engineering-filters select{
+  border-color:var(--sl-border);border-radius:var(--sl-radius-sm);font-size:13px;
+}
+.engineering-layer{font-size:13px;color:var(--sl-text)}
+.engineering-layer input:checked{background:var(--sl-blue)}
+.fiberdocs-top-tools,.fiberdocs-bottom-tools,.fiberdocs-tool-pop{
+  border:1px solid var(--sl-border);border-radius:var(--sl-radius-lg);
+  box-shadow:var(--sl-shadow);
+}
+.fiberdocs-top-tools button,.fiberdocs-bottom-tools button{color:var(--sl-blue)}
+.fiberdocs-top-tools button.active,.fiberdocs-top-tools button:hover,
+.fiberdocs-bottom-tools button:hover{background:#edf4fb;color:var(--sl-blue)}
+.fiberdocs-tool-pop{color:var(--sl-text)}
+@media(max-width:700px){
+  .panel{padding:15px}
+  .panel-head{margin-bottom:14px}
+  .panel-head h2{font-size:17px}
+  .toolbar{gap:10px}
+  .table-wrap{overflow-x:auto}
+  table{min-width:760px}
+  .fiberdocs-sidebar{background:var(--sl-surface)}
+}
