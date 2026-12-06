@@ -204,12 +204,10 @@ function BackboneP2PDashboard() {
   const fmt=(v,u)=>v===undefined||v===null||v===''?'—':String(v)+(u?' '+u:'');
   const capacity=l=>{const b=Number(l.capacity_bps||0);return b>=1e9?(b/1e9)+' Gbps':b>=1e6?(b/1e6)+' Mbps':'Não informada';};
   const statusLabel=l=>{const s=String(l.operational_status||'').toUpperCase();return s==='UP'?'OPERACIONAL':s==='DOWN'?'INDISPONÍVEL':'SEM CONFIRMAÇÃO';};
-  const endpointOpticsFor=siteId=>endpointDevices.filter(d=>d.site_id===siteId).map(d=>{
-    const metrics=optics.filter(m=>String(m.hostid||'')===String(d.zabbix_hostid||''));
-    const first=direction=>metrics.find(m=>m.metric_direction===direction);
-    return {device:d,metrics,rx:first('RX'),tx:first('TX'),
-      temperature:first('TEMPERATURA'),voltage:first('TENSÃO'),current:first('CORRENTE')};
-  });
+  const endpointOpticsFor=siteId=>endpointDevices.filter(d=>d.site_id===siteId).map(d=>({
+    device:d,
+    metrics:optics.filter(m=>String(m.hostid||'')===String(d.zabbix_hostid||''))
+  }));
   return <section className="panel module-view backbone-dashboard">
     <div className="backbone-heading"><div><div className="eyebrow">CENTRAL DE OPERAÇÕES • NOC</div><h2>Backbone P2P</h2><p>Monitoramento dedicado dos enlaces de fibra entre POPs. Atualização automática a cada 30 segundos.</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={15} className={loading?'spin':''}/> Atualizar</button></div>
     {error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}
@@ -237,10 +235,8 @@ function BackboneP2PDashboard() {
         {activeLink?<><div className="bb-endpoints"><article><small>POP DE ORIGEM</small><b>{activeLink.site_a}</b><span>{endpointDevices.filter(d=>d.site_id===activeLink.site_a_id).map(d=>d.display_name+' • '+(d.management_ip||'IP não cadastrado')).join(' | ')||'Nenhum equipamento cadastrado neste POP'}</span></article><div className="bb-fiber-center"><Cable size={24}/><b>FIBRA ÓPTICA</b><span>{capacity(activeLink)}</span></div><article><small>POP DE DESTINO</small><b>{activeLink.site_b}</b><span>{endpointDevices.filter(d=>d.site_id===activeLink.site_b_id).map(d=>d.display_name+' • '+(d.management_ip||'IP não cadastrado')).join(' | ')||'Nenhum equipamento cadastrado neste POP'}</span></article></div>
         <div className="bb-panel-head"><div><h3>Sinal óptico SFP nas duas pontas</h3><p>TX e RX separados por equipamento; somente valores efetivamente recebidos do Zabbix</p></div></div>
         <div className="bb-optic-endpoints">{[{id:activeLink.site_a_id,name:activeLink.site_a,side:'PONTA A'},{id:activeLink.site_b_id,name:activeLink.site_b,side:'PONTA B'}].map(side=><article className="bb-optic-endpoint" key={side.id}><div className="bb-optic-endpoint-head"><span>{side.side}</span><b>{side.name}</b></div>
-          {endpointOpticsFor(side.id).length?endpointOpticsFor(side.id).map(({device,metrics,rx,tx,temperature,voltage,current})=><div className="bb-optic-device" key={device.id}><div className="bb-optic-device-head"><b>{device.display_name}</b><small>{device.vendor||'Fabricante não informado'} {device.model||''} • {device.management_ip||'IP não cadastrado'}</small></div>
-            <div className="bb-optic-reading-grid"><div><small>RX</small><strong className={rx?'':'is-missing'}>{rx?fmt(rx.lastvalue,rx.units):'Sem leitura'}</strong></div><div><small>TX</small><strong className={tx?'':'is-missing'}>{tx?fmt(tx.lastvalue,tx.units):'Sem leitura'}</strong></div></div>
-            <div className="bb-optic-extra">{temperature&&<span>Temperatura: <b>{fmt(temperature.lastvalue,temperature.units)}</b></span>}{voltage&&<span>Tensão: <b>{fmt(voltage.lastvalue,voltage.units)}</b></span>}{current&&<span>Corrente: <b>{fmt(current.lastvalue,current.units)}</b></span>}</div>
-            {metrics.length>0&&<details className="bb-optic-all"><summary>Ver {metrics.length} itens ópticos encontrados</summary>{metrics.map((m,i)=><div className="bb-optic-row" key={m.itemid||i}><span className="bb-optic-kind">{m.metric_direction||'OUTRO'}</span><div><b>{m.name||m.key_}</b><small>{m.key_||'Chave não informada'}</small></div><strong>{fmt(m.lastvalue,m.units)}</strong></div>)}</details>}
+          {endpointOpticsFor(side.id).length?endpointOpticsFor(side.id).map(({device,metrics})=><div className="bb-optic-device" key={device.id}><div className="bb-optic-device-head"><b>{device.display_name}</b><small>{device.vendor||'Fabricante não informado'} {device.model||''} • {device.management_ip||'IP não cadastrado'}</small></div>
+            {metrics.length>0?<><div className="bb-optic-all"><div className="bb-optic-device-head"><b>{metrics.length} item(ns) óptico(s) identificados no Zabbix</b><small>Leituras individuais; a porta SFP física ainda não é presumida pela interface de gerenciamento</small></div>{metrics.map((m,i)=><div className="bb-optic-row" key={m.itemid||i}><span className="bb-optic-kind">{m.metric_direction||'OUTRO'}</span><div><b>{m.name||m.key_||'Item sem nome'}</b><small>Chave: {m.key_||'—'} • Item: {m.itemid||'—'} • Dica de porta: {m.port_hint||'não informada'}</small></div><strong>{fmt(m.lastvalue,m.units)}</strong></div>)}</div></>:<p className="module-message">Nenhum item óptico identificado para este equipamento.</p>}
           </div>):<p className="module-message">Nenhum equipamento deste POP está associado a um host Zabbix com telemetria óptica identificada.</p>}
         </article>)}</div></>:<p className="module-message">Selecione um enlace na tabela.</p>}
       </section>
