@@ -44,18 +44,18 @@ export default function NetworkEngineering({ onBack }) {
   const [tech,setTech]=useState(emptyTech), [geometry,setGeometry]=useState(null), [file,setFile]=useState(null);
   const [saving,setSaving]=useState(false), [docType,setDocType]=useState('FTTX');
   const [routeName,setRouteName]=useState('Backbone Equinix SP1 – Dutra – Guarulhos');
-  const [routeStops,setRouteStops]=useState(['Equinix SP1','Dutra','Guarulhos – Timóteo','SP4','SP1'].map((name,i)=>({name,kind:i===0||i===3||i===4?'POP':'PONTO',notes:''})));
+  const [routeStops,setRouteStops]=useState([]);\n  const [mplsCandidates,setMplsCandidates]=useState([]);
   const [routeSearch,setRouteSearch]=useState('');
 
 
   async function loadData(){
     try {
-      const [a,d,fc,sb,fu,sp,cp,ol,os,od,ot,zh,fms]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters'),fetch(API+'/api/v1/network/engineering/fiber/ceo-plans'),fetch(API+'/api/v1/network/engineering/fiber/optical-links'),fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/devices'),fetch(API+'/api/v1/integrations/zabbix/optical-items'),fetch(API+'/api/v1/integrations/zabbix/hosts'),fetch(API+'/api/v1/network/engineering/fiber/monitoring/status')]);
+      const [a,d,fc,sb,fu,sp,cp,ol,os,od,ot,zh,fms,mp]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters'),fetch(API+'/api/v1/network/engineering/fiber/ceo-plans'),fetch(API+'/api/v1/network/engineering/fiber/optical-links'),fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/devices'),fetch(API+'/api/v1/integrations/zabbix/optical-items'),fetch(API+'/api/v1/integrations/zabbix/hosts'),fetch(API+'/api/v1/network/engineering/fiber/monitoring/status'),fetch(API+'/api/v1/integrations/zabbix/mpls-pe-candidates')]);
       const aj=await a.json(), dj=await d.json();
       if(!a.ok) throw new Error(aj.detail||'Falha ao carregar elementos.');
       setAssets(aj.items||[]); setDocs(dj.items||[]);
-      const [fcj,sbj,fuj,spj,cpj,olj,osj,odj,otj,zhj,fmsj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json(),cp.json(),ol.json(),os.json(),od.json(),ot.json(),zh.json(),fms.json()]);
-      setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setSplitters(spj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);setOpticalTelemetry(otj);setZabbixHosts(zhj.hosts||[]);setFiberMonitorStatuses(fmsj.items||[]);
+      const [fcj,sbj,fuj,spj,cpj,olj,osj,odj,otj,zhj,fmsj,mpj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json(),cp.json(),ol.json(),os.json(),od.json(),ot.json(),zh.json(),fms.json(),mp.ok?mp.json():Promise.resolve({items:[]})]);
+      setMplsCandidates((mpj.items||[]).filter(x=>x.registered&&x.inventory?.id));setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setSplitters(spj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);setOpticalTelemetry(otj);setZabbixHosts(zhj.hosts||[]);setFiberMonitorStatuses(fmsj.items||[]);
       if(map.current && window.google?.maps) renderAssets(aj.items||[]);
     } catch(e){setError(e.message||'Falha ao consultar documentação.');}
   }
@@ -167,13 +167,13 @@ export default function NetworkEngineering({ onBack }) {
 
   async function saveBackboneRoute(){
     const stops=routeStops.map(s=>({...s,name:String(s.name||'').trim()}));
-    if(!routeName.trim()||stops.length<2||stops.some(s=>!s.name)){
-      setError('Informe o nome da rota e pelo menos dois pontos identificados.');return;
+    if(!routeName.trim()||stops.length<2||stops.some(s=>!s.device_id||!s.name)){
+      setError('Selecione pelo menos dois equipamentos MPLS importados do inventário Zabbix.');return;
     }
     setSaving(true);setError('');
     try{
       const r=await fetch(API+'/api/v1/network/engineering/documents',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({document_type:'BACKBONE',title:routeName.trim(),data:{kind:'BACKBONE_ROUTE',stops}})});
+        body:JSON.stringify({document_type:'BACKBONE',title:routeName.trim(),data:{kind:'BACKBONE_ROUTE',source:'ZABBIX_MPLS_INVENTORY',zabbix_read_only:true,stops}})});
       const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha ao salvar rota.');
       setMessage('Rota de backbone salva no inventário de engenharia. Você pode reabrir e criar uma nova versão quando precisar.');
       await loadData();
@@ -330,34 +330,41 @@ export default function NetworkEngineering({ onBack }) {
 
 
     <section className="engineering-card fiber-tools" id="backbone-routes" style={{scrollMarginTop:80}}>
-      <h3><Cable size={17}/> Rotas de backbone — caminho editável</h3>
-      <p>Adicione quantos pontos forem necessários. Use os controles para inserir, remover ou mudar a ordem dos trechos.</p>
-      <label>Nome da rota<input value={routeName} onChange={e=>setRouteName(e.target.value)} placeholder="Nome / contrato / circuito"/></label>
+      <h3><Cable size={17}/> Rotas de backbone — equipamentos MPLS / Zabbix</h3>
+      <p>Os pontos são selecionados exclusivamente entre os PEs MPLS já importados e vinculados ao inventário. A rota mantém os IDs do equipamento e do host Zabbix para associação posterior dos enlaces.</p>
+      <div style={{padding:12,borderRadius:10,background:'var(--card-soft, rgba(100,116,139,.08))',marginBottom:12}}>
+        <b>{mplsCandidates.length} equipamentos MPLS importados disponíveis</b>
+        {!mplsCandidates.length&&<p style={{marginBottom:0}}>Nenhum PE MPLS importado foi localizado. Confira o conector Zabbix e importe os equipamentos MPLS para o inventário antes de montar a rota.</p>}
+      </div>
+      <label>Nome da rota<input value={routeName} onChange={e=>setRouteName(e.target.value)} placeholder="Nome / circuito / backbone"/></label>
       <div style={{display:'grid',gap:10,marginTop:12}}>
-        {routeStops.map((stop,index)=><div key={index} style={{display:'grid',gridTemplateColumns:'36px minmax(160px,2fr) minmax(120px,1fr) minmax(120px,1.5fr) auto',gap:8,alignItems:'end',padding:10,border:'1px solid var(--border-color, rgba(128,128,128,.2))',borderRadius:10}}>
+        {routeStops.map((stop,index)=><div key={index} style={{display:'grid',gridTemplateColumns:'36px minmax(220px,2fr) minmax(150px,1.2fr) auto',gap:8,alignItems:'end',padding:10,border:'1px solid var(--border-color, rgba(128,128,128,.2))',borderRadius:10}}>
           <b style={{paddingBottom:10}}>{index+1}.</b>
-          <label>Ponto / POP / local<input value={stop.name} onChange={e=>setRouteStops(old=>old.map((s,i)=>i===index?{...s,name:e.target.value}:s))} placeholder="Ex.: Dutra"/></label>
-          <label>Tipo<select value={stop.kind} onChange={e=>setRouteStops(old=>old.map((s,i)=>i===index?{...s,kind:e.target.value}:s))}><option value="POP">POP / Datacenter</option><option value="PONTO">Ponto de passagem</option><option value="CEO">CEO</option><option value="CTO">CTO</option><option value="PTP">Enlace PTP</option><option value="OUTRO">Outro</option></select></label>
-          <label>Observação<input value={stop.notes} onChange={e=>setRouteStops(old=>old.map((s,i)=>i===index?{...s,notes:e.target.value}:s))} placeholder="Opcional"/></label>
+          <label>Equipamento MPLS importado<select value={stop.device_id||''} onChange={e=>{const d=mplsCandidates.find(x=>x.inventory.id===e.target.value);setRouteStops(old=>old.map((s,i)=>i===index?{...s,device_id:d?.inventory.id||'',hostid:d?.hostid||'',hostname:d?.host||'',name:d?.inventory?.display_name||d?.name||'',management_ip:d?.management_ips?.[0]||''}:s));}}>
+            <option value="">Selecione equipamento PE</option>
+            {mplsCandidates.map(d=><option key={d.inventory.id} value={d.inventory.id}>{d.inventory.display_name||d.name||d.host} · {d.host} · {(d.management_ips||[]).join(', ')||'sem IP'}</option>)}
+          </select></label>
+          <div style={{fontSize:12,opacity:.8,paddingBottom:8}}>{stop.hostname||'Host Zabbix não selecionado'}<br/>{stop.management_ip||'IP não informado'}{stop.hostid?' · Host ID '+stop.hostid:''}</div>
           <div style={{display:'flex',gap:4,paddingBottom:2}}>
             <button type="button" className="refresh" title="Mover para cima" disabled={index===0} onClick={()=>setRouteStops(old=>{const a=[...old];[a[index-1],a[index]]=[a[index],a[index-1]];return a;})}>↑</button>
             <button type="button" className="refresh" title="Mover para baixo" disabled={index===routeStops.length-1} onClick={()=>setRouteStops(old=>{const a=[...old];[a[index+1],a[index]]=[a[index],a[index+1]];return a;})}>↓</button>
-            <button type="button" className="refresh" title="Remover ponto" disabled={routeStops.length<=2} onClick={()=>setRouteStops(old=>old.filter((_,i)=>i!==index))}>×</button>
+            <button type="button" className="refresh" title="Remover ponto" onClick={()=>setRouteStops(old=>old.filter((_,i)=>i!==index))}>×</button>
           </div>
         </div>)}
       </div>
       <div className="map-tools" style={{marginTop:12}}>
-        <button type="button" className="refresh import-button" onClick={()=>setRouteStops(old=>[...old,{name:'',kind:'PONTO',notes:''}])}>+ Adicionar ponto</button>
-        <button type="button" className="refresh import-button" disabled={saving} onClick={saveBackboneRoute}><Save size={15}/> Salvar rota</button>
+        <button type="button" className="refresh import-button" disabled={!mplsCandidates.length} onClick={()=>setRouteStops(old=>[...old,{device_id:'',hostid:'',hostname:'',name:'',management_ip:''}])}>+ Adicionar equipamento MPLS</button>
+        <button type="button" className="refresh import-button" disabled={saving||routeStops.length<2||routeStops.some(s=>!s.device_id)} onClick={saveBackboneRoute}><Save size={15}/> Salvar rota</button>
       </div>
       <div style={{marginTop:12,padding:12,borderRadius:10,background:'var(--card-soft, rgba(100,116,139,.08))'}}>
         <b>Sequência atual</b>
         <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',marginTop:8}}>
-          {routeStops.map((s,i)=><React.Fragment key={i}><span style={{padding:'7px 10px',borderRadius:8,background:'var(--surface, rgba(100,116,139,.12))'}}>{s.name||'Novo ponto'}</span>{i<routeStops.length-1&&<b>→</b>}</React.Fragment>)}
+          {routeStops.map((s,i)=><React.Fragment key={i}><span style={{padding:'7px 10px',borderRadius:8,background:'var(--surface, rgba(100,116,139,.12))'}}>{s.name||'Selecione um PE'}</span>{i<routeStops.length-1&&<b>→</b>}</React.Fragment>)}
+          {!routeStops.length&&<span>Nenhum equipamento adicionado.</span>}
         </div>
       </div>
       <label style={{display:'block',marginTop:14}}>Buscar rotas salvas<input value={routeSearch} onChange={e=>setRouteSearch(e.target.value)} placeholder="Nome da rota..."/></label>
-      <div className="engineering-records">{docs.filter(d=>d.document_type==='BACKBONE'&&d.data?.kind==='BACKBONE_ROUTE'&&d.title.toLowerCase().includes(routeSearch.toLowerCase())).map(d=><div key={d.id}><b>{d.title}</b><span>{(d.data.stops||[]).map(s=>s.name).join(' → ')} · {new Date(d.updated_at).toLocaleString('pt-BR')}</span></div>)}{!docs.some(d=>d.document_type==='BACKBONE'&&d.data?.kind==='BACKBONE_ROUTE')&&<p>Nenhuma rota de backbone salva ainda.</p>}</div>
+      <div className="engineering-records">{docs.filter(d=>d.document_type==='BACKBONE'&&d.data?.kind==='BACKBONE_ROUTE'&&d.title.toLowerCase().includes(routeSearch.toLowerCase())).map(d=><div key={d.id}><b>{d.title}</b><span>{(d.data.stops||[]).map(s=>s.name+' ('+(s.hostname||'host não informado')+')').join(' → ')} · {new Date(d.updated_at).toLocaleString('pt-BR')}</span></div>)}{!docs.some(d=>d.document_type==='BACKBONE'&&d.data?.kind==='BACKBONE_ROUTE')&&<p>Nenhuma rota de backbone salva ainda.</p>}</div>
     </section>
 
     <section className="engineering-card fiber-tools" id="ceo-fusion-plans" style={{scrollMarginTop:80}}>
