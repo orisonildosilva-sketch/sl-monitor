@@ -107,7 +107,7 @@ def create_site(data:SiteIn):
 def list_devices(site_id:str|None=None,device_type:str|None=None,q:str|None=Query(default=None,max_length=100)):
     db_guard()
     sql="""SELECT d.id,d.hostname,d.display_name,d.vendor,d.model,d.device_type,
-      d.management_ip::text AS management_ip,d.inventory_status,d.last_seen_at,
+      d.management_ip::text AS management_ip,d.zabbix_hostid,d.inventory_status,d.last_seen_at,
       s.id AS site_id,s.name AS site_name,
       (SELECT count(*) FROM device_ports p WHERE p.device_id=d.id) AS ports_total
       FROM network_devices d LEFT JOIN sites s ON s.id=d.site_id WHERE 1=1"""
