@@ -114,3 +114,22 @@
   .map-tools .refresh,.map-tools button{width:100%;min-height:42px;font-size:11px}
   .fiberdocs-tool-pop{position:fixed;top:60px;left:10px;right:10px;width:auto}
 }
+
+/* Navegação principal acessível em smartphones */
+.mobile-nav-toggle{display:none}
+@media(max-width:700px){
+ .sidebar{position:relative;z-index:30;padding:15px 18px 12px;box-shadow:0 2px 10px #071b3318}
+ .brand{display:flex;align-items:center;gap:12px;min-height:52px;padding:0}
+ .brand-name{flex:1}
+ .mobile-nav-toggle{display:grid;place-items:center;width:44px;height:44px;border:1px solid #31506d;border-radius:10px;background:#103d65;color:#fff;cursor:pointer}
+ .sidebar .nav-label{display:none}
+ .sidebar .nav{display:none;width:100%;min-height:48px;margin:6px 0 0;padding:12px 14px;font-size:14px;color:#d7e4f2;background:#0b2948}
+ .sidebar.mobile-open .nav{display:flex}
+ .sidebar.mobile-open .nav-label{display:block;padding:15px 4px 6px;color:#8eb8db}
+ .sidebar .sidebar-bottom{display:none}
+ .sidebar.mobile-open .sidebar-bottom{display:flex;margin-top:12px;padding:12px 4px 0}
+ .main{padding:20px 13px}
+ header{flex-wrap:wrap}
+ .header-actions{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
+ .header-actions .refresh{white-space:normal}
+}
