@@ -154,6 +154,7 @@ Prefixo: `/api/v1/network/engineering`
 | Método | Caminho | Finalidade |
 |---|---|---|
 | GET | `/assets` | Listar elementos geográficos |
+| POST | `/reference/google-earth` | Ler somente linhas de KML/KMZ para camada temporária de referência, sem gravar no banco |
 | POST | `/assets` | Criar elemento geográfico |
 | PATCH | `/assets/{asset_id}` | Alterar somente o nome de um elemento geográfico |
 | GET | `/documents` | Listar documentos técnicos |
@@ -360,3 +361,14 @@ O painel continua compacto no topo do mapa. A operação altera somente a geomet
 O endpoint \`/api/v1/network/engineering/export/google-earth.kmz\` exporta o inventário em um KMZ com \`doc.kml\`, pastas por categoria e estilos KML por tipo de ativo. As pastas incluem POPs/datacenters, equipamentos MPLS, DIOs, CEOs, caixas subterrâneas, cabos de fibra, enlaces PTP, rádios e outros elementos. Linhas recebem cores e espessuras próprias; pontos recebem ícones e cores. Cada Placemark leva nome, código, tipo e propriedades em ExtendedData, permitindo consultar os dados no Google Earth.
 
 A exportação representa os ativos existentes no inventário geográfico; não cria associações físicas nem inventa trechos ausentes. A publicação e a abertura do KMZ no Google Earth ainda precisam ser verificadas após o deploy DEV.
+
+
+## Camada de referência de linhas do Google Earth — 06/12/2026
+
+Na seção **Importar e exportar KMZ / KML**, o botão **Usar somente linhas como referência** envia o arquivo selecionado para `POST /api/v1/network/engineering/reference/google-earth`. A API lê KML/KMZ, extrai exclusivamente geometrias `LineString` e devolve nome, pasta e coordenadas para exibição temporária no mapa. Pontos, ícones, imagens e demais marcadores são ignorados.
+
+As linhas de referência aparecem em cinza, sem interação e em camada independente. O controle **Linhas de referência KMZ** permite ocultar ou exibir a camada. Ao carregar, o mapa enquadra a extensão dos traçados. A camada serve de guia visual para desenhar novos cabos e enlaces; ela não cria ativos, não altera geometrias existentes e não grava dados no inventário. Para cadastrar um traçado definitivo, o usuário deve usar as ferramentas normais de desenho e salvar o elemento.
+
+O botão **Importar para inventário** permanece separado e mantém o fluxo de importação existente. Não usar esse botão quando a intenção for apenas desenhar com base nas linhas.
+
+Validação de código e deploy DEV: pendentes. Não considerar a funcionalidade publicada até confirmar CI, build e implantação no Railway DEV.
