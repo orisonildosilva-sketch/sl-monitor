@@ -294,6 +294,10 @@ def _resource_category(item: dict) -> str | None:
         return "MEMORY"
     if any(x in label for x in ("temperature", "temperatura", "temp sensor", "thermal")):
         return "TEMPERATURE"
+    if any(x in label for x in ("uptime", "system.uptime", "sysuptime")):
+        return "UPTIME"
+    if any(x in label for x in ("icmpping", "ping", "icmp response", "icmppingsec")):
+        return "PING"
     if any(x in label for x in ("sfp", "optical", "transceiver", "rx power", "tx power",
                                   "receive power", "transmit power", "dbm", "laser")):
         return "OPTICAL"
@@ -320,6 +324,16 @@ def device_resource_overview(device_id: str, hours: int = Query(default=24, ge=1
             ORDER BY observed_at DESC LIMIT 5000""", (device_id, hours)).fetchall()
     report = _latest_connector_report or {}
     hostid = str(device["zabbix_hostid"] or "")
+    host = next((h for h in report.get("hosts", [])
+                 if str(h.get("hostid") or "") == hostid), None)
+    zabbix_interfaces = []
+    for interface in (host or {}).get("interfaces", []):
+        zabbix_interfaces.append({
+            "ip": interface.get("ip") or interface.get("dns") or "",
+            "available": interface.get("available"),
+            "type": interface.get("type"),
+            "interfaceid": interface.get("interfaceid"),
+        })
     current = []
     for item in report.get("items", []):
         if str(item.get("hostid") or "") != hostid:
@@ -337,13 +351,16 @@ def device_resource_overview(device_id: str, hours: int = Query(default=24, ge=1
             "lastclock": item.get("lastclock"),
         })
     categories = {key: [item for item in current if item["category"] == key]
-                  for key in ("CPU", "MEMORY", "TEMPERATURE", "INTERFACE", "OPTICAL")}
+                  for key in ("CPU", "MEMORY", "TEMPERATURE", "INTERFACE", "OPTICAL", "UPTIME", "PING")}
     return {
         "device": dict(device),
         "current": categories,
         "history": [dict(row) for row in history],
         "current_items_count": len(current),
         "history_count": len(history),
+        "zabbix_host": {"name": (host or {}).get("name") or (host or {}).get("host"),
+                        "status": (host or {}).get("status")},
+        "zabbix_interfaces": zabbix_interfaces,
         "last_connector_seen": report.get("received_at"),
         "source": "ZABBIX",
         "notice": "Somente valores recebidos do Zabbix são exibidos. Categorias sem itens ficam sem dados."
