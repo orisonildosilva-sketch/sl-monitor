@@ -81,13 +81,29 @@ export default function NetworkEngineering({ onBack }) {
           const isCeo=item.asset_type==='CEO'||item.asset_type==='SPLICE_BOX'||/CEO|CAIXA.?EMENDA/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
           const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,cursor:'pointer',clickable:true,zIndex:isCeo?1000:undefined,label:{text:item.asset_type==='DIO'?'D':isCeo?'C':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:isCeo?11:8,fillColor:isCeo?'#d97706':color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
           const safe=(v)=>String(v??'').replace(/[&<>"]/g,'');
-          const info=new window.google.maps.InfoWindow({content:'<b>'+safe(item.name)+'</b><br>'+safe(item.code)+'<br>'+safe(item.asset_type)+'<br>'+Object.entries(props).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>')});
+          const editButtonId='edit-asset-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
+          const info=new window.google.maps.InfoWindow({content:'<b>'+safe(item.name)+'</b><br>'+safe(item.code)+'<br>'+safe(item.asset_type)+'<br>'+Object.entries(props).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>')+'<br><button id="'+editButtonId+'" type="button" style="margin-top:8px;padding:6px 10px;cursor:pointer">Editar nome</button>'});
+          info.addListener('domready',()=>{
+            const button=document.getElementById(editButtonId);
+            if(button)button.onclick=async()=>{
+              const nextName=window.prompt('Novo nome do elemento:',item.name||'');
+              if(nextName===null||!nextName.trim())return;
+              try{
+                const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nextName.trim()})});
+                const result=await response.json();
+                if(!response.ok)throw new Error(result.detail||'Falha ao atualizar nome.');
+                setMessage('Nome do elemento atualizado.');
+                info.close();await loadData();
+              }catch(error){setError(error.message||'Falha ao atualizar nome.');}
+            };
+          });
           marker.addListener('click',()=>{
             if(isCeo){
               selectCeo(item.id);
               const panel=document.getElementById('ceo-fusion-plans');
               if(panel)panel.scrollIntoView({behavior:'smooth',block:'start'});
               setMessage('Caixa de emenda selecionada: '+(item.code||item.name)+'. Plano de fusão aberto abaixo.');
+              info.open({anchor:marker,map:map.current});
             }else info.open({anchor:marker,map:map.current});
           });
           overlays.current.push(marker);
