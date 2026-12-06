@@ -5,6 +5,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from app.zabbix import ZabbixClient, ZabbixError
 from app.network import router as network_router
+from app.db import apply_network_schema
 
 app = FastAPI(title="SL Monitor API", version="0.4.0",
               description="API de inventário e monitoramento da rede Sem Limite Telecom.")
@@ -12,6 +13,12 @@ app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in o
                    allow_methods=["GET", "POST"],
                    allow_headers=["Authorization", "Content-Type", "X-Connector-Key"])
 app.include_router(network_router)
+
+
+@app.on_event("startup")
+def initialize_network_database():
+    if os.getenv("DATABASE_URL"):
+        apply_network_schema()
 
 _latest_connector_report: dict | None = None
 
