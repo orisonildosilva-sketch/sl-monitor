@@ -269,3 +269,8 @@ A interface de documentação de backbone não oferece mais a camada/toggle **R�
 ## Geração retroativa de códigos para caixas CEO — 06/12/2026
 
 Na inicialização do backend, após aplicar o schema, o SL Monitor procura ativos `CEO` cujo código esteja vazio ou nulo e atribui identificadores sequenciais `CEO-001`, `CEO-002` etc. A rotina consulta todos os códigos existentes antes de gerar cada identificador, evita colisões globais e preserva códigos já preenchidos. É idempotente: caixas já identificadas não são renumeradas nas próximas inicializações. A criação de novas caixas continua usando o botão **Gerar código** no formulário. O CORS também permite o método `PATCH` utilizado pela edição de código/nome.
+
+
+## Rompimento e remoção de cabo óptico — 06/12/2026
+
+Ao clicar sobre um cabo de fibra no mapa, o SL Monitor oferece duas ações. **Registrar rompimento aqui** grava latitude/longitude do clique, descrição, fibras afetadas (opcional), data/hora e status `OPEN` em `properties.ruptures`, marcando o ativo como `operational_status=BROKEN`. O trecho passa a ser desenhado em vermelho e o ponto do rompimento recebe marcador vermelho. **Remover fibra** solicita confirmação e exclui o ativo `FIBER_CABLE` do inventário geográfico; a API bloqueia exclusão por esse endpoint de outros tipos de ativo. Endpoints: `POST /api/v1/network/engineering/assets/{asset_id}/ruptures` e `DELETE /api/v1/network/engineering/assets/{asset_id}`. A remoção é definitiva no inventário geográfico; não deve ser usada para registrar rompimento. A ação não altera configurações nem dados do Zabbix.
