@@ -271,6 +271,8 @@ async def import_google_earth(file: UploadFile = File(...), fiber_count: int = Q
         "lines":sum(1 for p in placemarks if p["geometry"]["type"]=="LineString"),
         "attachments":len(attachments)}
     imported = 0
+    imported_points = 0
+    imported_lines = 0
     updated = 0
     skipped = 0
     try:
@@ -314,10 +316,12 @@ async def import_google_earth(file: UploadFile = File(...), fiber_count: int = Q
                         VALUES(%s,%s,%s,ST_SetSRID(ST_GeomFromGeoJSON(%s),4326),%s::jsonb)""",
                         (code,item["name"][:180],asset_type,json.dumps(geometry),json.dumps(props)))
                     imported += 1
+                    if geometry["type"] == "Point": imported_points += 1
+                    elif geometry["type"] == "LineString": imported_lines += 1
     except Exception as exc:
         raise HTTPException(503,f"Falha ao gravar importação KMZ no PostGIS. ({type(exc).__name__})")
-    return {"ok":True,"arquivo":filename,"sha256":digest,"pontos_importados":imported,
-        "linhas_importadas":sum(1 for p in placemarks if p["geometry"]["type"]=="LineString") if imported else 0,
+    return {"ok":True,"arquivo":filename,"sha256":digest,"pontos_importados":imported_points,
+        "linhas_importadas":imported_lines,
         "elementos_atualizados":updated,"elementos_ignorados":skipped,
         "total_elementos":len(placemarks),"anexos_preservados":len(attachments),
         "pastas":sorted({p["folder_path"] for p in placemarks}),
