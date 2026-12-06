@@ -119,14 +119,14 @@ export default function NetworkEngineering({ onBack }) {
               await renameSpliceBox(item);info.close();
             };
           });
-          marker.addListener('click',()=>{
+          marker.addListener('click',async()=>{
             if(isCeo){
               selectCeo(item.id);
-              const panel=document.getElementById('ceo-fusion-plans');
-              if(panel)panel.scrollIntoView({behavior:'smooth',block:'start'});
-              setMessage('Caixa de emenda selecionada: '+(item.code||item.name)+'. Plano de fusão aberto abaixo.');
-              info.open({anchor:marker,map:map.current});
-            }else info.open({anchor:marker,map:map.current});
+              setMessage('Caixa de emenda selecionada. Informe o nome que deseja atribuir.');
+              await renameSpliceBox(item);
+              return;
+            }
+            info.open({anchor:marker,map:map.current});
           });
           overlays.current.push(marker);
         }else if(g.type==='LineString'){
