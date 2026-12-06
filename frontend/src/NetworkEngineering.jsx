@@ -534,6 +534,29 @@ export default function NetworkEngineering({ onBack }) {
     try{const response=await fetch(API+'/api/v1/network/engineering/topology/connections/'+id,{method:'DELETE'});const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao remover conexão.');setMessage('Conexão removida.');await loadData();}
     catch(e){setError(e.message||'Falha ao remover conexão.');}
   }
+  async function fetchCeoSfpPower(fiberNumber,direction){
+    const fiber=ceoPlan.fibers.find(x=>x.number===fiberNumber);
+    const itemId=direction==='RX'?fiber?.sfp_rx_itemid:fiber?.sfp_tx_itemid;
+    if(!itemId){setError('Selecione primeiro o item '+direction+' do SFP no Zabbix.');return;}
+    setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===fiberNumber?{...x,[direction==='RX'?'sfp_rx_loading':'sfp_tx_loading']:true}:x)}));
+    setError('');
+    try{
+      const response=await fetch(API+'/api/v1/integrations/zabbix/optical-items');
+      const data=await response.json();
+      if(!response.ok)throw new Error(data.detail||'Não foi possível consultar a potência no Zabbix.');
+      const item=(data.items||[]).find(x=>String(x.itemid)===String(itemId));
+      if(!item)throw new Error('O item selecionado não retornou leitura. Verifique o vínculo no Zabbix.');
+      const raw=Number(String(item.lastvalue??'').replace(',','.'));
+      if(!Number.isFinite(raw))throw new Error('O Zabbix não retornou um valor numérico para este item.');
+      const value=String(item.units||'').toLowerCase()==='w'?10*Math.log10(raw*1000):raw;
+      setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===fiberNumber?{...x,[direction==='RX'?'sfp_rx_dbm':'sfp_tx_dbm']:Number(value.toFixed(2)),[direction==='RX'?'sfp_rx_clock':'sfp_tx_clock']:item.lastclock||null,[direction==='RX'?'sfp_rx_loading':'sfp_tx_loading']:false}:x)}));
+      setMessage('Potência '+direction+' atualizada: '+value.toFixed(2)+' dBm');
+    }catch(error){
+      setError(error.message||'Falha ao buscar potência no Zabbix.');
+      setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===fiberNumber?{...x,[direction==='RX'?'sfp_rx_loading':'sfp_tx_loading']:false}:x)}));
+    }
+  }
+
   async function saveCeoPlan(){
     const ceo=ceoAssets.find(a=>a.id===selectedCeoId);
     if(!ceo){setError('Selecione uma caixa de emenda importada do KMZ.');return;}
@@ -748,8 +771,8 @@ export default function NetworkEngineering({ onBack }) {
                 <button type="button" className="ceo-generate-button" onClick={()=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fusion_id:(ceoAssets.find(c=>c.id===selectedCeoId)?.code||'CEO')+'-B'+String(tray+1).padStart(2,'0')+'-FO'+String(f.number).padStart(2,'0')}:x)}))}>Gerar ID automaticamente</button></div>
                 <div className="ceo-field-group"><div className="ceo-field-heading">④ MEDIÇÕES ÓPTICAS</div><div className="ceo-field-grid">
                 <label>Perda da fusão (dB)<input type="number" min="0" step="0.01" value={f.splice_loss_db??''} placeholder="Ex.: 0.05" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,splice_loss_db:e.target.value}:x)}))}/></label>
-                <label>Sinal RX do SFP (dBm)<input type="number" step="0.1" value={f.sfp_rx_dbm??''} placeholder="Ex.: -8.5" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,sfp_rx_dbm:e.target.value}:x)}))}/></label>
-                <label>Sinal TX do SFP (dBm)<input type="number" step="0.1" value={f.sfp_tx_dbm??''} placeholder="Ex.: -2.0" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,sfp_tx_dbm:e.target.value}:x)}))}/></label>
+                <div className="ceo-sfp-reading"><label>Item RX do SFP (Zabbix)<select value={f.sfp_rx_itemid||''} onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,sfp_rx_itemid:e.target.value}:x)}))}><option value="">Selecione a leitura RX</option>{(opticalTelemetry.items||[]).filter(i=>i.metric_direction==='RX').map(i=><option key={i.itemid} value={String(i.itemid)}>{i.inventory_device||i.zabbix_host} · {i.name}</option>)}</select></label><label>Sinal RX (dBm)<input type="number" step="0.01" value={f.sfp_rx_dbm??''} placeholder="Busque no Zabbix ou informe" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,sfp_rx_dbm:e.target.value}:x)}))}/></label><button type="button" className="ceo-power-button" disabled={!!f.sfp_rx_loading} onClick={()=>fetchCeoSfpPower(f.number,'RX')}>{f.sfp_rx_loading?'Consultando...':'Buscar potência RX'}</button></div>
+                <div className="ceo-sfp-reading"><label>Item TX do SFP (Zabbix)<select value={f.sfp_tx_itemid||''} onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,sfp_tx_itemid:e.target.value}:x)}))}><option value="">Selecione a leitura TX</option>{(opticalTelemetry.items||[]).filter(i=>i.metric_direction==='TX').map(i=><option key={i.itemid} value={String(i.itemid)}>{i.inventory_device||i.zabbix_host} · {i.name}</option>)}</select></label><label>Sinal TX (dBm)<input type="number" step="0.01" value={f.sfp_tx_dbm??''} placeholder="Busque no Zabbix ou informe" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,sfp_tx_dbm:e.target.value}:x)}))}/></label><button type="button" className="ceo-power-button" disabled={!!f.sfp_tx_loading} onClick={()=>fetchCeoSfpPower(f.number,'TX')}>{f.sfp_tx_loading?'Consultando...':'Buscar potência TX'}</button></div>
                 <label>Observação da emenda<input value={f.splice_notes||''} placeholder="Derivação, continuidade, reserva..." onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,splice_notes:e.target.value}:x)}))}/></label></div></div>
               </div>;
             })}
