@@ -525,6 +525,7 @@ export default function NetworkEngineering({ onBack }) {
       <h3><Cable size={17}/> Inventário físico do backbone</h3>
       <p>Cabos, fibras, caixas de emenda, caixas subterrâneas, distribuidores internos ópticos, bandejas, fusões e enlaces ópticos.</p>
       <div className="map-tools">
+        <button type="button" className={fiberTab==='topologia'?'import-button':'refresh'} onClick={()=>setFiberTab('topologia')}>Topologia ({topologyConnections.length})</button>
         <button type="button" className={fiberTab==='cabos'?'import-button':'refresh'} onClick={()=>setFiberTab('cabos')}>Cabos e fibras ({fiberCables.length})</button>
         <button type="button" className={fiberTab==='dios'?'import-button':'refresh'} onClick={()=>setFiberTab('dios')}>DIOs ({dioRecords.length})</button>
         <button type="button" className={fiberTab==='caixas'?'import-button':'refresh'} onClick={()=>setFiberTab('caixas')}>Caixas de emenda ({spliceBoxes.length})</button>
