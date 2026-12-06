@@ -288,7 +288,9 @@ function DeviceResourcePanel() {
     {key:'MEMORY',label:'Memória',items:groups.MEMORY||[]},
     {key:'TEMPERATURE',label:'Temperatura',items:groups.TEMPERATURE||[]},
     {key:'INTERFACE',label:'Interfaces',items:groups.INTERFACE||[]},
-    {key:'OPTICAL',label:'Óptica SFP',items:groups.OPTICAL||[]}
+    {key:'OPTICAL',label:'Óptica SFP',items:groups.OPTICAL||[]},
+    {key:'PING',label:'Ping / ICMP',items:groups.PING||[]},
+    {key:'UPTIME',label:'Uptime',items:groups.UPTIME||[]}
   ];
   const valueText=item=>item?.lastvalue===undefined||item?.lastvalue===null||item?.lastvalue===''?'Sem dados':String(item.lastvalue)+(item.units?' '+item.units:'');
   const device=data?.device;
@@ -313,6 +315,10 @@ function DeviceResourcePanel() {
         {card.items.slice(0,3).map((item,i)=><div key={item.itemid||item.key||i} style={{fontSize:12,marginTop:7,overflowWrap:'anywhere'}}><span>{item.name}</span><br/><strong>{valueText(item)}</strong></div>)}
         {card.items.length>3&&<small>+ {card.items.length-3} leituras</small>}
       </article>)}
+    </div>
+    <div style={{marginTop:18}}>
+      <div className="panel-head"><div><h3>Interfaces recebidas do Zabbix</h3><p>Disponibilidade da interface de gerenciamento reportada pelo Zabbix</p></div></div>
+      {data?.zabbix_interfaces?.length?<div className="module-list">{data.zabbix_interfaces.map((item,i)=><div className="module-row" key={item.interfaceid||i}><b>{item.ip||'Interface sem IP'}</b><span>{String(item.available)==='1'?'Disponível':String(item.available)==='2'?'Indisponível':'Sem confirmação'}</span></div>)}</div>:<p className="module-message">O conector não enviou interfaces para este host.</p>}
     </div>
     <div style={{marginTop:18}}>
       <div className="panel-head"><div><h3>Histórico das últimas 24 horas</h3><p>Somente amostras numéricas que chegaram pelo conector</p></div></div>
