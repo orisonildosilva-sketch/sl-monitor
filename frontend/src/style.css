@@ -6,3 +6,11 @@
 .import-tool{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:18px;border:1px solid #e5ebf1;border-radius:9px;background:#f8fafc}.import-field{display:flex;flex-direction:column;gap:8px;color:#52677e;font-size:12px;font-weight:700;min-width:220px}.import-field input,.import-field select{font:inherit;color:#30465e;background:#fff;border:1px solid #d9e2ec;border-radius:7px;padding:10px;max-width:100%}.import-button{background:#1269a8;color:#fff;border-color:#1269a8}.import-result{margin-top:16px;padding:15px;border:1px solid #bfe4d2;background:#f0faf5;border-radius:8px;color:#285b43}.import-result h3{font-size:14px;margin:0 0 12px}.import-stats{display:flex;gap:22px;flex-wrap:wrap;font-size:12px}.import-stats b{font-size:19px;display:block}.import-result p{font-size:11px;line-height:1.5}
 
 .network-map{width:100%;height:min(68vh,680px);min-height:420px;border-radius:9px;background:#e8edf2;overflow:hidden}.map-legend{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:13px 3px 0;color:#60748a;font-size:11px}.map-legend span{display:flex;align-items:center;gap:7px}.map-legend i{display:inline-block}.map-pin{width:10px;height:10px;border-radius:50%;background:#1678bb}.map-line{width:23px;height:4px;border-radius:3px;background:#ff8a24}.map-legend small{color:#91a0ae}@media(max-width:700px){.network-map{min-height:360px;height:55vh}}
+
+
+/* Ferramentas do mapa geográfico */
+.map-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 16px}
+.map-tools .module-message{margin:0;flex:1;min-width:240px}
+.map-panel .network-map{display:block;width:100%;height:min(68vh,680px);min-height:420px;background:#dbe5ed;border:1px solid rgba(255,255,255,.12);border-radius:12px}
+.map-panel .import-tool{margin-top:12px}
+@media(max-width:700px){.map-tools{align-items:stretch}.map-tools .refresh{width:100%}.map-panel .network-map{min-height:360px}}
