@@ -18,7 +18,8 @@ export default function NetworkEngineering() {
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
   const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
   const [assets,setAssets]=useState([]), [docs,setDocs]=useState([]);
-  const [fiberCables,setFiberCables]=useState([]), [spliceBoxes,setSpliceBoxes]=useState([]), [fusions,setFusions]=useState([]), [splitters,setSplitters]=useState([]), [ceoPlans,setCeoPlans]=useState([]);\n  const [selectedCeoId,setSelectedCeoId]=useState('');\n  const [ceoPlan,setCeoPlan]=useState({fiber_count:12,tray_count:1,notes:'',fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
+  const [fiberCables,setFiberCables]=useState([]), [spliceBoxes,setSpliceBoxes]=useState([]), [fusions,setFusions]=useState([]), [splitters,setSplitters]=useState([]), [ceoPlans,setCeoPlans]=useState([]);
+  const [selectedCeoId,setSelectedCeoId]=useState('');\n  const [ceoPlan,setCeoPlan]=useState({fiber_count:12,tray_count:1,notes:'',fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
   const [fiberTab,setFiberTab]=useState('cabos');
   const [cableForm,setCableForm]=useState({code:'',name:'',cable_type:'ASU/ADSS',fiber_count:24,origin:'',destination:'',status:'INSTALLED',length_m:'',notes:''});
   const [boxForm,setBoxForm]=useState({code:'',name:'',box_type:'EMENDA',capacity:24,location_description:'',notes:''});
@@ -36,8 +37,8 @@ export default function NetworkEngineering() {
       const aj=await a.json(), dj=await d.json();
       if(!a.ok) throw new Error(aj.detail||'Falha ao carregar elementos.');
       setAssets(aj.items||[]); setDocs(dj.items||[]);
-      const [fcj,sbj,fuj,spj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json()]);
-      setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setSplitters(spj.items||[]);
+      const [fcj,sbj,fuj,spj,cpj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json(),cp.json()]);
+      setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setSplitters(spj.items||[]);setCeoPlans(cpj.items||[]);
       if(map.current && window.google?.maps) renderAssets(aj.items||[]);
     } catch(e){setError(e.message||'Falha ao consultar documentação.');}
   }
