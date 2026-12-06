@@ -27,6 +27,10 @@ export default function NetworkEngineering({ onBack }) {
   const [ceoPlan,setCeoPlan]=useState({fiber_count:12,tray_count:1,notes:'',fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
   const [fiberTab,setFiberTab]=useState('topologia');
   const [topologyConnections,setTopologyConnections]=useState([]);
+  const [traceFrom,setTraceFrom]=useState('');
+  const [traceTo,setTraceTo]=useState('');
+  const [tracedRoute,setTracedRoute]=useState(null);
+  const [tracingRoute,setTracingRoute]=useState(false);
   const [topologyForm,setTopologyForm]=useState({code:'',name:'',connection_type:'FIBER',from_asset_id:'',from_port:'',from_fiber:'',to_asset_id:'',to_port:'',to_fiber:'',cable_asset_id:'',fiber_cable_id:'',validation_status:'PENDING',notes:''});
   const [opticalLinks,setOpticalLinks]=useState([]), [fiberMonitorStatuses,setFiberMonitorStatuses]=useState([]);
   const [monitorForm,setMonitorForm]=useState({link_id:'',asset_id:'',rx_itemid_a:'',rx_itemid_b:'',degraded_threshold_a:'',critical_threshold_a:'',degraded_threshold_b:'',critical_threshold_b:''});
@@ -309,6 +313,18 @@ export default function NetworkEngineering({ onBack }) {
       setMessage('Conexão física cadastrada.');await loadData();
     }catch(e){setError(e.message||'Falha ao salvar conexão física.');}finally{setSaving(false);}
   }
+  async function tracePhysicalRoute(){
+    if(!traceFrom||!traceTo){setError('Selecione a origem e o destino para traçar o caminho.');return;}
+    if(traceFrom===traceTo){setError('Origem e destino precisam ser diferentes.');return;}
+    setTracingRoute(true);setError('');setTracedRoute(null);
+    try{
+      const query=new URLSearchParams({from_asset_id:traceFrom,to_asset_id:traceTo});
+      const response=await fetch(API+'/api/v1/network/engineering/topology/trace?'+query.toString());
+      const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao traçar caminho físico.');
+      setTracedRoute(result);
+      setMessage(result.found?'Caminho físico encontrado com '+result.segment_count+' conexão(ões).':'Nenhum caminho cadastrado entre os ativos.');
+    }catch(e){setError(e.message||'Falha ao traçar caminho físico.');}finally{setTracingRoute(false);}
+  }
   async function removePhysicalConnection(id){
     if(!window.confirm('Remover esta conexão física?'))return;
     try{const response=await fetch(API+'/api/v1/network/engineering/topology/connections/'+id,{method:'DELETE'});const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao remover conexão.');setMessage('Conexão removida.');await loadData();}
@@ -546,9 +562,30 @@ export default function NetworkEngineering({ onBack }) {
           <label>Porta destino<input value={topologyForm.to_port} onChange={e=>setTopologyForm({...topologyForm,to_port:e.target.value})}/></label>
           <label>Fibra no destino<input type="number" min="1" value={topologyForm.to_fiber} onChange={e=>setTopologyForm({...topologyForm,to_fiber:e.target.value})}/></label>
           <label>Cabo do mapa<select value={topologyForm.cable_asset_id} onChange={e=>setTopologyForm({...topologyForm,cable_asset_id:e.target.value})}><option value="">Sem associação</option>{assets.filter(a=>a.asset_type==='FIBER_CABLE').map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
+          <label>Cabo do inventário<select value={topologyForm.fiber_cable_id} onChange={e=>setTopologyForm({...topologyForm,fiber_cable_id:e.target.value})}><option value="">Sem associação</option>{fiberCables.map(c=><option key={c.id} value={c.id}>{c.code} · {c.name} ({c.fiber_count} fibras)</option>)}</select></label>
+          <label>Observações<textarea rows="2" value={topologyForm.notes} onChange={e=>setTopologyForm({...topologyForm,notes:e.target.value})} placeholder="Bandeja, DIO, rota ou confirmação em campo"/></label>
           <label>Validação<select value={topologyForm.validation_status} onChange={e=>setTopologyForm({...topologyForm,validation_status:e.target.value})}><option value="PENDING">Pendente</option><option value="FIELD_VALIDATED">Validado em campo</option><option value="INFERRED">Inferido</option></select></label>
         </div>
         <button type="button" className="refresh import-button" disabled={saving} onClick={savePhysicalConnection}><Save size={15}/> Registrar conexão física</button>
+        <div className="engineering-card" style={{marginTop:16}}>
+          <h4>Traçar caminho físico</h4>
+          <p>O sistema percorre somente conexões cadastradas. Não completa trechos ausentes nem presume continuidade por nomes de portas.</p>
+          <div className="engineering-two">
+            <label>Origem<select value={traceFrom} onChange={e=>{setTraceFrom(e.target.value);setTracedRoute(null);}}><option value="">Selecione o ativo inicial</option>{assets.filter(a=>!['FIBER_CABLE','PTP_LINK'].includes(a.asset_type)).map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
+            <label>Destino<select value={traceTo} onChange={e=>{setTraceTo(e.target.value);setTracedRoute(null);}}><option value="">Selecione o ativo final</option>{assets.filter(a=>!['FIBER_CABLE','PTP_LINK'].includes(a.asset_type)).map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
+          </div>
+          <button type="button" className="refresh import-button" disabled={tracingRoute} onClick={tracePhysicalRoute}><Route size={15}/> {tracingRoute?'Traçando...':'Traçar caminho'}</button>
+          {tracedRoute&& (tracedRoute.found?
+            <div className="engineering-records">
+              <b>Caminho encontrado · {tracedRoute.segment_count} conexão(ões)</b>
+              <small>{tracedRoute.all_field_validated?'Todas as conexões foram validadas em campo.':'Atenção: há conexões pendentes ou inferidas neste caminho.'}</small>
+              {tracedRoute.assets.map((a,i)=><React.Fragment key={a.id}>
+                <div><b>{a.code} · {a.name}</b><span>{a.asset_type}</span></div>
+                {i<tracedRoute.segments.length&&<div><span>↓ {tracedRoute.segments[i].code} · {tracedRoute.segments[i].name}</span><small>{tracedRoute.segments[i].connection_type} · {tracedRoute.segments[i].cable_asset_code||tracedRoute.segments[i].fiber_cable_code||'Sem cabo associado'} · {tracedRoute.segments[i].validation_status}</small></div>}
+              </React.Fragment>)}
+            </div>
+            :<p>{tracedRoute.message}</p>)}
+        </div>
         <div className="engineering-records"><b>Conexões ({topologyConnections.length})</b>{topologyConnections.map(x=><div key={x.id}><b>{x.code} · {x.name}</b><span>{x.from_asset_code} {x.from_port||''} → {x.to_asset_code} {x.to_port||''}</span><small>{x.cable_asset_code||'Sem cabo associado'} · {x.validation_status}</small><button type="button" className="refresh" onClick={()=>removePhysicalConnection(x.id)}>Remover</button></div>)}</div>
       </>}
       {fiberTab==='dios'&&<>
