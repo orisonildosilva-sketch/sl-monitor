@@ -126,20 +126,30 @@ export default function NetworkEngineering({ onBack }) {
           });
           if(isCeo){
             marker.addListener('rightclick',()=>{
-              const content='<div style="font:13px Arial,sans-serif;min-width:220px;color:#172033"><b>Editar nome da caixa</b><div style="margin-top:8px"><input id="'+ceoNameInputId+'" type="text" value="'+safe(item.name||'')+'" placeholder="Nome da caixa CEO / SUB" style="box-sizing:border-box;width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px"><button id="'+ceoSaveButtonId+'" type="button" style="margin-top:7px;width:100%;padding:8px 10px;border:0;border-radius:6px;background:#d97706;color:#fff;font-weight:700;cursor:pointer">Salvar nome</button></div></div>';
+              const ceoCodeInputId='ceo-code-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
+              const ceoGenerateId='ceo-generate-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
+              const content='<div style="font:13px Arial,sans-serif;min-width:240px;color:#172033"><b>Editar ID da caixa</b><div style="margin-top:8px"><input id="'+ceoCodeInputId+'" type="text" value="'+safe(item.code||'')+'" placeholder="CEO-001 ou SUB-001" style="box-sizing:border-box;width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px"><button id="'+ceoGenerateId+'" type="button" style="margin-top:6px;width:100%;padding:7px 10px;border:1px solid #d97706;border-radius:6px;background:#fff7ed;color:#9a3412;font-weight:700;cursor:pointer">Gerar novo ID</button><button id="'+ceoSaveButtonId+'" type="button" style="margin-top:7px;width:100%;padding:8px 10px;border:0;border-radius:6px;background:#d97706;color:#fff;font-weight:700;cursor:pointer">Salvar ID</button></div></div>';
               const editor=new window.google.maps.InfoWindow({content});
               editor.open({anchor:marker,map:map.current});
               editor.addListener('domready',()=>{
-                const input=document.getElementById(ceoNameInputId),button=document.getElementById(ceoSaveButtonId);
+                const input=document.getElementById(ceoCodeInputId),button=document.getElementById(ceoSaveButtonId),generate=document.getElementById(ceoGenerateId);
+                if(generate)generate.onclick=()=>{
+                  const prefix=['SUB','MANHOLE'].includes(item.asset_type)||/^SUB-/i.test(item.code||'')?'SUB':'CEO';
+                  const used=[...assets,...spliceBoxes].filter(x=>String(x.id)!==String(item.id)).map(x=>String(x.code||'').trim().toUpperCase());
+                  let n=1,candidate='';do{candidate=prefix+'-'+String(n).padStart(3,'0');n++;}while(used.includes(candidate)&&n<100000);
+                  if(input)input.value=candidate;
+                };
                 if(button)button.onclick=async()=>{
-                  const nextName=input?.value?.trim();
-                  if(!nextName){setError('Digite um nome para a caixa de emenda.');input?.focus();return;}
+                  const nextCode=input?.value?.trim().toUpperCase();
+                  if(!nextCode){setError('Digite ou gere um ID para a caixa de emenda.');input?.focus();return;}
+                  const duplicate=[...assets,...spliceBoxes].some(x=>String(x.id)!==String(item.id)&&String(x.code||'').trim().toUpperCase()===nextCode);
+                  if(duplicate){setError('Este ID já está em uso. Gere outro ou informe um ID diferente.');input?.focus();return;}
                   button.disabled=true;button.textContent='Salvando...';
                   try{
-                    const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nextName})});
-                    const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao nomear caixa de emenda.');
-                    editor.close();setMessage('Nome da CEO atualizado: '+nextName);await loadData();
-                  }catch(error){setError(error.message||'Falha ao nomear caixa de emenda.');button.disabled=false;button.textContent='Salvar nome';}
+                    const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:nextCode})});
+                    const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao atualizar ID da caixa.');
+                    editor.close();setMessage('ID da caixa atualizado: '+nextCode);await loadData();
+                  }catch(error){setError(error.message||'Falha ao atualizar ID da caixa.');button.disabled=false;button.textContent='Salvar ID';}
                 };
               });
             });
