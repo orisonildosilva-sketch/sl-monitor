@@ -156,35 +156,47 @@ export default function NetworkEngineering({ onBack }) {
                   const originalPath=line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
                   info.close();
                   const controls=map.current.controls[window.google.maps.ControlPosition.TOP_CENTER];
-                  let panel=null, savingGeometry=false;
+                  let panel=null, savingGeometry=false, saveButton=null, statusNode=null;
                   const currentPath=()=>line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
-                  const removePanel=()=>{if(panel){const i=controls.getArray().indexOf(panel);if(i>=0)controls.removeAt(i);panel=null;}};
+                  const removePanel=()=>{if(panel){const i=controls.getArray().indexOf(panel);if(i>=0)controls.removeAt(i);panel=null;}saveButton=null;statusNode=null;};
                   const addButton=(label,onClick,primary=false)=>{
                     const button=document.createElement('button');button.type='button';button.textContent=label;
                     button.style.cssText='padding:8px 12px;margin:4px;border:1px solid '+(primary?'#1d4ed8':'#cbd5e1')+';border-radius:7px;background:'+(primary?'#2563eb':'#fff')+';color:'+(primary?'#fff':'#172033')+';font-weight:700;cursor:pointer;box-shadow:0 1px 4px #0002';
-                    button.addEventListener('click',onClick);panel.appendChild(button);return button;
+                    button.addEventListener('click',(event)=>{event.preventDefault();event.stopPropagation();if(!button.disabled)onClick(event);});panel.appendChild(button);return button;
                   };
                   const showPanel=(heading,description)=>{
                     removePanel();panel=document.createElement('div');
                     panel.style.cssText='margin:12px auto 0;padding:10px 12px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 3px 14px #0004;color:#172033;font:13px Arial,sans-serif;text-align:center;max-width:min(96vw,620px);pointer-events:auto';
                     const title=document.createElement('div');title.textContent=heading;title.style.cssText='font-weight:800;margin-bottom:5px';
                     const detail=document.createElement('div');detail.textContent=description;detail.style.cssText='margin-bottom:7px';
-                    panel.append(title,detail);controls.push(panel);
+                    statusNode=document.createElement('div');statusNode.setAttribute('role','status');statusNode.setAttribute('aria-live','polite');statusNode.style.cssText='min-height:16px;margin:5px 0;color:#1d4ed8;font-weight:700';
+                    panel.append(title,detail,statusNode);controls.push(panel);
                   };
                   const cleanup=()=>{line.setEditable(false);line.setDraggable(false);removePanel();};
                   const restore=()=>{line.setPath(originalPath);line.setEditable(false);line.setDraggable(false);showPanel('Alterações descartadas','O traçado voltou exatamente à posição original.');addButton('Fechar',cleanup);};
                   const save=async()=>{
                     if(savingGeometry)return;
                     const coordinates=currentPath().map(point=>[point.lng,point.lat]);
-                    if(coordinates.length<2){setError('A fibra precisa ter pelo menos dois pontos.');return;}
+                    if(coordinates.length<2){if(statusNode)statusNode.textContent='A fibra precisa ter pelo menos dois pontos.';return;}
                     savingGeometry=true;
+                    if(saveButton){saveButton.disabled=true;saveButton.textContent='Salvando...';saveButton.style.opacity='.65';}
+                    if(statusNode)statusNode.textContent='Enviando novo traçado para o servidor...';
                     try{
-                      const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/geometry',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({geometry:{type:'LineString',coordinates}})});
-                      const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar o novo traçado.');
+                      const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/geometry',{method:'PUT',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({geometry:{type:'LineString',coordinates}})});
+                      const raw=await response.text();let result={};
+                      try{result=raw?JSON.parse(raw):{};}catch{throw new Error('O servidor respondeu em formato inválido (HTTP '+response.status+').');}
+                      if(!response.ok)throw new Error(result.detail||('Falha ao salvar o novo traçado (HTTP '+response.status+').'));
+                      if(!result.id)throw new Error('O servidor não confirmou a gravação do traçado. Tente novamente.');
+                      if(statusNode)statusNode.textContent='Salvo no servidor. Atualizando o mapa...';
                       cleanup();setMessage('Traçado '+(item.code||item.name)+' salvo com sucesso.');await loadData();
-                    }catch(error){savingGeometry=false;setError(error.message||'Falha ao salvar o traçado.');}
+                    }catch(error){
+                      savingGeometry=false;
+                      if(saveButton){saveButton.disabled=false;saveButton.textContent='Salvar alterações';saveButton.style.opacity='1';}
+                      if(statusNode)statusNode.textContent='Não foi possível salvar: '+(error.message||'erro desconhecido');
+                      setError(error.message||'Falha ao salvar o traçado.');
+                    }
                   };
-                  const actionButtons=()=>{addButton('Salvar alterações',save,true);addButton('Restaurar original',restore);addButton('Cancelar / fechar',()=>{line.setPath(originalPath);cleanup();});};
+                  const actionButtons=()=>{saveButton=addButton('Salvar alterações',save,true);addButton('Restaurar original',restore);addButton('Cancelar / fechar',()=>{line.setPath(originalPath);cleanup();});};
                   const setMode=(next)=>{
                     line.setEditable(next==='points');line.setDraggable(next==='move');
                     if(next==='points')showPanel('Editando pontos · '+(item.code||item.name),'Arraste os vértices. Para inserir ponto, arraste o ponto intermediário entre dois vértices.');
