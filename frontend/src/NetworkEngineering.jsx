@@ -181,11 +181,11 @@ export default function NetworkEngineering({ onBack }) {
   function selectCeo(id){
     setSelectedCeoId(id);
     const saved=ceoPlans.find(p=>p.asset_id===id);
-    if(saved?.data){const d=saved.data;setCeoPlan({fiber_count:d.fiber_count||12,tray_count:d.tray_count||1,notes:d.notes||'',fibers:d.fibers||Array.from({length:d.fiber_count||12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});}
-    else setCeoPlan({fiber_count:12,tray_count:1,notes:'',fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
+    if(saved?.data){const d=saved.data;setCeoPlan({fiber_count:d.fiber_count||12,tray_count:d.tray_count||1,notes:d.notes||'',fibers:Array.from({length:d.fiber_count||12},(_,i)=>({number:i+1,status:'UNKNOWN',...(d.fibers||[]).find(f=>f.number===i+1)}))});}
+    else setCeoPlan({fiber_count:12,tray_count:1,notes:'',fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN',cable_in:'',fiber_in:'',cable_out:'',fiber_out:'',splice_notes:''}))});
   }
   function changeCeoFiberCount(count){
-    setCeoPlan(old=>({ ...old, fiber_count:count, fibers:Array.from({length:count},(_,i)=>old.fibers?.[i]||({number:i+1,status:'UNKNOWN'})) }));
+    setCeoPlan(old=>({ ...old, fiber_count:count, fibers:Array.from({length:count},(_,i)=>old.fibers?.[i]||({number:i+1,status:'UNKNOWN',cable_in:'',fiber_in:'',cable_out:'',fiber_out:'',splice_notes:''})) }));
   }
   async function saveCeoPlan(){
     const ceo=ceoAssets.find(a=>a.id===selectedCeoId);
@@ -333,6 +333,11 @@ export default function NetworkEngineering({ onBack }) {
               return <div className="ceo-fiber-cell" key={f.number}>
                 <div className="ceo-fiber-identity"><i style={{background:color,border:color==='#f4f4f4'?'1px solid #777':'1px solid rgba(0,0,0,.15)'}}/><b>FO {f.number}</b><small>{fiberColorNames[(f.number-1)%12]}</small></div>
                 <label className="ceo-fiber-state"><i style={{background:status[2]}}/><select aria-label={'Estado da fibra '+f.number} value={f.status} onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,status:e.target.value}:x)}))}>{ceoStatuses.map(st=><option key={st[0]} value={st[0]}>{st[1]}</option>)}</select></label>
+                <label>Entrada — cabo<input value={f.cable_in||''} placeholder="Identificação do cabo" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,cable_in:e.target.value}:x)}))}/></label>
+                <label>Fibra de entrada<input value={f.fiber_in||''} placeholder="Nº / cor" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fiber_in:e.target.value}:x)}))}/></label>
+                <label>Saída — cabo<input value={f.cable_out||''} placeholder="Identificação do cabo" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,cable_out:e.target.value}:x)}))}/></label>
+                <label>Fibra de saída<input value={f.fiber_out||''} placeholder="Nº / cor" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fiber_out:e.target.value}:x)}))}/></label>
+                <label>Observação da emenda<input value={f.splice_notes||''} placeholder="Derivação, continuidade, reserva..." onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,splice_notes:e.target.value}:x)}))}/></label>
               </div>;
             })}
           </div>
