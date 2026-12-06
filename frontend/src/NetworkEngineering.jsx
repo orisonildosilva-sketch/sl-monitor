@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { loadGoogleMaps } from './googleMapsLoader.js';
-import { AlertTriangle, Cable, Download, MapPin, RadioTower, Save, Upload, ClipboardList, Menu, X, MousePointer2, Route, Box, Warehouse, Server, Network, Search, Check } from 'lucide-react';
+import { AlertTriangle, Cable, Download, MapPin, Save, Upload, ClipboardList, Menu, X, MousePointer2, Route, Box, Warehouse, Server, Network, Search, Check } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_URL || 'https://sl-monitor-development.up.railway.app').replace(/\/$/, '');
 const KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 const TYPES = [
   ['FIBER_CABLE','Cabo de backbone','line'],['PTP_LINK','Enlace PTP / backbone','line'],
   ['POP','POP / datacenter','point'],['MPLS_DEVICE','Equipamento MPLS','point'],['DIO','DIO','point'],
-  ['CEO','Caixa de emenda','point'],['SUB','Caixa subterrânea','point'],['RADIO','Rádio / enlace','point'],['OTHER','Outro elemento de backbone','point']
+  ['CEO','Caixa de emenda','point'],['SUB','Caixa subterrânea','point'],['OTHER','Outro elemento de backbone','point']
 ];
 const emptyTech = {fiber_count:'24',cable_type:'ASU/ADSS',origin:'',destination:'',olt:'',pon_port:'',splitter_ratio:'1:8',cto_capacity:'16',cto_used:'0',fiber_number:'',attenuation_db:'',radio_brand:'',radio_model:'',frequency_ghz:'',channel_mhz:'',polarization:'',tx_power_dbm:'',antenna_gain_dbi:'',height_m:'',distance_km:'',capacity_mbps:'',ip_a:'',ip_b:'',vlan:'',notes:''};
 
@@ -42,7 +42,7 @@ export default function NetworkEngineering({ onBack }) {
   const [boxForm,setBoxForm]=useState({code:'',name:'',box_type:'CEO',capacity:24,location_description:'',notes:''});
   const [fusionForm,setFusionForm]=useState({box_id:'',cable_a_id:'',fiber_a:1,cable_b_id:'',fiber_b:1,attenuation_db:'',notes:''});
   const [splitterForm,setSplitterForm]=useState({code:'',name:'',ratio:'1:8',input_description:'',output_count:8,notes:''});
-  const [visibleLayers,setVisibleLayers]=useState({POP:true,MPLS_DEVICE:true,DIO:true,CEO:true,SUB:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:true,OTHER:true});
+  const [visibleLayers,setVisibleLayers]=useState({POP:true,MPLS_DEVICE:true,DIO:true,CEO:true,SUB:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:false,OTHER:true});
   const [projectSearch,setProjectSearch]=useState(''), [favoriteView,setFavoriteView]=useState('all'), [filtersOpen,setFiltersOpen]=useState(true), [drawCount,setDrawCount]=useState(0);
   const [kind,setKind]=useState('FIBER_CABLE'), [code,setCode]=useState(''), [name,setName]=useState('');
   const [tech,setTech]=useState(emptyTech), [geometry,setGeometry]=useState(null), [file,setFile]=useState(null);
@@ -186,7 +186,7 @@ export default function NetworkEngineering({ onBack }) {
     });
   }
   function generateAssetCode(targetKind=kind){
-    const prefixes={FIBER_CABLE:'FO',PTP_LINK:'PTP',POP:'POP',MPLS_DEVICE:'MPLS',DIO:'DIO',CEO:'CEO',SUB:'SUB',RADIO:'RAD',OTHER:'BACK'};
+    const prefixes={FIBER_CABLE:'FO',PTP_LINK:'PTP',POP:'POP',MPLS_DEVICE:'MPLS',DIO:'DIO',CEO:'CEO',SUB:'SUB',OTHER:'BACK'};
     const prefix=prefixes[targetKind]||'BACK';
     const used=assets.map(a=>String(a.code||'').toUpperCase());
     let n=1, candidate='';
@@ -323,10 +323,10 @@ export default function NetworkEngineering({ onBack }) {
   const set=(key,value)=>setTech(old=>({...old,[key]:value}));
   const line=TYPES.find(t=>t[0]===kind)?.[2]==='line';
   const ptp=kind==='PTP_LINK'||docType==='PTP';
-  const layerItems=[['POPs / datacenters','POP','▤'],['Equipamentos MPLS','MPLS_DEVICE','▥'],['DIOs','DIO','▤'],['Caixas de emenda','CEO','♧'],['Caixas subterrâneas','SUB','▤'],['Cabos de fibra','FIBER_CABLE','◎'],['Enlaces PTP','PTP_LINK','⌁'],['Rádios','RADIO','⌁'],['Outros elementos','OTHER','•']];
+  const layerItems=[['POPs / datacenters','POP','▤'],['Equipamentos MPLS','MPLS_DEVICE','▥'],['DIOs','DIO','▤'],['Caixas de emenda','CEO','♧'],['Caixas subterrâneas','SUB','▤'],['Cabos de fibra','FIBER_CABLE','◎'],['Enlaces PTP','PTP_LINK','⌁'],['Outros elementos','OTHER','•']];
   const toolButtonStyle={display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,minHeight:40,padding:'8px 12px',border:'1px solid #cbd5e1',borderRadius:9,background:'#f8fafc',color:'#1e293b',fontSize:13,fontWeight:650,whiteSpace:'nowrap',cursor:'pointer'};
   const toggleLayer=(type)=>setVisibleLayers(old=>({...old,[type]:!old[type]}));
-  const applyFavorite=(v)=>{setFavoriteView(v);const all={POP:true,MPLS_DEVICE:true,DIO:true,CEO:true,SUB:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:true,OTHER:true};const next=v==='ptp'?{...all,FIBER_CABLE:false,DIO:false,CEO:false,SUB:false}:v==='sites'?{...all,FIBER_CABLE:false,PTP_LINK:false}:all;setVisibleLayers(next);};
+  const applyFavorite=(v)=>{setFavoriteView(v);const all={POP:true,MPLS_DEVICE:true,DIO:true,CEO:true,SUB:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:false,OTHER:true};const next=v==='ptp'?{...all,FIBER_CABLE:false,DIO:false,CEO:false,SUB:false}:v==='sites'?{...all,FIBER_CABLE:false,PTP_LINK:false}:all;setVisibleLayers(next);};
   return <div className="panel module-view engineering">
     <div className="panel-head"><div><h2>Documentação de Backbone</h2><p>Inventário físico, rotas, fibras, caixas, DIOs, fusões e integração Zabbix</p></div><div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}><span className="tag">BACKBONE • FIBRA • MPLS</span><button type="button" className="refresh" onClick={onBack} aria-label="Voltar ao menu principal">← Menu principal</button></div></div>
     <nav aria-label="Atalhos da engenharia" style={{display:'flex',gap:8,flexWrap:'wrap',padding:'12px 0 16px',position:'sticky',top:0,zIndex:5,background:'var(--panel-bg, var(--card, #fff))'}}>
@@ -361,7 +361,7 @@ export default function NetworkEngineering({ onBack }) {
         {geometry&&<small className="engineering-hint">Geometria capturada e pronta para gravar.</small>}
       </section>
       <section className="engineering-card">
-        <h3><RadioTower size={17}/> Cadastro técnico de backbone</h3>
+        <h3><Network size={17}/> Cadastro técnico de backbone</h3>
         <label>Tipo de registro<select value={docType} onChange={e=>setDocType(e.target.value)}><option value="BACKBONE">Circuito / backbone</option><option value="PTP">Enlace ponto a ponto</option><option value="GENERAL">Documento técnico geral</option></select></label>
         <div className="engineering-two">
           <label>Ponta A / origem<input value={tech.origin} onChange={e=>set('origin',e.target.value)} placeholder="POP / datacenter / equipamento"/></label>
@@ -371,8 +371,6 @@ export default function NetworkEngineering({ onBack }) {
           <label>VLAN<input value={tech.vlan} onChange={e=>set('vlan',e.target.value)}/></label>
           <label>IP ponta A<input value={tech.ip_a} onChange={e=>set('ip_a',e.target.value)}/></label>
           <label>IP ponta B<input value={tech.ip_b} onChange={e=>set('ip_b',e.target.value)}/></label>
-          <label>Fabricante / rádio<input value={tech.radio_brand} onChange={e=>set('radio_brand',e.target.value)}/></label>
-          <label>Modelo / tecnologia<input value={tech.radio_model} onChange={e=>set('radio_model',e.target.value)}/></label>
           <label>Frequência (GHz)<input value={tech.frequency_ghz} onChange={e=>set('frequency_ghz',e.target.value)}/></label>
           <label>Canal (MHz)<input value={tech.channel_mhz} onChange={e=>set('channel_mhz',e.target.value)}/></label>
         </div>
