@@ -107,25 +107,29 @@ export default function NetworkEngineering({ onBack }) {
           const isCeo=item.asset_type==='CEO'||item.asset_type==='SPLICE_BOX'||/CEO|CAIXA.?EMENDA/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
           const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,cursor:'pointer',clickable:true,zIndex:isCeo?1000:undefined,label:{text:item.asset_type==='DIO'?'D':isCeo?'C':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:isCeo?11:8,fillColor:isCeo?'#d97706':color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
           const editButtonId='edit-asset-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
-          const renameCeoButtonId='rename-ceo-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
-          const info=new window.google.maps.InfoWindow({content:'<b>'+safe(item.name)+'</b><br>'+safe(item.code)+'<br>'+safe(item.asset_type)+'<br>'+Object.entries(props).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>')+'<br><button id="'+editButtonId+'" type="button" style="margin-top:8px;padding:6px 10px;cursor:pointer">Editar elemento</button>'+(isCeo?'<br><button id="'+renameCeoButtonId+'" type="button" style="margin-top:6px;padding:6px 10px;cursor:pointer">Nomear caixa de emenda existente</button>':'' )});
+          const ceoNameInputId='ceo-name-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
+          const ceoSaveButtonId='ceo-save-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
+          const details=Object.entries(props).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>');
+          const ceoEditor=isCeo?'<div style="margin-top:9px;min-width:220px"><label for="'+ceoNameInputId+'" style="display:block;font-size:12px;font-weight:700;margin-bottom:4px">Nome da caixa de emenda</label><input id="'+ceoNameInputId+'" type="text" value="'+safe(item.name||'')+'" placeholder="Ex.: CEO - Avenida Principal" style="box-sizing:border-box;width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px"><button id="'+ceoSaveButtonId+'" type="button" style="margin-top:7px;width:100%;padding:8px 10px;border:0;border-radius:6px;background:#d97706;color:#fff;font-weight:700;cursor:pointer">Salvar nome</button></div>':'';
+          const info=new window.google.maps.InfoWindow({content:'<div style="font:13px Arial,sans-serif;min-width:190px;color:#172033"><b style="font-size:14px">'+safe(item.name||'Elemento sem nome')+'</b><br><span style="color:#64748b">'+safe(item.code)+'</span><br>'+safe(item.asset_type)+(details?'<br><div style="margin-top:5px;color:#475569">'+details+'</div>':'')+(isCeo?ceoEditor:'<br><button id="'+editButtonId+'" type="button" style="margin-top:8px;padding:6px 10px;cursor:pointer">Editar elemento</button>')+'</div>'});
           info.addListener('domready',()=>{
             const button=document.getElementById(editButtonId);
-            if(button)button.onclick=async()=>{
-              await editAsset(item);info.close();
-            };
-            const renameButton=document.getElementById(renameCeoButtonId);
-            if(renameButton)renameButton.onclick=async()=>{
-              await renameSpliceBox(item);info.close();
+            if(button)button.onclick=async()=>{await editAsset(item);info.close();};
+            const saveCeoButton=document.getElementById(ceoSaveButtonId);
+            if(saveCeoButton)saveCeoButton.onclick=async()=>{
+              const input=document.getElementById(ceoNameInputId);
+              const nextName=input?.value?.trim();
+              if(!nextName){setError('Digite um nome para a caixa de emenda.');input?.focus();return;}
+              saveCeoButton.disabled=true;saveCeoButton.textContent='Salvando...';
+              try{
+                const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nextName})});
+                const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao nomear caixa de emenda.');
+                info.close();setMessage('Caixa de emenda nomeada: '+nextName);await loadData();
+              }catch(error){setError(error.message||'Falha ao nomear caixa de emenda.');saveCeoButton.disabled=false;saveCeoButton.textContent='Salvar nome';}
             };
           });
-          marker.addListener('click',async()=>{
-            if(isCeo){
-              selectCeo(item.id);
-              setMessage('Caixa de emenda selecionada. Informe o nome que deseja atribuir.');
-              await renameSpliceBox(item);
-              return;
-            }
+          marker.addListener('click',()=>{
+            if(isCeo)selectCeo(item.id);
             info.open({anchor:marker,map:map.current});
           });
           overlays.current.push(marker);
