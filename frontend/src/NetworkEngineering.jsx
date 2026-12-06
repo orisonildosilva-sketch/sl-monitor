@@ -86,15 +86,7 @@ export default function NetworkEngineering({ onBack }) {
           info.addListener('domready',()=>{
             const button=document.getElementById(editButtonId);
             if(button)button.onclick=async()=>{
-              const nextName=window.prompt('Novo nome do elemento:',item.name||'');
-              if(nextName===null||!nextName.trim())return;
-              try{
-                const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nextName.trim()})});
-                const result=await response.json();
-                if(!response.ok)throw new Error(result.detail||'Falha ao atualizar nome.');
-                setMessage('Nome do elemento atualizado.');
-                info.close();await loadData();
-              }catch(error){setError(error.message||'Falha ao atualizar nome.');}
+              await editAsset(item);info.close();
             };
           });
           marker.addListener('click',()=>{
@@ -193,6 +185,20 @@ export default function NetworkEngineering({ onBack }) {
       }
     });
   }
+  function generateAssetCode(targetKind=kind){
+    const prefixes={FIBER_CABLE:'FO',PTP_LINK:'PTP',POP:'POP',MPLS_DEVICE:'MPLS',DIO:'DIO',CEO:'CEO',SUB:'SUB',RADIO:'RAD',OTHER:'BACK'};
+    const prefix=prefixes[targetKind]||'BACK';
+    const used=assets.map(a=>String(a.code||'').toUpperCase());
+    let n=1, candidate='';
+    do{candidate=prefix+'-'+String(n).padStart(3,'0');n++;}while(used.includes(candidate)&&n<100000);
+    setCode(candidate);return candidate;
+  }
+  async function editAsset(item){
+    const nextCode=window.prompt('Código do elemento:',item.code||'');if(nextCode===null||!nextCode.trim())return;
+    const nextName=window.prompt('Nome do elemento:',item.name||'');if(nextName===null||!nextName.trim())return;
+    try{const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:nextCode.trim(),name:nextName.trim()})});const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao editar elemento.');setMessage('Código e nome atualizados: '+nextCode.trim());await loadData();}catch(error){setError(error.message||'Falha ao editar elemento.');}
+  }
+
   async function saveAsset(){
     if(!geometry||!code.trim()||!name.trim()){setError('Informe código, nome e desenhe o elemento no mapa.');return;}
     setSaving(true);setError('');
@@ -343,7 +349,7 @@ export default function NetworkEngineering({ onBack }) {
       <section className="engineering-card">
         <h3><MapPin size={17}/> Desenhar e cadastrar no mapa</h3>
         <label>Tipo de elemento<select value={kind} onChange={e=>{setKind(e.target.value);setGeometry(null);}}>{TYPES.map(t=><option key={t[0]} value={t[0]}>{t[1]}</option>)}</select></label>
-        <div className="engineering-two"><label>Código<input id="engineering-asset-code" value={code} onChange={e=>setCode(e.target.value)} placeholder="Ex.: FO-GRU-001 / PTP-001"/></label><label>Nome<input value={name} onChange={e=>setName(e.target.value)} placeholder="Nome do elemento"/></label></div>
+        <div className="engineering-two"><label>Código<div className="engineering-code-field"><input id="engineering-asset-code" value={code} onChange={e=>setCode(e.target.value)} placeholder="Código do elemento"/><button type="button" className="refresh" onClick={()=>generateAssetCode(kind)}>Gerar código</button></div></label><label>Nome<input value={name} onChange={e=>setName(e.target.value)} placeholder="Nome do elemento"/></label></div>
         <button className="refresh import-button" type="button" disabled={!ready} onClick={startDraw}> {line?'Iniciar desenho do traçado':'Marcar ponto no mapa'}</button>{line&&<button className="refresh" type="button" onClick={finishLine} disabled={drawCount<2}>Concluir traçado</button>}
         {kind==='FIBER_CABLE'&&<div className="engineering-two"><label>Fibras<select value={tech.fiber_count} onChange={e=>set('fiber_count',e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n}>{n}</option>)}</select></label><label>Tipo de cabo<input value={tech.cable_type} onChange={e=>set('cable_type',e.target.value)}/></label></div>}
         {kind==='PTP_LINK'&&<div className="engineering-two"><label>Frequência GHz<input value={tech.frequency_ghz} onChange={e=>set('frequency_ghz',e.target.value)} placeholder="Ex.: 6 / 11 / 18"/></label><label>Canal MHz<input value={tech.channel_mhz} onChange={e=>set('channel_mhz',e.target.value)}/></label><label>Capacidade Mbps<input value={tech.capacity_mbps} onChange={e=>set('capacity_mbps',e.target.value)}/></label><label>Distância km<input value={tech.distance_km} onChange={e=>set('distance_km',e.target.value)}/></label><label>Polarização<input value={tech.polarization} onChange={e=>set('polarization',e.target.value)}/></label><label>Potência TX dBm<input value={tech.tx_power_dbm} onChange={e=>set('tx_power_dbm',e.target.value)}/></label></div>}
@@ -634,7 +640,7 @@ export default function NetworkEngineering({ onBack }) {
       <div className="engineering-two"><label>Arquivo KML ou KMZ<input type="file" accept=".kml,.kmz" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><label>Fibras padrão na importação<select value={tech.fiber_count} onChange={e=>set('fiber_count',e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n}>{n}</option>)}</select></label></div>
       <div className="map-tools"><button className="refresh import-button" type="button" disabled={!file||saving} onClick={importKmz}>Importar para inventário</button><a className="refresh" href={API+'/api/v1/network/engineering/export/google-earth.kmz'}><Download size={15}/> Exportar KMZ engenharia</a><a className="refresh" href={API+'/api/v1/network/export/google-earth.kmz'}>Exportar KMZ backbone</a></div>
     </section>
-    <section className="engineering-card" id="engineering-records" style={{scrollMarginTop:80}}><h3>Elementos geográficos cadastrados ({assets.length})</h3><div className="engineering-records">{assets.filter(a=>(a.name+' '+a.code+' '+a.asset_type).toLowerCase().includes(projectSearch.toLowerCase())).slice(0,30).map(a=><div key={a.id}><b>{a.name}</b><span>{a.code} · {a.asset_type}</span></div>)}{!assets.length&&<p>Nenhum elemento técnico desenhado ainda.</p>}</div></section>
+    <section className="engineering-card" id="engineering-records" style={{scrollMarginTop:80}}><h3>Elementos geográficos cadastrados ({assets.length})</h3><div className="engineering-records">{assets.filter(a=>(a.name+' '+a.code+' '+a.asset_type).toLowerCase().includes(projectSearch.toLowerCase())).slice(0,100).map(a=><div key={a.id}><b>{a.name}</b><span>{a.code} · {a.asset_type}</span><button type="button" className="refresh" onClick={()=>editAsset(a)}>Editar</button></div>)}{!assets.length&&<p>Nenhum elemento técnico desenhado ainda.</p>}</div></section>
     <section className="engineering-card"><h3>Fichas técnicas salvas ({docs.length})</h3><div className="engineering-records">{docs.slice(0,20).map(d=><div key={d.id}><b>{d.title}</b><span>{d.document_type} · {new Date(d.updated_at).toLocaleString('pt-BR')}</span></div>)}{!docs.length&&<p>Nenhuma ficha técnica cadastrada.</p>}</div></section>
     {message&&<div className="import-result">{message}</div>}{error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}
     {toolPanel&&<div className="fiberdocs-tool-pop"><button onClick={()=>setToolPanel('')}>×</button><b>{toolPanel}</b><p>Ferramenta do módulo de engenharia da rede.</p>{toolPanel==='Buscar elemento'&&<input placeholder="Buscar por código ou nome..." value={projectSearch} onChange={e=>setProjectSearch(e.target.value)}/>}</div>}</div>;
