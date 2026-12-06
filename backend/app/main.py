@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="SL Monitor API", version="0.5.0",
               description="API de inventário, documentação e engenharia geográfica da rede Sem Limite Telecom.")
 app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in os.getenv("FRONTEND_ORIGIN", "").split(",") if origin.strip()], allow_credentials=True,
-                   allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type", "X-Connector-Key"])
+                   allow_methods=["GET", "POST", "PATCH"], allow_headers=["Authorization", "Content-Type", "X-Connector-Key"])
 app.include_router(network_router)
 app.include_router(engineering_router)
 
@@ -25,6 +25,33 @@ def initialize_network_database():
     global _latest_connector_report
     if os.getenv("DATABASE_URL"):
         apply_network_schema()
+        try:
+            # Backfill only CEO records without a code; never overwrite existing identifiers.
+            with connection() as conn:
+                rows = conn.execute("""
+                    SELECT id FROM network_map_assets
+                    WHERE asset_type='CEO' AND (code IS NULL OR btrim(code)='')
+                    ORDER BY created_at, id
+                """).fetchall()
+                used_codes = {
+                    str(row["code"]).strip().upper()
+                    for row in conn.execute("SELECT code FROM network_map_assets WHERE code IS NOT NULL").fetchall()
+                }
+                next_number = 1
+                for asset in rows:
+                    while f"CEO-{next_number:03d}" in used_codes:
+                        next_number += 1
+                    generated_code = f"CEO-{next_number:03d}"
+                    conn.execute(
+                        "UPDATE network_map_assets SET code=%s, updated_at=now() WHERE id=%s",
+                        (generated_code, asset["id"])
+                    )
+                    used_codes.add(generated_code)
+                    next_number += 1
+                if rows:
+                    logger.info("Códigos gerados para %s caixas CEO sem identificação.", len(rows))
+        except Exception as exc:
+            logger.exception("Falha ao gerar códigos para caixas CEO existentes: %s", type(exc).__name__)
         try:
             with connection() as conn:
                 row = conn.execute("SELECT report FROM connector_state WHERE id=1").fetchone()
