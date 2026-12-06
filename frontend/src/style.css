@@ -587,3 +587,30 @@ tbody tr:hover{background:#f6f9fc}
  .engineering-map-area .fiberdocs-top-tools.map-tools-vertical{top:68px !important;left:7px !important;width:44px !important;max-width:44px !important;gap:5px !important;padding:5px !important}
  .engineering-map-area .fiberdocs-top-tools.map-tools-vertical>button{width:34px !important;min-width:34px !important;max-width:34px !important;height:34px !important;min-height:34px !important;flex-basis:34px !important}
 }
+
+
+/* Plano de fusão: formulário mais forte e guiado */
+.ceo-fusion-diagram{background:#eef4f9;border:1px solid #c7d7e6;padding:18px}
+.ceo-diagram-head{background:#102f4d;color:#fff;padding:13px 15px;border-radius:10px;align-items:center}
+.ceo-diagram-head span{color:#d7e8f6;font-weight:700}
+.ceo-tray{border:1px solid #b8cadb;box-shadow:0 3px 12px rgba(16,47,77,.07);padding:15px}
+.ceo-tray-title{display:flex;align-items:center;gap:8px;background:#e8f1f8;color:#173d5c;padding:10px 12px;border-radius:8px;font-size:13px}
+.ceo-fiber-cell{background:#fff;border:1px solid #cbd8e4;border-radius:12px;padding:14px;box-shadow:0 2px 7px rgba(16,47,77,.05)}
+.ceo-fiber-identity{padding-bottom:10px;border-bottom:1px solid #e4ebf1}
+.ceo-fiber-identity b{font-size:15px;color:#102f4d}
+.ceo-fiber-identity small{font-size:12px;font-weight:600}
+.ceo-fiber-state{margin:10px 0 13px!important;background:#f4f7fa;padding:8px;border-radius:8px}
+.ceo-fiber-state select{font-size:13px;padding:9px;border-radius:7px}
+.ceo-field-group{margin-top:13px;padding:12px;background:#f7f9fc;border:1px solid #e0e8f0;border-radius:10px}
+.ceo-field-heading{font-size:11px;font-weight:900;letter-spacing:.55px;color:#285579;margin-bottom:10px}
+.ceo-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ceo-fiber-cell label{display:block;min-width:0;margin:9px 0 0;font-size:12px;font-weight:750;color:#334b61}
+.ceo-fiber-cell input{display:block;box-sizing:border-box;width:100%;min-width:0;margin-top:6px;padding:11px 12px;border:1px solid #bdccda;border-radius:8px;background:#fff;color:#102f4d;font-size:13px;font-weight:500}
+.ceo-fiber-cell input:focus{border-color:#1769aa;box-shadow:0 0 0 3px rgba(23,105,170,.12);outline:none}
+.ceo-fiber-cell input::placeholder{color:#91a0ad}
+.ceo-fiber-cell .ceo-full-field{margin-top:0}
+.ceo-generate-button{margin-top:9px;padding:9px 13px;border:0;border-radius:8px;background:#1769aa;color:#fff;font-size:12px;font-weight:800}
+.ceo-generate-button:hover{background:#125487}
+.ceo-fiber-cell .ceo-field-group:nth-of-type(4){background:#f0f7ff;border-color:#c8def1}
+.ceo-fusion-diagram>.import-button{width:100%;justify-content:center;padding:13px;margin-top:12px;font-weight:800}
+@media(max-width:700px){.ceo-field-grid{grid-template-columns:1fr}.ceo-fiber-grid{grid-template-columns:1fr}.ceo-fiber-cell{padding:12px}.ceo-fusion-diagram{padding:10px}.ceo-tray{padding:9px}}
