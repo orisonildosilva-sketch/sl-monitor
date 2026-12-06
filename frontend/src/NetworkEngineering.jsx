@@ -120,52 +120,46 @@ export default function NetworkEngineering({ onBack }) {
                 if(editLineButton)editLineButton.onclick=()=>{
                   const originalPath=line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
                   info.close();
-                  const token=String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
                   const controls=map.current.controls[window.google.maps.ControlPosition.TOP_CENTER];
-                  let panel=null, moveHandle=null, moveListener=null;
+                  let panel=null, savingGeometry=false;
+                  const currentPath=()=>line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
                   const removePanel=()=>{if(panel){const i=controls.getArray().indexOf(panel);if(i>=0)controls.removeAt(i);panel=null;}};
-                  const addButton=(label,onClick)=>{
+                  const addButton=(label,onClick,primary=false)=>{
                     const button=document.createElement('button');button.type='button';button.textContent=label;
-                    button.style.cssText='padding:8px 12px;margin:4px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#172033;font-weight:600;cursor:pointer;box-shadow:0 1px 4px #0002';
+                    button.style.cssText='padding:8px 12px;margin:4px;border:1px solid '+(primary?'#1d4ed8':'#cbd5e1')+';border-radius:7px;background:'+(primary?'#2563eb':'#fff')+';color:'+(primary?'#fff':'#172033')+';font-weight:700;cursor:pointer;box-shadow:0 1px 4px #0002';
                     button.addEventListener('click',onClick);panel.appendChild(button);return button;
                   };
                   const showPanel=(heading,description)=>{
                     removePanel();panel=document.createElement('div');
-                    panel.style.cssText='margin:12px auto 0;padding:10px 12px;background:#fff;border:1px solid #cbd5e1;border-radius:9px;box-shadow:0 3px 12px #0003;color:#172033;font:13px Arial,sans-serif;text-align:center;max-width:min(94vw,520px)';
-                    const title=document.createElement('div');title.textContent=heading;title.style.cssText='font-weight:700;margin-bottom:4px';
-                    const detail=document.createElement('div');detail.textContent=description;detail.style.cssText='margin-bottom:5px';
+                    panel.style.cssText='margin:12px auto 0;padding:10px 12px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 3px 14px #0004;color:#172033;font:13px Arial,sans-serif;text-align:center;max-width:min(96vw,620px);pointer-events:auto';
+                    const title=document.createElement('div');title.textContent=heading;title.style.cssText='font-weight:800;margin-bottom:5px';
+                    const detail=document.createElement('div');detail.textContent=description;detail.style.cssText='margin-bottom:7px';
                     panel.append(title,detail);controls.push(panel);
                   };
-                  const cleanup=()=>{line.setEditable(false);if(moveListener)window.google.maps.event.removeListener(moveListener);if(moveHandle)moveHandle.setMap(null);removePanel();};
+                  const cleanup=()=>{line.setEditable(false);line.setDraggable(false);removePanel();};
+                  const restore=()=>{line.setPath(originalPath);line.setEditable(false);line.setDraggable(false);showPanel('Alterações descartadas','O traçado voltou exatamente à posição original.');addButton('Fechar',cleanup);};
                   const save=async()=>{
-                    const coordinates=line.getPath().getArray().map(point=>[point.lng(),point.lat()]);
+                    if(savingGeometry)return;
+                    const coordinates=currentPath().map(point=>[point.lng,point.lat]);
+                    if(coordinates.length<2){setError('A fibra precisa ter pelo menos dois pontos.');return;}
+                    savingGeometry=true;
                     try{
                       const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/geometry',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({geometry:{type:'LineString',coordinates}})});
                       const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar o novo traçado.');
-                      cleanup();setMessage('Traçado da fibra atualizado no mapa.');await loadData();
-                    }catch(error){setError(error.message||'Falha ao salvar o traçado.');}
+                      cleanup();setMessage('Traçado '+(item.code||item.name)+' salvo com sucesso.');await loadData();
+                    }catch(error){savingGeometry=false;setError(error.message||'Falha ao salvar o traçado.');}
                   };
-                  const actionButtons=()=>{
-                    addButton('Salvar traçado',save);
-                    addButton('Cancelar',()=>{line.setPath(originalPath);cleanup();});
+                  const actionButtons=()=>{addButton('Salvar alterações',save,true);addButton('Restaurar original',restore);addButton('Cancelar / fechar',()=>{line.setPath(originalPath);cleanup();});};
+                  const setMode=(next)=>{
+                    line.setEditable(next==='points');line.setDraggable(next==='move');
+                    if(next==='points')showPanel('Editando pontos · '+(item.code||item.name),'Arraste os vértices. Para inserir ponto, arraste o ponto intermediário entre dois vértices.');
+                    else showPanel('Movendo fibra inteira · '+(item.code||item.name),'Segure a própria linha e arraste. O formato e as curvas serão preservados.');
+                    actionButtons();
                   };
-                  showPanel('Editar fibra '+safe(item.code),'Escolha como deseja alterar o traçado.');
-                  addButton('Editar pontos',()=>{
-                    line.setEditable(true);
-                    showPanel('Editando pontos — '+safe(item.code),'Arraste os vértices da linha para ajustar o caminho.');
-                    actionButtons();
-                  });
-                  addButton('Mover linha inteira',()=>{
-                    const anchor=originalPath[Math.floor(originalPath.length/2)];
-                    moveHandle=new window.google.maps.Marker({map:map.current,position:anchor,draggable:true,title:'Arraste para mover toda a fibra',label:{text:'↔',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#2563eb',fillOpacity:1,strokeColor:'#fff',strokeWeight:2},zIndex:1500});
-                    moveListener=moveHandle.addListener('drag',()=>{
-                      const p=moveHandle.getPosition();
-                      const deltaLat=p.lat()-anchor.lat,deltaLng=p.lng()-anchor.lng;
-                      line.setPath(originalPath.map(point=>({lat:point.lat+deltaLat,lng:point.lng+deltaLng})));
-                    });
-                    showPanel('Movendo fibra '+safe(item.code),'Arraste o marcador azul. O formato da linha será preservado.');
-                    actionButtons();
-                  });
+                  showPanel('Editar fibra · '+(item.code||item.name),'Escolha uma operação. A linha ficará destacada enquanto estiver em edição.');
+                  addButton('Editar pontos / curvas',()=>setMode('points'),true);
+                  addButton('Mover linha inteira',()=>setMode('move'));
+                  addButton('Cancelar',cleanup);
                 };
                 const ruptureButton=document.getElementById(ruptureId);
                 if(ruptureButton)ruptureButton.onclick=async()=>{
