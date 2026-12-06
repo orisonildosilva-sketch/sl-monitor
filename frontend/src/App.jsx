@@ -23,11 +23,23 @@ function interfaceState(host) {
 
 function GoogleNetworkMap() {
   const mapRef = React.useRef(null);
+  const mapInstance = React.useRef(null);
+  const drawing = React.useRef([]);
   const [mapError, setMapError] = useState('');
+  const [mapReady, setMapReady] = useState(false);
   const [mapCounts, setMapCounts] = useState({pops:0, links:0, cables:0});
+  const [file, setFile] = useState(null);
+  const [fiberCount, setFiberCount] = useState('24');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [drawMode, setDrawMode] = useState(false);
+
   useEffect(() => {
     const key = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
-    if (!key) { setMapError('Chave Google Maps não encontrada. Configure VITE_GOOGLE_MAPS_API_KEY no serviço frontend do Railway DEV e faça o deploy.'); return; }
+    if (!key) {
+      setMapError('O mapa depende da chave Google Maps. O painel de importação continua disponível; configure VITE_GOOGLE_MAPS_API_KEY no serviço frontend do Railway DEV para ativar o satélite e as ferramentas de desenho.');
+      return;
+    }
     let cancelled = false;
     const load = async () => {
       try {
@@ -37,51 +49,116 @@ function GoogleNetworkMap() {
             if (existing) { existing.addEventListener('load', resolve, {once:true}); existing.addEventListener('error', reject, {once:true}); return; }
             const script = document.createElement('script');
             script.dataset.googleMaps = 'sl-monitor';
-            script.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&v=weekly';
+            script.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&v=weekly&libraries=drawing';
             script.async = true; script.defer = true; script.onload = resolve; script.onerror = reject;
             document.head.appendChild(script);
           });
         }
         if (cancelled || !mapRef.current) return;
         const map = new window.google.maps.Map(mapRef.current, {
-          center: {lat:-23.4543,lng:-46.5337}, zoom: 10,
-          mapTypeId: 'satellite', streetViewControl:false, mapTypeControl:true,
-          fullscreenControl:true, mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid','terrain']}
+          center: {lat:-23.4543,lng:-46.5337}, zoom: 10, mapTypeId: 'satellite',
+          streetViewControl:false, mapTypeControl:true, fullscreenControl:true,
+          mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid','terrain']}
         });
+        mapInstance.current = map;
         const [sitesRes, linksRes] = await Promise.all([
           fetch(API + '/api/v1/network/sites'), fetch(API + '/api/v1/network/links')
         ]);
         const [sitesData, linksData] = await Promise.all([sitesRes.json(),linksRes.json()]);
-        if (!sitesRes.ok || !linksRes.ok) throw new Error('Não foi possível carregar POPs e enlaces. Verifique banco e migrações.');
+        if (!sitesRes.ok || !linksRes.ok) throw new Error('Não foi possível carregar POPs e enlaces. Verifique a API e o banco.');
         const sites = sitesData.items || [], links = linksData.items || [];
         const bounds = new window.google.maps.LatLngBounds();
         let points = 0, routes = 0;
         sites.forEach(site => {
           if (site.latitude == null || site.longitude == null) return;
           const position = {lat:Number(site.latitude),lng:Number(site.longitude)};
-          const marker = new window.google.maps.Marker({position,map,title:site.name, label:{text:'P',color:'#fff'}});
-          const info = new window.google.maps.InfoWindow({content:'<strong>'+String(site.name).replace(/[&<>"]/g,'')+'</strong><br>'+String(site.code || '').replace(/[&<>"]/g,'')+'<br>'+String(site.site_type || '')});
+          const marker = new window.google.maps.Marker({position,map,title:site.name,label:{text:'P',color:'#fff'}});
+          const info = new window.google.maps.InfoWindow({content:'<strong>'+String(site.name).replace(/[&<>"]/g,'')+'</strong><br>'+String(site.code || '').replace(/[&<>"]/g,'')});
           marker.addListener('click',()=>info.open({anchor:marker,map}));
           bounds.extend(position); points++;
         });
         links.forEach(link => {
           const geometry = link.route_geojson;
           if (!geometry?.coordinates) return;
-          const path = geometry.coordinates.map(([lng,lat])=>({lat:Number(lat),lng:Number(lng)}));
+          const coords = geometry.type === 'MultiLineString' ? geometry.coordinates.flat() : geometry.coordinates;
+          const path = coords.map(([lng,lat])=>({lat:Number(lat),lng:Number(lng)}));
           if (path.length < 2) return;
           new window.google.maps.Polyline({path,map,geodesic:true,strokeColor:'#ff8a24',strokeOpacity:.95,strokeWeight:4});
           path.forEach(p=>bounds.extend(p)); routes++;
         });
         setMapCounts({pops:points,links:routes,cables:0});
         if (points || routes) map.fitBounds(bounds);
+        setMapReady(true);
       } catch (err) { if (!cancelled) setMapError(err.message || 'Falha ao carregar Google Maps.'); }
     };
     load();
     return () => { cancelled = true; };
   }, []);
+
+  async function importKml() {
+    if (!file) return;
+    setBusy(true); setMessage('');
+    try {
+      const body = new FormData(); body.append('file', file);
+      const response = await fetch(API + '/api/v1/network/import/google-earth?fiber_count=' + fiberCount,{method:'POST',body});
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail || 'Falha na importação.');
+      setMessage('Importação concluída: ' + payload.pontos_importados + ' POP(s), ' + payload.linhas_importadas + ' traçado(s). Atualize o mapa para visualizar.');
+      setFile(null);
+      if (mapInstance.current) window.location.reload();
+    } catch (err) { setMessage(err.message || 'Falha na importação.'); }
+    finally { setBusy(false); }
+  }
+
+  function toggleDrawing() {
+    if (!mapReady || !mapInstance.current || !window.google?.maps?.drawing) return;
+    if (!drawMode) {
+      const manager = new window.google.maps.drawing.DrawingManager({
+        drawingMode: window.google.maps.drawing.OverlayType.POLYLINE,
+        drawingControl: false,
+        polylineOptions: {strokeColor:'#ff8a24',strokeOpacity:1,strokeWeight:4,editable:true}
+      });
+      manager.setMap(mapInstance.current);
+      manager.addListener('overlaycomplete', event => {
+        if (event.type === 'polyline') drawing.current.push(event.overlay);
+        manager.setDrawingMode(window.google.maps.drawing.OverlayType.POLYLINE);
+      });
+      drawing.current.push(manager);
+      setDrawMode(true);
+    } else {
+      const manager = drawing.current.find(item => item?.setDrawingMode);
+      if (manager) manager.setDrawingMode(null);
+      setDrawMode(false);
+    }
+  }
+
+  function exportDrawnKml() {
+    const placemarks = drawing.current.filter(item => item?.getPath).map((line,index) => {
+      const coords = line.getPath().getArray().map(p => p.lng()+','+p.lat()+',0').join(' ');
+      return '<Placemark><name>Traçado desenhado '+(index+1)+'</name><LineString><tessellate>1</tessellate><coordinates>'+coords+'</coordinates></LineString></Placemark>';
+    });
+    if (!placemarks.length) { setMessage('Desenhe pelo menos uma linha antes de exportar.'); return; }
+    const kml = '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+placemarks.join('')+'</Document></kml>';
+    const url = URL.createObjectURL(new Blob([kml],{type:'application/vnd.google-earth.kml+xml'}));
+    const a = document.createElement('a'); a.href=url; a.download='sem-limite-tracados.kml'; a.click(); URL.revokeObjectURL(url);
+    setMessage('KML dos traçados desenhados exportado. Para gravar no inventário, importe o KML pelo painel abaixo.');
+  }
+
   return <section className="panel module-view map-panel">
-    <div className="panel-head"><div><h2>Mapa geográfico da rede</h2><p>Imagem de satélite • POPs e rotas reais cadastradas no inventário</p></div><span className="tag">GOOGLE MAPS</span></div>
-    {mapError ? <div className="error-banner"><AlertTriangle size={16}/>{mapError}</div> : <div ref={mapRef} className="network-map" />}
+    <div className="panel-head"><div><h2>Mapa geográfico da rede</h2><p>Satélite • POPs cadastrados • enlaces com geometria • desenho de rotas</p></div><span className="tag">GOOGLE MAPS</span></div>
+    {mapError && <div className="error-banner"><AlertTriangle size={16}/>{mapError}</div>}
+    <div ref={mapRef} className="network-map" />
+    <div className="map-tools">
+      <button className="refresh" type="button" onClick={toggleDrawing} disabled={!mapReady}>{drawMode ? 'Finalizar desenho' : 'Desenhar rota de fibra'}</button>
+      <button className="refresh" type="button" onClick={exportDrawnKml}>Exportar desenho KML</button>
+      <span className="module-message">Desenhos novos são exportados como KML; para persistir no inventário, importe o arquivo abaixo.</span>
+    </div>
+    <div className="import-tool">
+      <label className="import-field">Importar arquivo KML / KMZ<input type="file" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" onChange={e=>setFile(e.target.files?.[0] || null)}/></label>
+      <label className="import-field">Fibras por cabo<select value={fiberCount} onChange={e=>setFiberCount(e.target.value)}>{[12,24,36,48,60,72].map(n=><option key={n} value={n}>{n} fibras</option>)}</select></label>
+      <button className="refresh import-button" type="button" disabled={!file || busy} onClick={importKml}>{busy ? 'Importando...' : 'Importar para o inventário'}</button>
+    </div>
+    {message && <div className="import-result"><p>{message}</p></div>}
     <div className="map-legend"><span><i className="map-pin"/> POPs: {mapCounts.pops}</span><span><i className="map-line"/> Enlaces com rota: {mapCounts.links}</span><small>Rotas sem geometria cadastrada não são desenhadas.</small></div>
   </section>;
 }
