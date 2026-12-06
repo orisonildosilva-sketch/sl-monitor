@@ -47,11 +47,22 @@ def health():
 def dashboard_summary():
     report = _latest_connector_report or {}
     hosts = report.get("hosts", [])
+    enabled_hosts = sum(1 for h in hosts if str(h.get("status")) == "0")
+    available_interfaces = sum(
+        1 for h in hosts for interface in (h.get("interfaces") or [])
+        if str(interface.get("available")) == "1"
+    )
+    unavailable_interfaces = sum(
+        1 for h in hosts for interface in (h.get("interfaces") or [])
+        if str(interface.get("available")) == "2"
+    )
     return {"environment": "development", "source_connected": bool(report),
             "source_version": report.get("zabbix_version", "unknown"), "hosts_total": len(hosts),
-            "hosts_available": sum(1 for h in hosts if str(h.get("status")) == "0"),
+            "hosts_enabled": enabled_hosts, "interfaces_available": available_interfaces,
+            "interfaces_unavailable": unavailable_interfaces,
             "links_total": 0, "active_alerts": 0, "last_connector_seen": report.get("received_at"),
-            "notice": "Dados recebidos pelo conector local." if report else "Aguardando o primeiro envio do conector local."}
+            "notice": "Dados recebidos pelo conector local." if report else "Aguardando o primeiro envio do conector local.",
+            "availability_note": "Hosts habilitados e disponibilidade de interfaces são indicadores diferentes."}
 
 @app.get("/api/v1/integrations/zabbix/status", tags=["integrations"])
 async def zabbix_status():
