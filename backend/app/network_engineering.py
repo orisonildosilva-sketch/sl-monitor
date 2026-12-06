@@ -37,6 +37,23 @@ def list_assets():
             FROM network_map_assets ORDER BY name""").fetchall()
     return {"items": [dict(row) for row in rows]}
 
+class AssetNameUpdate(BaseModel):
+    name: str = Field(min_length=1, max_length=180)
+
+@router.patch("/assets/{asset_id}")
+def update_asset_name(asset_id: str, data: AssetNameUpdate):
+    guard()
+    with connection() as conn:
+        row = conn.execute("""UPDATE network_map_assets
+            SET name=%s, updated_at=now()
+            WHERE id=%s
+            RETURNING id,code,name,asset_type,properties,
+                ST_AsGeoJSON(geom)::json AS geometry,created_at,updated_at""",
+            (data.name.strip(), asset_id)).fetchone()
+    if not row:
+        raise HTTPException(404, "Elemento do mapa não encontrado.")
+    return dict(row)
+
 @router.post("/assets", status_code=201)
 def create_asset(data: AssetIn):
     guard()
