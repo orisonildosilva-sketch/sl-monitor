@@ -254,3 +254,8 @@ A seleção de CEO, SUB, DIO, POP e equipamento MPLS inicia o modo de desenho de
 ## Fluxo de cadastro de cabos e enlaces — 06/12/2026
 
 Após marcar pelo menos dois pontos e acionar **Concluir traçado**, o sistema grava a geometria no estado do formulário e rola automaticamente até **Desenhar e cadastrar no mapa**, posicionando o foco no campo Código. O usuário informa Código e Nome, preenche os dados técnicos (quantidade de fibras para cabo; frequência/capacidade para PTP, conforme aplicável) e seleciona **Salvar elemento no mapa**. O salvamento exige geometria, código e nome; após resposta de sucesso, a lista de elementos é recarregada.
+
+
+## Gerador de códigos e edição do inventário — 06/12/2026
+
+O formulário de desenho oferece **Gerar código** para todos os tipos de ativos geográficos. Os prefixos são FO (cabo óptico), PTP (enlace), POP, MPLS, DIO, CEO, SUB, RAD e BACK (outros). A numeração procura o próximo código livre na lista carregada. O inventário apresenta ação **Editar** em cada registro, permitindo alterar código e nome; o mesmo recurso está disponível ao abrir um marcador no mapa. O endpoint `PATCH /api/v1/network/engineering/assets/{asset_id}` atualiza código e nome, sem alterar geometria ou propriedades técnicas.
