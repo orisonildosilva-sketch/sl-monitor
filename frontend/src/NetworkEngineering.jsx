@@ -347,6 +347,14 @@ export default function NetworkEngineering({ onBack }) {
       setDrawCount(drawPath.current.length);finishLine();
     });
   }
+  function generateBoxCode(targetType=boxForm.box_type){
+    const prefix=targetType==='CEO'?'CEO':'SUB';
+    const used=[...assets,...spliceBoxes].map(a=>String(a.code||'').toUpperCase());
+    let n=1,candidate='';
+    do{candidate=prefix+'-'+String(n).padStart(3,'0');n++;}while(used.includes(candidate)&&n<100000);
+    setBoxForm(old=>({...old,code:candidate}));
+    return candidate;
+  }
   function generateAssetCode(targetKind=kind){
     const prefixes={FIBER_CABLE:'FO',PTP_LINK:'PTP',POP:'POP',MPLS_DEVICE:'MPLS',DIO:'DIO',CEO:'CEO',SUB:'SUB',OTHER:'BACK'};
     const prefix=prefixes[targetKind]||'BACK';
@@ -840,8 +848,8 @@ export default function NetworkEngineering({ onBack }) {
       <button className="refresh import-button" disabled={saving} onClick={()=>submitFiber('cables',{...cableForm,fiber_count:Number(cableForm.fiber_count),length_m:cableForm.length_m?Number(cableForm.length_m):null},()=>setCableForm({code:'',name:'',cable_type:'ASU/ADSS',fiber_count:24,origin:'',destination:'',status:'INSTALLED',length_m:'',notes:''}),['code','name'])}>Cadastrar cabo</button>
       <div className="engineering-records">{fiberCables.map(c=><div key={c.id}><b>{c.code} · {c.name}</b><span>{c.cable_type} · {c.fiber_count} fibras · {c.status} · {c.origin||'Origem não informada'} → {c.destination||'Destino não informado'}</span></div>)}</div></>}
       {fiberTab==='caixas'&&<><div className="engineering-two">
-        <label>Código<input value={boxForm.code} onChange={e=>setBoxForm({...boxForm,code:e.target.value})}/></label><label>Nome<input value={boxForm.name} onChange={e=>setBoxForm({...boxForm,name:e.target.value})}/></label>
-        <label>Tipo<select value={boxForm.box_type} onChange={e=>setBoxForm({...boxForm,box_type:e.target.value})}><option value="CEO">Caixa de emenda</option><option value="SUB">Caixa subterrânea</option></select></label>
+        <label>Código<div className="engineering-code-field"><input value={boxForm.code} onChange={e=>setBoxForm({...boxForm,code:e.target.value})} placeholder={boxForm.box_type==='CEO'?'CEO-001':'SUB-001'}/><button type="button" className="refresh code-generator-button" onClick={()=>generateBoxCode(boxForm.box_type)}>＋ Gerar código {boxForm.box_type}</button></div></label><label>Nome<input value={boxForm.name} onChange={e=>setBoxForm({...boxForm,name:e.target.value})}/></label>
+        <label>Tipo<select value={boxForm.box_type} onChange={e=>{const nextType=e.target.value;setBoxForm(old=>({...old,box_type:nextType,code:/^(CEO|SUB)-\\d+$/i.test(old.code)?'':old.code}));if(!boxForm.code.trim()||/^(CEO|SUB)-\\d+$/i.test(boxForm.code.trim()))window.setTimeout(()=>generateBoxCode(nextType),0);}}><option value="CEO">Caixa de emenda</option><option value="SUB">Caixa subterrânea</option></select></label>
         <label>Capacidade de fusões<input type="number" value={boxForm.capacity} onChange={e=>setBoxForm({...boxForm,capacity:Number(e.target.value)})}/></label>
         <label>Localização<input value={boxForm.location_description} onChange={e=>setBoxForm({...boxForm,location_description:e.target.value})}/></label>
       </div><button className="refresh import-button" disabled={saving} onClick={()=>submitFiber('boxes',boxForm,()=>setBoxForm({code:'',name:'',box_type:'CEO',capacity:24,location_description:'',notes:''}),['code','name'])}>Cadastrar caixa</button>
