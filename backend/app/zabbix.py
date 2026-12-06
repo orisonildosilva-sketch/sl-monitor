@@ -12,7 +12,7 @@ class ZabbixClient:
     def __init__(self) -> None:
         self.url = os.getenv(
             "ZABBIX_URL",
-            "http://177.91.165.47/zabbix/api_jsonrpc.php",
+            "",
         )
         self.username = os.getenv("ZABBIX_USERNAME", "")
         self.password = os.getenv("ZABBIX_PASSWORD", "")
