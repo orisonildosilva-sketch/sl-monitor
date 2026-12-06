@@ -74,6 +74,19 @@ export default function NetworkEngineering() {
       }
     });
   }
+  useEffect(()=>{
+    const refreshFiberStatus=async()=>{
+      try{
+        const response=await fetch(API+'/api/v1/network/engineering/fiber/monitoring/status');
+        if(!response.ok)return;
+        const data=await response.json();
+        setFiberMonitorStatuses(data.items||[]);
+      }catch(e){/* Mantém o último estado conhecido; o backend marca dados antigos como UNKNOWN. */}
+    };
+    const timer=window.setInterval(refreshFiberStatus,30000);
+    return()=>window.clearInterval(timer);
+  },[]);
+
   // O inventário e os formulários não podem depender do Google Maps.
   // Carrega os dados da engenharia mesmo quando a chave do mapa não está configurada.
   useEffect(()=>{loadData();},[]);
