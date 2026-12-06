@@ -234,7 +234,7 @@ export default function App() {
   }, [hosts, search, filter]);
   const connected = zabbix?.connected === true || summary?.source_connected === true;
 
-  return <div className="shell">
+  return <div className={"shell " + (activePage === "engineering" ? "fiberdocs-shell" : "")}>
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark"><Activity size={24}/></div><div><b>SEM LIMITE</b><span>TELECOM</span></div></div>
       <div className="nav-label">OPERAÇÃO</div>
