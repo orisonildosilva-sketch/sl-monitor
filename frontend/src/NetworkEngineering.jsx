@@ -20,6 +20,9 @@ export default function NetworkEngineering({ onBack }) {
   const [fiberCables,setFiberCables]=useState([]), [spliceBoxes,setSpliceBoxes]=useState([]), [fusions,setFusions]=useState([]), [ceoPlans,setCeoPlans]=useState([]);
   const [dioRecords,setDioRecords]=useState([]);
   const [dioForm,setDioForm]=useState({code:'',name:'',site:'',rack:'',position:'',port_count:24,connector:'SC/APC',notes:''});
+  const [selectedDioId,setSelectedDioId]=useState('');
+  const [dioPortForm,setDioPortForm]=useState({number:1,connection_id:'',manual_id:false,fiber_id:'',switch_id:'',switch_port_id:'',switch_port_manual:''});
+  const [dioSwitchPorts,setDioSwitchPorts]=useState([]);
   const [selectedCeoId,setSelectedCeoId]=useState('');
   const [ceoPlan,setCeoPlan]=useState({fiber_count:12,tray_count:1,notes:'',fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
   const [fiberTab,setFiberTab]=useState('cabos');
@@ -446,6 +449,37 @@ export default function NetworkEngineering({ onBack }) {
           }catch(e){setError(e.message||'Falha ao cadastrar DIO.');}finally{setSaving(false);}
         }}>Cadastrar DIO e gerar portas</button>
         <div className="engineering-records">{dioRecords.map(d=><div key={d.id}><b>{d.data.code} · {d.data.name}</b><span>{d.data.site} · Rack {d.data.rack||'—'} · posição {d.data.position||'—'} · {d.data.port_count} portas {d.data.connector} · {d.data.ports?.filter(p=>p.status==='ASSIGNED').length||0} vinculadas</span><small>{d.data.notes||'Sem observações'}</small></div>)}{!dioRecords.length&&<p>Nenhum DIO cadastrado.</p>}</div>
+        <div className="engineering-card" style={{marginTop:16}}>
+          <h4>Vincular porta do DIO à fibra e ao switch</h4>
+          <label>Selecionar DIO<select value={selectedDioId} onChange={e=>{
+            const id=e.target.value;setSelectedDioId(id);
+            const rec=dioRecords.find(x=>x.id===id),port=rec?.data?.ports?.[0]||{},code=rec?.data?.code||'DIO';
+            setDioPortForm({number:1,connection_id:port.connection_id||code+'-P001',manual_id:false,fiber_id:port.fiber_id||'',switch_id:port.switch_id||'',switch_port_id:port.switch_port_id||'',switch_port_manual:port.switch_port_manual||''});setDioSwitchPorts([]);
+          }}><option value="">Selecione um DIO</option>{dioRecords.map(d=><option key={d.id} value={d.id}>{d.data.code} · {d.data.name}</option>)}</select></label>
+          {selectedDioId&&(()=>{
+            const rec=dioRecords.find(x=>x.id===selectedDioId),ports=rec?.data?.ports||[];
+            return <div className="engineering-two">
+              <label>Porta do DIO<select value={dioPortForm.number} onChange={e=>{const number=Number(e.target.value),port=ports.find(p=>p.number===number)||{};setDioPortForm(old=>({...old,number,connection_id:port.connection_id||rec.data.code+'-P'+String(number).padStart(3,'0'),fiber_id:port.fiber_id||'',switch_id:port.switch_id||'',switch_port_id:port.switch_port_id||'',switch_port_manual:port.switch_port_manual||''}));}}>{Array.from({length:Math.max(1,Number(rec?.data?.port_count)||1)},(_,i)=>i+1).map(n=><option key={n} value={n}>Porta {n}{ports.find(p=>p.number===n)?.status==='ASSIGNED'?' · vinculada':''}</option>)}</select></label>
+              <label>ID da conexão<input value={dioPortForm.connection_id} onChange={e=>setDioPortForm({...dioPortForm,connection_id:e.target.value})}/></label>
+              <label><input type="checkbox" checked={dioPortForm.manual_id} onChange={e=>setDioPortForm(old=>({...old,manual_id:e.target.checked,connection_id:e.target.checked?'':rec.data.code+'-P'+String(old.number).padStart(3,'0')}))}/> Informar ID manualmente</label>
+              <label>Identificação da fibra<input value={dioPortForm.fiber_id} onChange={e=>setDioPortForm({...dioPortForm,fiber_id:e.target.value})} placeholder="Ex.: CAB-001-F12"/></label>
+              <label>Switch / equipamento<select value={dioPortForm.switch_id} onChange={async e=>{const id=e.target.value;setDioPortForm(old=>({...old,switch_id:id,switch_port_id:''}));setDioSwitchPorts([]);if(id){try{const response=await fetch(API+'/api/v1/network/devices/'+id+'/ports'),result=await response.json();if(response.ok)setDioSwitchPorts(result.items||[]);else setError(result.detail||'Falha ao carregar portas do switch.');}catch(err){setError(err.message||'Falha ao carregar portas do switch.');}}}}><option value="">Sem vínculo com equipamento</option>{opticalDevices.map(d=><option key={d.id} value={d.id}>{d.display_name||d.hostname}</option>)}</select></label>
+              <label>Porta do switch<select value={dioPortForm.switch_port_id} onChange={e=>setDioPortForm({...dioPortForm,switch_port_id:e.target.value,switch_port_manual:''})}><option value="">Selecione uma porta</option>{dioSwitchPorts.map(p=><option key={p.id} value={p.id}>{p.port_name}</option>)}</select></label>
+              <label>Porta / identificação manual<input value={dioPortForm.switch_port_manual} onChange={e=>setDioPortForm({...dioPortForm,switch_port_manual:e.target.value})} placeholder="Ex.: 10GE1/0/24"/></label>
+              <button className="refresh import-button" disabled={saving||!dioPortForm.connection_id.trim()} onClick={async()=>{
+                setSaving(true);setError('');
+                try{
+                  const nextPorts=Array.from({length:Math.max(1,Number(rec.data.port_count)||1)},(_,i)=>ports.find(p=>p.number===i+1)||({number:i+1,connector:rec.data.connector,status:'UNASSIGNED'}));
+                  nextPorts[dioPortForm.number-1]={...nextPorts[dioPortForm.number-1],number:dioPortForm.number,connection_id:dioPortForm.connection_id.trim(),id_mode:dioPortForm.manual_id?'MANUAL':'AUTO',fiber_id:dioPortForm.fiber_id.trim(),switch_id:dioPortForm.switch_id||null,switch_port_id:dioPortForm.switch_port_id||null,switch_port_manual:dioPortForm.switch_port_manual.trim(),status:(dioPortForm.fiber_id||dioPortForm.switch_id||dioPortForm.switch_port_manual)?'ASSIGNED':'UNASSIGNED'};
+                  const data={...rec.data,ports:nextPorts},response=await fetch(API+'/api/v1/network/engineering/documents/'+selectedDioId,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_type:'GENERAL',title:rec.title,data})}),result=await response.json();
+                  if(!response.ok)throw new Error(result.detail||'Falha ao salvar vínculo da porta.');
+                  setMessage('Porta do DIO atualizada com ID '+dioPortForm.connection_id+'.');await loadData();
+                }catch(err){setError(err.message||'Falha ao salvar porta.');}finally{setSaving(false);}
+              }}>Salvar vínculo da porta</button>
+              <div className="engineering-records"><b>Portas já vinculadas</b>{ports.filter(p=>p.status==='ASSIGNED').map(p=><div key={p.number}><b>Porta {p.number} · {p.connection_id||'Sem ID'}</b><span>Fibra: {p.fiber_id||'Não informada'} · Switch: {opticalDevices.find(d=>d.id===p.switch_id)?.display_name||'Não vinculado'} · Porta: {dioSwitchPorts.find(x=>x.id===p.switch_port_id)?.port_name||p.switch_port_manual||'Não informada'}</span></div>)}</div>
+            </div>;
+          })()}
+        </div>
       </>}
       {fiberTab==='cabos'&&<><div className="engineering-two">
         <label>Código do cabo<input value={cableForm.code} onChange={e=>setCableForm({...cableForm,code:e.target.value})} placeholder="CAB-001"/></label>
