@@ -87,6 +87,8 @@ CEO significa caixa de emenda e SUB significa caixa subterrânea. São categoria
 
 Os elementos geográficos são armazenados em `network_map_assets`. A geometria do mapa não representa, sozinha, uma associação monitorada.
 
+**Editar nome pelo mapa:** clicar no marcador de um elemento abre a janela de informações com a opção **Editar nome**. A alteração atualiza somente o campo `name` do elemento; código, tipo, propriedades e geometria permanecem inalterados. O endpoint `PATCH /api/v1/network/engineering/assets/{asset_id}` recebe `{ "name": "..." }`.
+
 ### 5.2 DIO, portas e switch
 
 O DIO é passivo e não fornece telemetria por si só. Sua documentação deve identificar as portas e os circuitos físicos.
@@ -147,6 +149,7 @@ Prefixo: `/api/v1/network/engineering`
 |---|---|---|
 | GET | `/assets` | Listar elementos geográficos |
 | POST | `/assets` | Criar elemento geográfico |
+| PATCH | `/assets/{asset_id}` | Alterar somente o nome de um elemento geográfico |
 | GET | `/documents` | Listar documentos técnicos |
 | POST | `/documents` | Criar documento técnico |
 | PUT | `/documents/{document_id}` | Atualizar registro de inventário DIO |
@@ -221,3 +224,4 @@ Sempre que uma alteração for feita no projeto:
 | Data | Commit | Alteração |
 |---|---|---|
 | 06/12/2026 | Inicial | Criação da Wiki técnica consolidando arquitetura, inventário backbone, DIO, plano de fusão, Zabbix, APIs e fluxo de desenvolvimento. |
+| 06/12/2026 | Em desenvolvimento | Adicionada edição do nome do elemento diretamente pela janela aberta ao clicar no marcador do mapa; atualização restrita ao campo nome. |
