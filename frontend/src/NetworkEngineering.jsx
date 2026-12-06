@@ -538,10 +538,13 @@ export default function NetworkEngineering({ onBack }) {
         <div className="engineering-two">
           <label>Código<input value={topologyForm.code} onChange={e=>setTopologyForm({...topologyForm,code:e.target.value})} placeholder="CON-001"/></label>
           <label>Descrição<input value={topologyForm.name} onChange={e=>setTopologyForm({...topologyForm,name:e.target.value})} placeholder="DIO-SP1 → MPLS-PE1"/></label>
+          <label>Tipo<select value={topologyForm.connection_type} onChange={e=>setTopologyForm({...topologyForm,connection_type:e.target.value})}><option value="FIBER">Fibra óptica</option><option value="PATCH">Cordão óptico / patch</option><option value="SPLICE">Fusão</option><option value="OTHER">Outro</option></select></label>
           <label>Origem<select value={topologyForm.from_asset_id} onChange={e=>setTopologyForm({...topologyForm,from_asset_id:e.target.value})}><option value="">Selecione</option>{assets.filter(a=>!['FIBER_CABLE','PTP_LINK'].includes(a.asset_type)).map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
           <label>Porta origem<input value={topologyForm.from_port} onChange={e=>setTopologyForm({...topologyForm,from_port:e.target.value})}/></label>
+          <label>Fibra na origem<input type="number" min="1" value={topologyForm.from_fiber} onChange={e=>setTopologyForm({...topologyForm,from_fiber:e.target.value})}/></label>
           <label>Destino<select value={topologyForm.to_asset_id} onChange={e=>setTopologyForm({...topologyForm,to_asset_id:e.target.value})}><option value="">Selecione</option>{assets.filter(a=>!['FIBER_CABLE','PTP_LINK'].includes(a.asset_type)).map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
           <label>Porta destino<input value={topologyForm.to_port} onChange={e=>setTopologyForm({...topologyForm,to_port:e.target.value})}/></label>
+          <label>Fibra no destino<input type="number" min="1" value={topologyForm.to_fiber} onChange={e=>setTopologyForm({...topologyForm,to_fiber:e.target.value})}/></label>
           <label>Cabo do mapa<select value={topologyForm.cable_asset_id} onChange={e=>setTopologyForm({...topologyForm,cable_asset_id:e.target.value})}><option value="">Sem associação</option>{assets.filter(a=>a.asset_type==='FIBER_CABLE').map(a=><option key={a.id} value={a.id}>{a.code} · {a.name}</option>)}</select></label>
           <label>Validação<select value={topologyForm.validation_status} onChange={e=>setTopologyForm({...topologyForm,validation_status:e.target.value})}><option value="PENDING">Pendente</option><option value="FIELD_VALIDATED">Validado em campo</option><option value="INFERRED">Inferido</option></select></label>
         </div>
