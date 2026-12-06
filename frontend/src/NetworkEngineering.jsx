@@ -75,7 +75,7 @@ export default function NetworkEngineering({ onBack }) {
         const monitored=statusByAsset.get(item.id);
         const color=monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65');
         if(g.type==='Point'){
-          const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,label:{text:item.asset_type==='CEO'?'E':item.asset_type==='DIO'?'D':item.asset_type==='SUB'?'S':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:8,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
+          const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,label:{text:item.asset_type==='DIO'?'D':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:8,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
           const info=new window.google.maps.InfoWindow({content:'<b>'+String(item.name).replace(/[&<>"]/g,'')+'</b><br>'+String(item.code).replace(/[&<>"]/g,'')+'<br>'+item.asset_type+'<br>'+Object.entries(props).map(([k,v])=>String(k)+': '+String(v)).join('<br>')});
           const isCeo=/CEO|CAIXA.?EMENDA/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
           marker.addListener('click',()=>{
@@ -414,7 +414,7 @@ export default function NetworkEngineering({ onBack }) {
     </section>
     <section className="engineering-card fiber-tools" id="fiber-inventory" style={{scrollMarginTop:80}}>
       <h3><Cable size={17}/> Inventário físico do backbone</h3>
-      <p>Cabos, fibras, caixas de emenda, CEO, SUB, DIO, bandejas, fusões e enlaces ópticos.</p>
+      <p>Cabos, fibras, caixas de emenda, caixas subterrâneas, distribuidores internos ópticos, bandejas, fusões e enlaces ópticos.</p>
       <div className="map-tools">
         <button type="button" className={fiberTab==='cabos'?'import-button':'refresh'} onClick={()=>setFiberTab('cabos')}>Cabos e fibras ({fiberCables.length})</button>
         <button type="button" className={fiberTab==='dios'?'import-button':'refresh'} onClick={()=>setFiberTab('dios')}>DIOs ({dioRecords.length})</button>
