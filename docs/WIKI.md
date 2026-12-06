@@ -259,3 +259,8 @@ Após marcar pelo menos dois pontos e acionar **Concluir traçado**, o sistema g
 ## Gerador de códigos e edição do inventário — 06/12/2026
 
 O formulário de desenho oferece **Gerar código** para todos os tipos de ativos geográficos. Os prefixos são FO (cabo óptico), PTP (enlace), POP, MPLS, DIO, CEO, SUB, RAD e BACK (outros). A numeração procura o próximo código livre na lista carregada. O inventário apresenta ação **Editar** em cada registro, permitindo alterar código e nome; o mesmo recurso está disponível ao abrir um marcador no mapa. O endpoint `PATCH /api/v1/network/engineering/assets/{asset_id}` atualiza código e nome, sem alterar geometria ou propriedades técnicas.
+
+
+## Remoção da camada de rádios — 06/12/2026
+
+A interface de documentação de backbone não oferece mais a camada/toggle **Rádios**, nem a opção Rádio no cadastro de novos ativos, nem campos específicos de fabricante/modelo de rádio no formulário de documentação. Registros legados do tipo `RADIO` não são apagados do banco; a camada inicia oculta para preservar o histórico. A operação não altera a infraestrutura monitorada no Zabbix.
