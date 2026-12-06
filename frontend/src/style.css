@@ -377,3 +377,10 @@ tbody tr:hover{background:#f6f9fc}
 .bb-note{font-size:11px;line-height:1.55;color:#9caec4;background:#192a40;border-left:3px solid #e2a93a;padding:11px;margin-top:14px;border-radius:4px}
 .backbone-dashboard .module-message{color:#a1b3ca}
 @media(max-width:760px){.backbone-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.backbone-grid{grid-template-columns:1fr}.bb-wide{grid-column:auto}.backbone-heading{flex-direction:column}.bb-link-row{grid-template-columns:9px 1fr 1fr;gap:8px}.bb-fiber-line{grid-column:2/4;grid-row:2}.bb-link-row>.bb-pill{grid-column:3;grid-row:1;justify-self:end}.bb-pop b{font-size:12px}}
+
+.bb-history-chart{display:block;width:100%;height:180px;overflow:visible;margin-top:12px}
+.bb-history-chart line{stroke:#2b405a;stroke-width:1;stroke-dasharray:4 5}
+.bb-history-chart polyline{fill:none;stroke:#39c9a0;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.bb-chart-meta,.bb-chart-values{display:flex;justify-content:space-between;gap:12px;align-items:center;color:#91a6c0;font-size:11px}
+.bb-chart-meta b,.bb-chart-values b{color:#e7f0fb}
+.bb-panel select{max-width:52%;min-width:120px;background:#192b42;border:1px solid #39516e;color:#e6effa;border-radius:8px;padding:8px;font-size:11px}
