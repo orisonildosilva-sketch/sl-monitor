@@ -129,6 +129,9 @@ def zabbix_optical_items():
             candidates.append({**item,
                 "zabbix_host": host_names.get(str(item.get("hostid")), str(item.get("hostid", ""))),
                 "inventory_device": device_names.get(str(item.get("hostid"))),
+                "zabbix_interfaceid": item.get("interfaceid") or None,
+                "interface_context": next(({"interfaceid": interface.get("interfaceid"), "ip": interface.get("ip"), "dns": interface.get("dns"), "type": interface.get("type"), "available": interface.get("available"), "main": interface.get("main"), "port": interface.get("port")} for host in report.get("hosts", []) if str(host.get("hostid")) == str(item.get("hostid")) for interface in (host.get("interfaces") or []) if item.get("interfaceid") and str(interface.get("interfaceid")) == str(item.get("interfaceid"))), None),
+                "port_hint": str(item.get("name") or item.get("key_") or ""),
                 "metric_direction": ("RX" if any(x in label for x in ("rx", "receive", "received")) else
                                      "TX" if any(x in label for x in ("tx", "transmit", "transmitted")) else
                                      "TEMPERATURA" if "temp" in label else
