@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 190" role="img" aria-labelledby="title">
+<title id="title">Sem Limite Telecom</title>
+<defs>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#123baf"/><stop offset=".55" stop-color="#087cc4"/><stop offset="1" stop-color="#35b6e5"/></linearGradient>
+ <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffb52c"/><stop offset=".55" stop-color="#ff7a1a"/><stop offset="1" stop-color="#e94d22"/></linearGradient>
+</defs>
+<g transform="translate(18 4)">
+ <path d="M224 8C159 8 119 41 119 82c0 28 21 47 55 57l65 22c19 7 28 15 28 27 0 14-17 24-42 24-37 0-72-17-98-44l-31 29c32 37 78 57 129 57 69 0 111-34 111-78 0-30-19-49-58-62l-64-21c-19-7-27-14-27-25 0-14 15-23 39-23 30 0 58 12 80 32l29-31C304 23 268 8 224 8Z" fill="url(#blue)" transform="translate(0 -7) scale(1 .88)"/>
+ <path d="M244 18c34 10 63 32 86 64l-29 31c-20-23-42-36-66-42-15-4-29 2-34 13-6 13 3 25 24 34l57 25c39 17 54 39 45 67-11 34-48 54-96 54-48 0-91-19-124-52l31-30c26 25 57 39 91 39 23 0 39-8 43-21 3-11-5-19-25-28l-57-25c-42-18-57-43-45-74 13-35 51-61 99-55Z" fill="url(#orange)" transform="translate(0 -8) scale(1 .88)"/>
+</g>
+<path d="M18 145 Q280 116 542 145" fill="none" stroke="url(#blue)" stroke-width="7" stroke-linecap="round"/>
+<text x="280" y="169" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="47" font-weight="900" letter-spacing="-2" fill="#111827">SEM LIMITE</text>
+<text x="431" y="188" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="19" font-weight="800" letter-spacing="1" fill="#f47724">TELECOM</text>
+</svg>
