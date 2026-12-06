@@ -186,6 +186,7 @@ function BackboneP2PDashboard() {
   useEffect(()=>{load();const t=window.setInterval(load,30000);return()=>window.clearInterval(t);},[]);
   const up=links.filter(x=>String(x.operational_status||'').toUpperCase()==='UP');
   const down=links.filter(x=>String(x.operational_status||'').toUpperCase()==='DOWN');
+  const protectedLinks=links.filter(x=>Boolean(x.is_protected));
   const alertLinks=links.filter(x=>!['UP','DOWN'].includes(String(x.operational_status||'').toUpperCase()));
   const filtered=links.filter(l=>[l.name,l.code,l.site_a,l.site_b].join(' ').toLocaleLowerCase('pt-BR').includes(term.toLocaleLowerCase('pt-BR')));
   const activeLink=links.find(l=>l.id===selected)||filtered[0]||links[0]||null;
