@@ -148,7 +148,7 @@ export default function NetworkEngineering({ onBack }) {
             const openFiberActions=async(event)=>{
               const ruptureId='rupture-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
               const removeId='remove-fiber-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
-              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<div style="display:flex;flex-direction:column;gap:2px;min-width:90px;font:12px Arial,sans-serif"><button id="edit-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'')+'" type="button" style="border:0;background:#fff;padding:5px 8px;text-align:left;cursor:pointer">Editar</button><button id="'+ruptureId+'" type="button" style="border:0;background:#fff;padding:5px 8px;text-align:left;cursor:pointer">Romper</button><button id="'+removeId+'" type="button" style="border:0;background:#fff;color:#b91c1c;padding:5px 8px;text-align:left;cursor:pointer">Excluir</button></div>'});
+              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<div style="display:flex;align-items:center;gap:9px;white-space:nowrap;font:11px Arial,sans-serif"><button id="edit-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'')+'" type="button" style="border:0;background:transparent;padding:2px;color:#1d4ed8;cursor:pointer">Editar</button><button id="'+ruptureId+'" type="button" style="border:0;background:transparent;padding:2px;color:#334155;cursor:pointer">Romper</button><button id="'+removeId+'" type="button" style="border:0;background:transparent;padding:2px;color:#b91c1c;cursor:pointer">Excluir</button></div>'});
               info.open({map:map.current});
               window.google.maps.event.addListenerOnce(info,'domready',()=>{
                 const editLineButton=document.getElementById('edit-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,''));
@@ -157,13 +157,13 @@ export default function NetworkEngineering({ onBack }) {
                   const originalPath=line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
                   const editMenu=new window.google.maps.InfoWindow({position:event.latLng});
                   const panel=document.createElement('div');
-                  panel.style.cssText='display:flex;flex-direction:column;gap:1px;min-width:92px;padding:3px;background:#fff;font:12px Arial,sans-serif';
-                  const status=document.createElement('div');
-                  status.style.cssText='font-size:10px;padding:3px 6px;color:#1d4ed8;max-width:150px;white-space:normal';
+                  panel.style.cssText='display:flex;align-items:center;gap:8px;white-space:nowrap;padding:1px;font:11px Arial,sans-serif';
+                  const status=document.createElement('span');
+                  status.style.cssText='font-size:10px;color:#1d4ed8;max-width:130px;white-space:normal';
                   const currentPath=()=>line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
                   const button=(label,fn,color='#172033')=>{
                     const b=document.createElement('button');b.type='button';b.textContent=label;
-                    b.style.cssText='border:0;background:#fff;color:'+color+';padding:5px 7px;text-align:left;font:12px Arial,sans-serif;cursor:pointer';
+                    b.style.cssText='border:0;background:transparent;color:'+color+';padding:2px 1px;text-align:center;font:11px Arial,sans-serif;cursor:pointer';
                     b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();fn();});
                     panel.appendChild(b);return b;
                   };
