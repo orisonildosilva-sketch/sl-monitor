@@ -20,6 +20,72 @@ function interfaceState(host) {
   return 'Sem leitura do agente';
 }
 
+
+function GoogleNetworkMap() {
+  const mapRef = React.useRef(null);
+  const [mapError, setMapError] = useState('');
+  const [mapCounts, setMapCounts] = useState({pops:0, links:0, cables:0});
+  useEffect(() => {
+    const key = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+    if (!key) { setMapError('Chave Google Maps não encontrada. Configure VITE_GOOGLE_MAPS_API_KEY no serviço frontend do Railway DEV e faça o deploy.'); return; }
+    let cancelled = false;
+    const load = async () => {
+      try {
+        if (!window.google?.maps) {
+          await new Promise((resolve, reject) => {
+            const existing = document.querySelector('script[data-google-maps="sl-monitor"]');
+            if (existing) { existing.addEventListener('load', resolve, {once:true}); existing.addEventListener('error', reject, {once:true}); return; }
+            const script = document.createElement('script');
+            script.dataset.googleMaps = 'sl-monitor';
+            script.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(key) + '&v=weekly';
+            script.async = true; script.defer = true; script.onload = resolve; script.onerror = reject;
+            document.head.appendChild(script);
+          });
+        }
+        if (cancelled || !mapRef.current) return;
+        const map = new window.google.maps.Map(mapRef.current, {
+          center: {lat:-23.4543,lng:-46.5337}, zoom: 10,
+          mapTypeId: 'satellite', streetViewControl:false, mapTypeControl:true,
+          fullscreenControl:true, mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid','terrain']}
+        });
+        const [sitesRes, linksRes] = await Promise.all([
+          fetch(API + '/api/v1/network/sites'), fetch(API + '/api/v1/network/links')
+        ]);
+        const [sitesData, linksData] = await Promise.all([sitesRes.json(),linksRes.json()]);
+        if (!sitesRes.ok || !linksRes.ok) throw new Error('Não foi possível carregar POPs e enlaces. Verifique banco e migrações.');
+        const sites = sitesData.items || [], links = linksData.items || [];
+        const bounds = new window.google.maps.LatLngBounds();
+        let points = 0, routes = 0;
+        sites.forEach(site => {
+          if (site.latitude == null || site.longitude == null) return;
+          const position = {lat:Number(site.latitude),lng:Number(site.longitude)};
+          const marker = new window.google.maps.Marker({position,map,title:site.name, label:{text:'P',color:'#fff'}});
+          const info = new window.google.maps.InfoWindow({content:'<strong>'+String(site.name).replace(/[&<>"]/g,'')+'</strong><br>'+String(site.code || '').replace(/[&<>"]/g,'')+'<br>'+String(site.site_type || '')});
+          marker.addListener('click',()=>info.open({anchor:marker,map}));
+          bounds.extend(position); points++;
+        });
+        links.forEach(link => {
+          const geometry = link.route_geojson;
+          if (!geometry?.coordinates) return;
+          const path = geometry.coordinates.map(([lng,lat])=>({lat:Number(lat),lng:Number(lng)}));
+          if (path.length < 2) return;
+          new window.google.maps.Polyline({path,map,geodesic:true,strokeColor:'#ff8a24',strokeOpacity:.95,strokeWeight:4});
+          path.forEach(p=>bounds.extend(p)); routes++;
+        });
+        setMapCounts({pops:points,links:routes,cables:0});
+        if (points || routes) map.fitBounds(bounds);
+      } catch (err) { if (!cancelled) setMapError(err.message || 'Falha ao carregar Google Maps.'); }
+    };
+    load();
+    return () => { cancelled = true; };
+  }, []);
+  return <section className="panel module-view map-panel">
+    <div className="panel-head"><div><h2>Mapa geográfico da rede</h2><p>Imagem de satélite • POPs e rotas reais cadastradas no inventário</p></div><span className="tag">GOOGLE MAPS</span></div>
+    {mapError ? <div className="error-banner"><AlertTriangle size={16}/>{mapError}</div> : <div ref={mapRef} className="network-map" />}
+    <div className="map-legend"><span><i className="map-pin"/> POPs: {mapCounts.pops}</span><span><i className="map-line"/> Enlaces com rota: {mapCounts.links}</span><small>Rotas sem geometria cadastrada não são desenhadas.</small></div>
+  </section>;
+}
+
 export default function App() {
   const [summary, setSummary] = useState(null);
   const [zabbix, setZabbix] = useState(null);
@@ -94,14 +160,14 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark"><Activity size={24}/></div><div><b>SEM LIMITE</b><span>TELECOM</span></div></div>
       <div className="nav-label">OPERAÇÃO</div>
-      <button type="button" className={'nav ' + (activePage === 'overview' ? 'active' : '')} onClick={() => openPage('overview')}><Activity size={18}/> Visão geral</button><button type="button" className={'nav ' + (activePage === 'sites' || activePage === 'devices' ? 'active' : '')} onClick={() => openPage('sites')}><RadioTower size={18}/> POPs e equipamentos</button><button type="button" className={'nav ' + (activePage === 'links' ? 'active' : '')} onClick={() => openPage('links')}><Cable size={18}/> Fibras e enlaces</button><button type="button" className={'nav ' + (activePage === 'import' ? 'active' : '')} onClick={() => openPage('import')}><Network size={18}/> Importar KML / KMZ</button><button type="button" className={'nav ' + (activePage === 'events' ? 'active' : '')} onClick={() => openPage('events')}><AlertTriangle size={18}/> Alarmes e eventos</button><button type="button" className={'nav ' + (activePage === 'integrations' ? 'active' : '')} onClick={() => openPage('integrations')}><Server size={18}/> Integrações</button>
+      <button type="button" className={'nav ' + (activePage === 'overview' ? 'active' : '')} onClick={() => openPage('overview')}><Activity size={18}/> Visão geral</button><button type="button" className={'nav ' + (activePage === 'sites' || activePage === 'devices' ? 'active' : '')} onClick={() => openPage('sites')}><RadioTower size={18}/> POPs e equipamentos</button><button type="button" className={'nav ' + (activePage === 'links' ? 'active' : '')} onClick={() => openPage('links')}><Cable size={18}/> Fibras e enlaces</button><button type="button" className={'nav ' + (activePage === 'map' ? 'active' : '')} onClick={() => openPage('map')}><RadioTower size={18}/> Mapa da rede</button><button type="button" className={'nav ' + (activePage === 'import' ? 'active' : '')} onClick={() => openPage('import')}><Network size={18}/> Importar KML / KMZ</button><button type="button" className={'nav ' + (activePage === 'events' ? 'active' : '')} onClick={() => openPage('events')}><AlertTriangle size={18}/> Alarmes e eventos</button><button type="button" className={'nav ' + (activePage === 'integrations' ? 'active' : '')} onClick={() => openPage('integrations')}><Server size={18}/> Integrações</button>
       <div className="sidebar-bottom"><ShieldCheck size={17}/><span>Ambiente de desenvolvimento<br/><small>Conector local • Zabbix</small></span></div>
     </aside>
     <main className="main">
       <header><div><div className="eyebrow">CENTRAL DE OPERAÇÕES</div><h1>Monitoramento da rede</h1><p>Inventário de equipamentos recebido do Zabbix da Sem Limite Telecom.</p></div><div className="header-actions"><a className="refresh" href={API + '/api/v1/network/export/google-earth.kmz'}>Exportar KMZ Google Earth</a><button className="refresh" onClick={refresh} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''}/> Atualizar agora</button></div></header>
       <div className="status-strip"><span className={'status-dot ' + (connected ? 'online' : 'offline')}></span><b>{connected ? 'Conector recebendo dados' : 'Aguardando conector'}</b><span className="muted">{summary?.notice || zabbix?.message || 'Consultando API do SL Monitor.'}</span><span className="spacer"/><span className="version">ZABBIX {summary?.source_version || zabbix?.expected_version || '—'}</span></div>
       {error && <div className="error-banner"><AlertTriangle size={17}/>{error}</div>}
-      {activePage === 'import' ? <section className="panel module-view"><div className="panel-head"><div><h2>Importar mapa do Google Earth</h2><p>Envie um arquivo KML ou KMZ para carregar POPs e traçados de fibra no inventário.</p></div></div><div className="import-tool"><label className="import-field">Arquivo KML ou KMZ<input type="file" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" onChange={e => {setImportFile(e.target.files?.[0] || null);setImportResult(null);setImportError('');}}/></label><label className="import-field">Fibras por cabo importado<select value={fiberCount} onChange={e => setFiberCount(e.target.value)}>{[12,24,36,48,60,72].map(n => <option key={n} value={n}>{n} fibras</option>)}</select></label><button className="refresh import-button" type="button" disabled={!importFile || importing} onClick={async () => {setImporting(true);setImportError('');setImportResult(null);try{const body=new FormData();body.append('file',importFile);const response=await fetch(API + '/api/v1/network/import/google-earth?fiber_count=' + fiberCount,{method:'POST',body});const payload=await response.json();if(!response.ok)throw new Error(payload.detail || 'Falha na importação.');setImportResult(payload);}catch(err){setImportError(err.message || 'Falha na importação.');}finally{setImporting(false);}}}>{importing ? 'Importando...' : 'Importar para o inventário'}</button></div>{importError && <div className="error-banner"><AlertTriangle size={16}/>{importError}</div>}{importResult && <div className="import-result"><h3>Importação concluída</h3><div className="import-stats"><span><b>{importResult.pontos_importados}</b> POPs importados</span><span><b>{importResult.linhas_importadas}</b> traçados importados</span><span><b>{importResult.elementos_ignorados}</b> elementos ignorados</span></div><p>{importResult.aviso}</p></div>}<p className="module-message">Os pontos viram POPs. As linhas viram cabos com status Planejado e a quantidade de fibras selecionada. A importação não cria enlaces lógicos entre POPs automaticamente.</p></section> : activePage !== 'overview' ? <section className="panel module-view">
+      {activePage === 'map' ? <GoogleNetworkMap/> : activePage === 'import' ? <section className="panel module-view"><div className="panel-head"><div><h2>Importar mapa do Google Earth</h2><p>Envie um arquivo KML ou KMZ para carregar POPs e traçados de fibra no inventário.</p></div></div><div className="import-tool"><label className="import-field">Arquivo KML ou KMZ<input type="file" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" onChange={e => {setImportFile(e.target.files?.[0] || null);setImportResult(null);setImportError('');}}/></label><label className="import-field">Fibras por cabo importado<select value={fiberCount} onChange={e => setFiberCount(e.target.value)}>{[12,24,36,48,60,72].map(n => <option key={n} value={n}>{n} fibras</option>)}</select></label><button className="refresh import-button" type="button" disabled={!importFile || importing} onClick={async () => {setImporting(true);setImportError('');setImportResult(null);try{const body=new FormData();body.append('file',importFile);const response=await fetch(API + '/api/v1/network/import/google-earth?fiber_count=' + fiberCount,{method:'POST',body});const payload=await response.json();if(!response.ok)throw new Error(payload.detail || 'Falha na importação.');setImportResult(payload);}catch(err){setImportError(err.message || 'Falha na importação.');}finally{setImporting(false);}}}>{importing ? 'Importando...' : 'Importar para o inventário'}</button></div>{importError && <div className="error-banner"><AlertTriangle size={16}/>{importError}</div>}{importResult && <div className="import-result"><h3>Importação concluída</h3><div className="import-stats"><span><b>{importResult.pontos_importados}</b> POPs importados</span><span><b>{importResult.linhas_importadas}</b> traçados importados</span><span><b>{importResult.elementos_ignorados}</b> elementos ignorados</span></div><p>{importResult.aviso}</p></div>}<p className="module-message">Os pontos viram POPs. As linhas viram cabos com status Planejado e a quantidade de fibras selecionada. A importação não cria enlaces lógicos entre POPs automaticamente.</p></section> : activePage !== 'overview' ? <section className="panel module-view">
         <div className="panel-head"><div><h2>{({sites:'POPs e equipamentos',devices:'Equipamentos',links:'Fibras e enlaces',import:'Importar KML / KMZ',events:'Alarmes e eventos',integrations:'Integrações'})[activePage]}</h2><p>{({sites:'Cadastro e consulta dos pontos de presença da rede.',import:'Importação geográfica de arquivos do Google Earth.',devices:'Inventário de switches, roteadores, OLTs e demais equipamentos.',links:'Consulta dos enlaces cadastrados entre POPs.',events:'Central de alarmes e ocorrências da rede.',integrations:'Estado da comunicação com o Zabbix e o conector local.'})[activePage]}</p></div><button className="refresh" type="button" onClick={() => openPage(activePage)} disabled={moduleLoading}><RefreshCw size={15} className={moduleLoading ? 'spin' : ''}/> Recarregar</button></div>
         {moduleLoading && <p className="module-message">Carregando informações...</p>}
         {moduleError && <div className="error-banner"><AlertTriangle size={16}/>{moduleError}</div>}
