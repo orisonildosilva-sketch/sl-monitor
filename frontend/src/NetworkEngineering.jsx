@@ -25,7 +25,9 @@ export default function NetworkEngineering({ onBack }) {
   const [dioSwitchPorts,setDioSwitchPorts]=useState([]);
   const [selectedCeoId,setSelectedCeoId]=useState('');
   const [ceoPlan,setCeoPlan]=useState({fiber_count:12,tray_count:1,notes:'',fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
-  const [fiberTab,setFiberTab]=useState('cabos');
+  const [fiberTab,setFiberTab]=useState('topologia');
+  const [topologyConnections,setTopologyConnections]=useState([]);
+  const [topologyForm,setTopologyForm]=useState({code:'',name:'',connection_type:'FIBER',from_asset_id:'',from_port:'',from_fiber:'',to_asset_id:'',to_port:'',to_fiber:'',cable_asset_id:'',fiber_cable_id:'',validation_status:'PENDING',notes:''});
   const [opticalLinks,setOpticalLinks]=useState([]), [fiberMonitorStatuses,setFiberMonitorStatuses]=useState([]);
   const [monitorForm,setMonitorForm]=useState({link_id:'',asset_id:'',rx_itemid_a:'',rx_itemid_b:'',degraded_threshold_a:'',critical_threshold_a:'',degraded_threshold_b:'',critical_threshold_b:''});
   const [opticalTelemetry,setOpticalTelemetry]=useState({items:[],connected:false,notice:''});
@@ -60,7 +62,7 @@ export default function NetworkEngineering({ onBack }) {
       if(!a.ok) throw new Error(aj.detail||'Falha ao carregar elementos.');
       setAssets(aj.items||[]); setDocs(dj.items||[]); setDioRecords((dj.items||[]).filter(x=>x.document_type==='GENERAL'&&x.data?.kind==='DIO_INVENTORY'));
       const [fcj,sbj,fuj,cpj,olj,osj,odj,otj,zhj,fmsj,mpj]=await Promise.all([fc.json(),sb.json(),fu.json(),cp.json(),ol.json(),os.json(),od.json(),ot.json(),zh.json(),fms.json(),mp.ok?mp.json():Promise.resolve({items:[]})]);
-      setMplsCandidates((mpj.items||[]).filter(x=>x.registered&&x.inventory?.id));setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);setOpticalTelemetry(otj);setZabbixHosts(zhj.hosts||[]);setFiberMonitorStatuses(fmsj.items||[]);
+      setMplsCandidates((mpj.items||[]).filter(x=>x.registered&&x.inventory?.id));const tr=await fetch(API+'/api/v1/network/engineering/topology/connections');if(tr.ok){const tj=await tr.json();setTopologyConnections(tj.items||[]);}setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);setOpticalTelemetry(otj);setZabbixHosts(zhj.hosts||[]);setFiberMonitorStatuses(fmsj.items||[]);
       if(map.current && window.google?.maps) renderAssets(aj.items||[]);
     } catch(e){setError(e.message||'Falha ao consultar documentação.');}
   }
