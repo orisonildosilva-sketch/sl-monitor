@@ -63,6 +63,24 @@ def zabbix_hosts():
             "zabbix_version": report.get("zabbix_version", "unknown"), "last_connector_seen": report.get("received_at"),
             "message": None if report else "Aguardando o próximo envio do conector local."}
 
+
+@app.get("/api/v1/integrations/zabbix/optical-items", tags=["integrations"])
+def zabbix_optical_items():
+    """Candidatos de telemetria óptica coletados pelo conector; não estima valores."""
+    report = _latest_connector_report or {}
+    items = report.get("items", [])
+    optical_words = ("sfp", "optical", "transceiver", "rx power", "tx power",
+                     "receive power", "transmit power", "laser", "wavelength", "dBm")
+    candidates = []
+    for item in items:
+        label = (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
+        if any(word.lower() in label for word in optical_words):
+            candidates.append(item)
+    return {"connected": bool(report), "zabbix_version": report.get("zabbix_version", "unknown"),
+            "last_connector_seen": report.get("received_at"), "items_total": len(candidates),
+            "items": candidates[:5000],
+            "notice": None if candidates else "Nenhum item identificado como óptico. Verifique os itens SNMP configurados no Zabbix para os equipamentos."}
+
 @app.post("/api/v1/connector/report", tags=["connector"])
 def connector_report(payload: dict, x_connector_key: str | None = Header(default=None)):
     global _latest_connector_report
@@ -71,5 +89,5 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
         raise HTTPException(status_code=422, detail="Relatório do conector inválido.")
     _latest_connector_report = {"agent_version": str(payload["agent_version"])[:40],
         "zabbix_version": str(payload.get("zabbix_version", "unknown"))[:40],
-        "hosts": payload["hosts"][:5000], "received_at": datetime.now(timezone.utc).isoformat()}
+        "hosts": payload["hosts"][:5000], "items": payload.get("items", [])[:20000], "received_at": datetime.now(timezone.utc).isoformat()}
     return {"accepted": True, "received_at": _latest_connector_report["received_at"]}
