@@ -314,7 +314,7 @@ def save_ceo_plan(plan: CEOPlanIn):
     try:
         with connection() as conn:
             asset = conn.execute("""SELECT id, code, name FROM network_map_assets
-                WHERE id=%s AND (asset_type='CEO' OR asset_type='SPLICE_BOX' OR asset_type='OTHER' OR asset_type='MANHOLE')""",
+                WHERE id=%s AND (asset_type IN ('CEO','SPLICE_BOX','CTO','OTHER','MANHOLE'))""",
                 (plan.asset_id,)).fetchone()
             if not asset:
                 raise HTTPException(404, "CEO não encontrada no inventário geográfico.")
