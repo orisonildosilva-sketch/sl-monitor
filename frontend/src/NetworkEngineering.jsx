@@ -120,22 +120,46 @@ export default function NetworkEngineering({ onBack }) {
                 if(editLineButton)editLineButton.onclick=()=>{
                   const originalPath=line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
                   info.close();
-                  line.setEditable(true);
-                  const centerIndex=Math.floor(line.getPath().getLength()/2);
-                  const saveInfo=new window.google.maps.InfoWindow({position:line.getPath().getAt(centerIndex),content:'<b>Editando '+safe(item.code)+'</b><br>Arraste os pontos do traçado para ajustar a rota.<br><button id="save-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'')+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Salvar traçado</button><button id="cancel-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'')+'" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer">Cancelar</button>'});
-                  saveInfo.open({map:map.current});
-                  window.google.maps.event.addListenerOnce(saveInfo,'domready',()=>{
-                    const saveButton=document.getElementById('save-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,''));
-                    const cancelButton=document.getElementById('cancel-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,''));
-                    if(cancelButton)cancelButton.onclick=()=>{line.setPath(originalPath);line.setEditable(false);saveInfo.close();};
-                    if(saveButton)saveButton.onclick=async()=>{
-                      const coordinates=line.getPath().getArray().map(point=>[point.lng(),point.lat()]);
-                      try{
-                        const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/geometry',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({geometry:{type:'LineString',coordinates}})});
-                        const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar o novo traçado.');
-                        line.setEditable(false);saveInfo.close();setMessage('Traçado da fibra atualizado no mapa.');await loadData();
-                      }catch(error){setError(error.message||'Falha ao salvar o traçado.');}
+                  const token=String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
+                  const modeInfo=new window.google.maps.InfoWindow({position:event.latLng,content:'<b>Editar traçado '+safe(item.code)+'</b><br><button id="edit-points-'+token+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Editar pontos</button><button id="move-whole-'+token+'" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer">Mover linha inteira</button>'});
+                  modeInfo.open({map:map.current});
+                  window.google.maps.event.addListenerOnce(modeInfo,'domready',()=>{
+                    const beginEdit=(mode)=>{
+                      modeInfo.close();
+                      line.setEditable(mode==='points');
+                      let moveHandle=null;
+                      let moveListener=null;
+                      const anchor=originalPath[Math.floor(originalPath.length/2)];
+                      if(mode==='whole'){
+                        moveHandle=new window.google.maps.Marker({map:map.current,position:anchor,draggable:true,title:'Arraste para mover toda a fibra',label:{text:'↔',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:10,fillColor:'#2563eb',fillOpacity:1,strokeColor:'#fff',strokeWeight:2},zIndex:1500});
+                        moveListener=moveHandle.addListener('drag',()=>{
+                          const p=moveHandle.getPosition();
+                          const deltaLat=p.lat()-anchor.lat, deltaLng=p.lng()-anchor.lng;
+                          line.setPath(originalPath.map(point=>({lat:point.lat+deltaLat,lng:point.lng+deltaLng})));
+                        });
+                      }
+                      const centerIndex=Math.floor(line.getPath().getLength()/2);
+                      const saveInfo=new window.google.maps.InfoWindow({position:line.getPath().getAt(centerIndex),content:'<b>'+(mode==='whole'?'Movendo linha inteira':'Editando pontos')+' — '+safe(item.code)+'</b><br>'+(mode==='whole'?'Arraste o marcador azul para deslocar toda a fibra sem alterar seu formato.':'Arraste os vértices para ajustar a rota e use os pontos intermediários para criar curvas.')+'<br><button id="save-line-'+token+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Salvar traçado</button><button id="cancel-line-'+token+'" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer">Cancelar</button>'});
+                      saveInfo.open({map:map.current});
+                      window.google.maps.event.addListenerOnce(saveInfo,'domready',()=>{
+                        const saveButton=document.getElementById('save-line-'+token);
+                        const cancelButton=document.getElementById('cancel-line-'+token);
+                        const cleanup=()=>{line.setEditable(false);if(moveListener)window.google.maps.event.removeListener(moveListener);if(moveHandle)moveHandle.setMap(null);};
+                        if(cancelButton)cancelButton.onclick=()=>{line.setPath(originalPath);cleanup();saveInfo.close();};
+                        if(saveButton)saveButton.onclick=async()=>{
+                          const coordinates=line.getPath().getArray().map(point=>[point.lng(),point.lat()]);
+                          try{
+                            const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/geometry',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({geometry:{type:'LineString',coordinates}})});
+                            const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar o novo traçado.');
+                            cleanup();saveInfo.close();setMessage('Traçado da fibra atualizado no mapa.');await loadData();
+                          }catch(error){setError(error.message||'Falha ao salvar o traçado.');}
+                        };
+                      });
                     };
+                    const pointsButton=document.getElementById('edit-points-'+token);
+                    const wholeButton=document.getElementById('move-whole-'+token);
+                    if(pointsButton)pointsButton.onclick=()=>beginEdit('points');
+                    if(wholeButton)wholeButton.onclick=()=>beginEdit('whole');
                   });
                 };
                 const ruptureButton=document.getElementById(ruptureId);
