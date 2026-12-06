@@ -478,7 +478,7 @@ export default function NetworkEngineering({ onBack }) {
   }
 
 
-  const ceoAssets=assets.filter(a=>a.asset_type==='CEO'||a.asset_type==='SPLICE_BOX'||((a.asset_type==='OTHER'||!a.asset_type)&&/CEO|CAIXA.?EMENDA/i.test(String(a.code)+' '+String(a.name)+' '+JSON.stringify(a.properties||{}))));
+  const ceoAssets=assets.filter(a=>a.asset_type==='CEO'||a.asset_type==='SPLICE_BOX'||((a.asset_type==='OTHER'||a.asset_type==='CTO'||a.asset_type==='MANHOLE'||!a.asset_type)&&/CEO|CAIXA.?EMENDA|SPLICE.?BOX/i.test(String(a.code)+' '+String(a.name)+' '+JSON.stringify(a.properties||{}))));
   const fiberColors=['#168447','#f0d51b','#f4f4f4','#1769d2','#e53935','#7b3fb4','#8b5a2b','#ed8ac7','#252525','#858585','#f28c28','#25b9c5'];
   const fiberColorNames=['Verde','Amarelo','Branco','Azul','Vermelho','Violeta','Marrom','Rosa','Preto','Cinza','Laranja','Aqua'];
   const ceoStatuses=[['CONNECTED','Conectada','#159957'],['BROKEN','Rompida','#dc3545'],['SUSPECT','Suspeita','#e4aa18'],['SPARE','Reserva','#8b929a'],['UNKNOWN','Não verificada','#a0a0a0']];
