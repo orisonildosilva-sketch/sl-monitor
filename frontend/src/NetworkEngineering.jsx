@@ -157,7 +157,8 @@ export default function NetworkEngineering() {
       setMessage('Plano individual da CEO salvo no banco de dados.');await loadData();
     }catch(e){setError(e.message||'Falha ao salvar plano da CEO.');}finally{setSaving(false);}
   }
-\n  async function submitFiber(path,form,reset,required){
+
+  async function submitFiber(path,form,reset,required){
     if(required.some(k=>!String(form[k]??'').trim())){setError('Preencha os campos obrigatórios.');return;}
     setSaving(true);setError('');
     try{const r=await fetch(API+'/api/v1/network/engineering/fiber/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});
