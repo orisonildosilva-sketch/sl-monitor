@@ -306,3 +306,20 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_fiber_optical_link_port_a_active
 CREATE UNIQUE INDEX IF NOT EXISTS ux_fiber_optical_link_port_b_active
   ON fiber_optical_links(port_b_id) WHERE operational_status <> 'RETIRED';
 CREATE INDEX IF NOT EXISTS ix_fiber_optical_links_sites ON fiber_optical_links(site_a_id, site_b_id);
+
+CREATE OR REPLACE FUNCTION prevent_sfp_port_reuse() RETURNS trigger AS $$
+BEGIN
+  IF NEW.operational_status <> 'RETIRED' AND EXISTS (
+    SELECT 1 FROM fiber_optical_links old
+    WHERE old.id <> COALESCE(NEW.id, gen_random_uuid())
+      AND old.operational_status <> 'RETIRED'
+      AND (old.port_a_id IN (NEW.port_a_id, NEW.port_b_id)
+        OR old.port_b_id IN (NEW.port_a_id, NEW.port_b_id))
+  ) THEN RAISE EXCEPTION 'SFP_PORT_ALREADY_ASSIGNED'; END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+DROP TRIGGER IF EXISTS trg_prevent_sfp_port_reuse ON fiber_optical_links;
+CREATE TRIGGER trg_prevent_sfp_port_reuse
+BEFORE INSERT OR UPDATE OF port_a_id, port_b_id, operational_status
+ON fiber_optical_links FOR EACH ROW EXECUTE FUNCTION prevent_sfp_port_reuse();
