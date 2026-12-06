@@ -539,7 +539,13 @@ export default function NetworkEngineering({ onBack }) {
     if(!ceo){setError('Selecione uma caixa de emenda importada do KMZ.');return;}
     setSaving(true);setError('');
     try{
-      const response=await fetch(API+'/api/v1/network/engineering/fiber/ceo-plans',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({asset_id:ceo.id,title:'Plano de fusão - '+ceo.code+' - '+ceo.name,data:ceoPlan})});
+      const planToSave={...ceoPlan,fibers:ceoPlan.fibers.map((fiber,index)=>({...fiber,
+        fusion_id:String(fiber.fusion_id||'').trim()||(ceo.code||'CEO')+'-B'+String(Math.floor(index/(ceoPlan.fiber_count/ceoPlan.tray_count))+1).padStart(2,'0')+'-FO'+String(fiber.number).padStart(2,'0'),
+        splice_loss_db:fiber.splice_loss_db===''||fiber.splice_loss_db==null?null:Number(fiber.splice_loss_db),
+        sfp_rx_dbm:fiber.sfp_rx_dbm===''||fiber.sfp_rx_dbm==null?null:Number(fiber.sfp_rx_dbm),
+        sfp_tx_dbm:fiber.sfp_tx_dbm===''||fiber.sfp_tx_dbm==null?null:Number(fiber.sfp_tx_dbm)
+      }))};
+      const response=await fetch(API+'/api/v1/network/engineering/fiber/ceo-plans',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({asset_id:ceo.id,title:'Plano de fusão - '+ceo.code+' - '+ceo.name,data:planToSave})});
       const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar plano da caixa de emenda.');
       setMessage('Plano de fusão salvo no banco de dados.');await loadData();
     }catch(e){setError(e.message||'Falha ao salvar plano de fusão.');}finally{setSaving(false);}
