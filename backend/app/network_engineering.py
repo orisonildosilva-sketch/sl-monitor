@@ -221,10 +221,10 @@ def delete_fiber_asset(asset_id: str):
         row = conn.execute("SELECT id, asset_type FROM network_map_assets WHERE id=%s", (asset_id,)).fetchone()
         if not row:
             raise HTTPException(404, "Elemento não encontrado.")
-        if row["asset_type"] != "FIBER_CABLE":
-            raise HTTPException(422, "A remoção por esta opção é permitida somente para cabos de fibra.")
+        if row["asset_type"] not in {"FIBER_CABLE", "PTP_LINK"}:
+            raise HTTPException(422, "Esta opção remove somente cabos de fibra e enlaces PTP.")
         conn.execute("DELETE FROM network_map_assets WHERE id=%s", (asset_id,))
-    return {"deleted": True, "id": asset_id}
+    return {"deleted": True, "id": asset_id, "asset_type": row["asset_type"]}
 
 @router.post("/assets", status_code=201)
 def create_asset(data: AssetIn):
