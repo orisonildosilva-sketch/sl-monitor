@@ -23,7 +23,11 @@ jobs:
           test -f .env.example
       - name: Reject committed local environment file
         run: |
-          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -v '^\.env.example$'; then
+          if git ls-files | grep -E '(^|/)\.env($|\.)' | grep -vE '(^|/)\.env\.example; then
+            echo "A local environment file appears to be tracked. Remove secrets before proceeding."
+            exit 1
+          fi
+; then
             echo "A local environment file appears to be tracked. Remove secrets before proceeding."
             exit 1
           fi
