@@ -12,11 +12,12 @@ const TYPES = [
 const emptyTech = {fiber_count:'24',cable_type:'ASU/ADSS',origin:'',destination:'',olt:'',pon_port:'',splitter_ratio:'1:8',cto_capacity:'16',cto_used:'0',fiber_number:'',attenuation_db:'',radio_brand:'',radio_model:'',frequency_ghz:'',channel_mhz:'',polarization:'',tx_power_dbm:'',antenna_gain_dbi:'',height_m:'',distance_km:'',capacity_mbps:'',ip_a:'',ip_b:'',vlan:'',notes:''};
 
 export default function NetworkEngineering({ onBack }) {
-  const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), renderFrame=useRef(null), drawListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null), pointPreview=useRef(null);
+  const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), referenceOverlays=useRef([]), renderFrame=useRef(null), drawListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null), pointPreview=useRef(null);
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState(''), [mapNotice,setMapNotice]=useState('');
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
   const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
   const [assets,setAssets]=useState([]), [docs,setDocs]=useState([]);
+  const [referenceLines,setReferenceLines]=useState([]), [showReferenceLines,setShowReferenceLines]=useState(true);
   const [fiberCables,setFiberCables]=useState([]), [spliceBoxes,setSpliceBoxes]=useState([]), [fusions,setFusions]=useState([]), [ceoPlans,setCeoPlans]=useState([]);
   const [dioRecords,setDioRecords]=useState([]);
   const [dioForm,setDioForm]=useState({code:'',name:'',site:'',rack:'',position:'',port_count:24,connector:'SC/APC',notes:''});
@@ -70,6 +71,20 @@ export default function NetworkEngineering({ onBack }) {
       if(map.current && window.google?.maps) renderAssets(aj.items||[]);
     } catch(e){setError(e.message||'Falha ao consultar documentação.');}
   }
+  function renderReferenceLines(){
+    referenceOverlays.current.forEach(line=>line.setMap(null));referenceOverlays.current=[];
+    if(!showReferenceLines||!map.current||!window.google?.maps)return;
+    const bounds=new window.google.maps.LatLngBounds();
+    (referenceLines||[]).forEach(item=>{
+      const path=(item.coordinates||[]).map(([lng,lat])=>({lat,lng}));
+      if(path.length<2)return;
+      path.forEach(point=>bounds.extend(point));
+      const line=new window.google.maps.Polyline({map:map.current,path,strokeColor:'#64748b',strokeOpacity:.72,strokeWeight:3,clickable:false,zIndex:1});
+      referenceOverlays.current.push(line);
+    });
+    if(!bounds.isEmpty()&&referenceOverlays.current.length)map.current.fitBounds(bounds,48);
+  }
+
   function renderAssets(items){
     if(renderFrame.current!==null){window.cancelAnimationFrame(renderFrame.current);renderFrame.current=null;}
     overlays.current.forEach(o=>o.setMap(null)); overlays.current=[];
@@ -232,6 +247,7 @@ export default function NetworkEngineering({ onBack }) {
     start(); return()=>{cancelled=true;if(window.gm_authFailure===authFailure)delete window.gm_authFailure;};
   },[]);
   useEffect(()=>{if(ready&&window.google?.maps)renderAssets(assets);},[assets,ready,visibleLayers,fiberMonitorStatuses]);
+  useEffect(()=>{if(ready&&window.google?.maps)renderReferenceLines();},[ready,referenceLines,showReferenceLines]);
 
   function stopDraw(){
     if(drawListener.current){window.google.maps.event.removeListener(drawListener.current);drawListener.current=null;}
@@ -322,6 +338,17 @@ export default function NetworkEngineering({ onBack }) {
       setMessage('Ficha técnica salva.');await loadData();
     }catch(e){setError(e.message||'Falha ao salvar ficha.');}finally{setSaving(false);}
   }
+  async function loadKmzAsReference(){
+    if(!file)return;setSaving(true);setError('');
+    try{
+      const body=new FormData();body.append('file',file);
+      const response=await fetch(API+'/api/v1/network/engineering/reference/google-earth',{method:'POST',body});
+      const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao carregar linhas de referência.');
+      setReferenceLines(result.items||[]);setShowReferenceLines(true);
+      setMessage((result.lines_count||0)+' linhas carregadas como referência visual. Nenhum ponto ou registro foi gravado no inventário.');
+    }catch(e){setError(e.message||'Falha ao carregar referência KMZ.');}finally{setSaving(false);}
+  }
+
   async function importKmz(){
     if(!file)return;setSaving(true);setError('');
     try{
@@ -449,7 +476,7 @@ export default function NetworkEngineering({ onBack }) {
     <nav aria-label="Atalhos da engenharia" style={{display:'flex',gap:8,flexWrap:'wrap',padding:'12px 0 16px',position:'sticky',top:0,zIndex:5,background:'var(--panel-bg, var(--card, #fff))'}}>
       {[['Cadastrar elemento','#engineering-grid',''],['Rotas backbone','#backbone-routes',''],['Cabos e fibras','#fiber-inventory','cabos'],['DIOs','#fiber-inventory','dios'],['Caixas e fusões','#fiber-inventory','caixas'],['Plano de fusão das caixas de emenda','#ceo-fusion-plans',''],['Enlaces ópticos','#fiber-inventory','enlaces'],['Importar KMZ','#engineering-import',''],['Inventário','#engineering-records','']].map(([label,target,tab])=><button key={label} type="button" className="refresh" onClick={()=>{if(tab)setFiberTab(tab);document.querySelector(target)?.scrollIntoView({behavior:'smooth',block:'start'});}} style={{padding:'9px 13px',borderRadius:8,fontWeight:650}}>{label}</button>)}
     </nav>
-    <button type="button" className="mobile-engineering-menu" onClick={()=>setMobileMenuOpen(v=>!v)}>{mobileMenuOpen?<X size={19}/>:<Menu size={19}/>} {mobileMenuOpen?"Fechar menu":"Menu de camadas"}</button><div className="engineering-workspace"><aside className="engineering-filter-rail"><button title="Filtros" onClick={()=>setFiltersOpen(v=>!v)}>☷</button><button title="Mapa">◎</button><button title="Inventário" onClick={()=>document.getElementById('engineering-records')?.scrollIntoView({behavior:'smooth'})}>▦</button><button title="Ferramentas" onClick={()=>document.getElementById('engineering-tools')?.scrollIntoView({behavior:'smooth'})}>⚒</button></aside>{filtersOpen&&<aside className={"engineering-filters"+(mobileMenuOpen?" mobile-open":"")}><header><b>Camadas e filtros</b><button onClick={()=>{setFiltersOpen(false);setMobileMenuOpen(false);}}>‹</button></header><label>Projetos<input value={projectSearch} onChange={e=>setProjectSearch(e.target.value)} placeholder="Buscar projeto..."/></label><label>Visões favoritas<select value={favoriteView} onChange={e=>applyFavorite(e.target.value)}><option value="all">Visão geral</option><option value="ptp">Ponto a ponto</option><option value="sites">Sites e POPs</option></select></label><div className="engineering-layer-list">{layerItems.map(([label,type,icon])=><label className="engineering-layer" key={label}><span className="engineering-layer-icon">{icon}</span><span>{label}</span><input aria-label={'Exibir '+label} type="checkbox" checked={visibleLayers[type]!==false} onChange={()=>toggleLayer(type)}/></label>)}</div></aside>}<div className="engineering-map-area"><div className="fiberdocs-top-tools map-tools-vertical" aria-label="Ferramentas de desenho do mapa">
+    <button type="button" className="mobile-engineering-menu" onClick={()=>setMobileMenuOpen(v=>!v)}>{mobileMenuOpen?<X size={19}/>:<Menu size={19}/>} {mobileMenuOpen?"Fechar menu":"Menu de camadas"}</button><div className="engineering-workspace"><aside className="engineering-filter-rail"><button title="Filtros" onClick={()=>setFiltersOpen(v=>!v)}>☷</button><button title="Mapa">◎</button><button title="Inventário" onClick={()=>document.getElementById('engineering-records')?.scrollIntoView({behavior:'smooth'})}>▦</button><button title="Ferramentas" onClick={()=>document.getElementById('engineering-tools')?.scrollIntoView({behavior:'smooth'})}>⚒</button></aside>{filtersOpen&&<aside className={"engineering-filters"+(mobileMenuOpen?" mobile-open":"")}><header><b>Camadas e filtros</b><button onClick={()=>{setFiltersOpen(false);setMobileMenuOpen(false);}}>‹</button></header><label>Projetos<input value={projectSearch} onChange={e=>setProjectSearch(e.target.value)} placeholder="Buscar projeto..."/></label><label>Visões favoritas<select value={favoriteView} onChange={e=>applyFavorite(e.target.value)}><option value="all">Visão geral</option><option value="ptp">Ponto a ponto</option><option value="sites">Sites e POPs</option></select></label><div className="engineering-layer-list">{layerItems.map(([label,type,icon])=><label className="engineering-layer" key={label}><span className="engineering-layer-icon">{icon}</span><span>{label}</span><input aria-label={'Exibir '+label} type="checkbox" checked={visibleLayers[type]!==false} onChange={()=>toggleLayer(type)}/></label>)}</div><div className="engineering-layer-list"><label className="engineering-layer"><span className="engineering-layer-icon">━</span><span>Linhas de referência KMZ ({referenceLines.length})</span><input type="checkbox" checked={showReferenceLines} onChange={e=>setShowReferenceLines(e.target.checked)}/></label></div></aside>}<div className="engineering-map-area"><div className="fiberdocs-top-tools map-tools-vertical" aria-label="Ferramentas de desenho do mapa">
 <button type="button" title="Visualizar / selecionar" aria-label="Visualizar / selecionar" className={mapMode==="visualizar"?"active":""} onClick={()=>{stopDraw();setMapMode("visualizar");setMessage("Modo de visualização ativado.");}}><MousePointer2 size={19}/></button>
 <button type="button" title="Desenhar cabo óptico" aria-label="Desenhar cabo óptico" className={mapMode==="desenhar"&&kind==="FIBER_CABLE"?"active":""} onClick={()=>{if(!ready||!map.current){setMapNotice("Aguarde o mapa carregar para iniciar o desenho.");return;}setKind("FIBER_CABLE");setMapMode("desenhar");startDraw("FIBER_CABLE");setMessage("Desenho de cabo ativo: clique no mapa para marcar o percurso.");}}><Cable size={19}/></button>
 <button type="button" title="Desenhar enlace PTP" aria-label="Desenhar enlace PTP" className={mapMode==="desenhar"&&kind==="PTP_LINK"?"active":""} onClick={()=>{if(!ready||!map.current){setMapNotice("Aguarde o mapa carregar para iniciar o desenho.");return;}setKind("PTP_LINK");setMapMode("desenhar");startDraw("PTP_LINK");setMessage("Desenho de enlace PTP ativo: marque os pontos no mapa.");}}><Route size={19}/></button>
@@ -793,7 +820,7 @@ export default function NetworkEngineering({ onBack }) {
     <section className="engineering-card engineering-import" id="engineering-import" style={{scrollMarginTop:80}}>
       <h3><Upload size={17}/> Importar e exportar KMZ / KML</h3>
       <div className="engineering-two"><label>Arquivo KML ou KMZ<input type="file" accept=".kml,.kmz" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><label>Fibras padrão na importação<select value={tech.fiber_count} onChange={e=>set('fiber_count',e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n}>{n}</option>)}</select></label></div>
-      <div className="map-tools"><button className="refresh import-button" type="button" disabled={!file||saving} onClick={importKmz}>Importar para inventário</button><a className="refresh" href={API+'/api/v1/network/engineering/export/google-earth.kmz'}><Download size={15}/> Exportar KMZ engenharia</a><a className="refresh" href={API+'/api/v1/network/export/google-earth.kmz'}>Exportar KMZ backbone</a></div>
+      <div className="map-tools"><button className="refresh import-button" type="button" disabled={!file||saving} onClick={loadKmzAsReference}>Usar somente linhas como referência</button><button className="refresh" type="button" disabled={!file||saving} onClick={importKmz}>Importar para inventário</button><a className="refresh" href={API+'/api/v1/network/engineering/export/google-earth.kmz'}><Download size={15}/> Exportar KMZ engenharia</a><a className="refresh" href={API+'/api/v1/network/export/google-earth.kmz'}>Exportar KMZ backbone</a></div>
     </section>
     <section className="engineering-card" id="engineering-records" style={{scrollMarginTop:80}}><h3>Elementos geográficos cadastrados ({assets.length})</h3><div className="engineering-records">{assets.filter(a=>(a.name+' '+a.code+' '+a.asset_type).toLowerCase().includes(projectSearch.toLowerCase())).slice(0,100).map(a=><div key={a.id}><b>{a.name}</b><span>{a.code} · {a.asset_type}</span><button type="button" className="refresh" onClick={()=>editAsset(a)}>Editar</button></div>)}{!assets.length&&<p>Nenhum elemento técnico desenhado ainda.</p>}</div></section>
     <section className="engineering-card"><h3>Fichas técnicas salvas ({docs.length})</h3><div className="engineering-records">{docs.slice(0,20).map(d=><div key={d.id}><b>{d.title}</b><span>{d.document_type} · {new Date(d.updated_at).toLocaleString('pt-BR')}</span></div>)}{!docs.length&&<p>Nenhuma ficha técnica cadastrada.</p>}</div></section>
