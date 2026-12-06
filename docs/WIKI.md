@@ -284,3 +284,9 @@ No mapa, o usuário pode clicar com o botão direito diretamente sobre o traçad
 ## Verificações de CI para a ferramenta de rompimento — 06/12/2026
 
 Após adicionar o evento `rightclick` na Polyline do cabo óptico, o build do frontend foi aprovado. Foram corrigidos dois pontos de configuração dos workflows: o filtro de higiene agora permite `.env.example` em qualquer diretório sem permitir `.env` real; os testes pytest do backend recebem `PYTHONPATH=.` para importar `app` a partir da pasta `backend`. Essas mudanças ajustam apenas o ambiente de validação, não alteram configurações de produção ou do Zabbix.
+
+
+## 12. Histórico recente de alterações
+
+- **06/12/2026 — Validação do status Zabbix:** o endpoint sem credenciais diretas informa `mode: local-connector`, pois a operação aguarda snapshots enviados pelo conector local. O teste automatizado foi alinhado a esse contrato: `configured=false`, `connected=false` e `mode=local-connector` quando ainda não há relatório recebido.
+- **06/12/2026 — CI:** corrigido o caminho de importação dos testes backend com `PYTHONPATH=.`; a execução passou a alcançar os testes. O build do frontend já estava passando. A suíte backend ainda precisa de nova execução após o ajuste da expectativa do status Zabbix.
