@@ -569,25 +569,57 @@ def delete_physical_connection(connection_id: str):
 
 @router.get("/export/google-earth.kmz")
 def export_engineering_kmz():
+    """Exporta inventário KMZ organizado em pastas e estilos compatíveis com Google Earth."""
     guard()
     with connection() as conn:
         rows = conn.execute("""SELECT code,name,asset_type,properties,ST_AsGeoJSON(geom)::json AS geometry
             FROM network_map_assets ORDER BY asset_type,name""").fetchall()
-    marks = []
-    for row in rows:
-        geometry = row["geometry"] or {}
-        coords = geometry.get("coordinates", [])
-        props = row["properties"] or {}
-        desc = " | ".join(f"{k}: {v}" for k,v in props.items() if v not in (None, "", [], {}))
-        if geometry.get("type") == "Point" and len(coords) >= 2:
-            shape = f'<Point><coordinates>{coords[0]},{coords[1]},0</coordinates></Point>'
-        elif geometry.get("type") == "LineString":
-            values = " ".join(f"{p[0]},{p[1]},0" for p in coords if len(p) >= 2)
-            shape = f'<LineString><tessellate>1</tessellate><coordinates>{values}</coordinates></LineString>'
-        else:
-            continue
-        marks.append(f'<Placemark><name>{escape(str(row["name"]))}</name><description>{escape(str(row["code"]) + " | " + str(row["asset_type"]) + " | " + desc)}</description>{shape}</Placemark>')
-    kml = '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Sem Limite - Engenharia de Rede</name>' + "".join(marks) + '</Document></kml>'
+    groups = {
+        "POP": ("01 - POPs e datacenters", "ff2d8a05", "1.15"),
+        "MPLS_DEVICE": ("02 - Equipamentos MPLS", "ff00a5ff", "1.0"),
+        "DIO": ("03 - DIOs", "ff00a5ff", "1.0"),
+        "CEO": ("04 - Caixas de emenda (CEO)", "ff008cff", "1.0"),
+        "SUB": ("05 - Caixas subterrâneas", "ff00a5ff", "1.0"),
+        "FIBER_CABLE": ("06 - Cabos de fibra", "ff248aff", "4.0"),
+        "PTP_LINK": ("07 - Enlaces PTP", "ffa855f7", "4.0"),
+        "RADIO": ("08 - Rádios", "ff00d7ff", "3.0"),
+        "OTHER": ("09 - Outros elementos", "ff888888", "2.0"),
+    }
+    styles = []
+    for asset_type, (_, color, width) in groups.items():
+        styles.append(
+            f'<Style id="style-{asset_type}"><LineStyle><color>{color}</color><width>{width}</width></LineStyle>'
+            f'<IconStyle><color>{color}</color><scale>1.0</scale><Icon><href>https://maps.google.com/mapfiles/kml/pushpin/wht-pushpin.png</href></Icon></IconStyle></Style>'
+        )
+    folders = []
+    for asset_type, (folder_name, _, _) in groups.items():
+        placemarks = []
+        for row in rows:
+            if row["asset_type"] != asset_type:
+                continue
+            geometry = row["geometry"] or {}
+            coords = geometry.get("coordinates", [])
+            props = row["properties"] or {}
+            if geometry.get("type") == "Point" and isinstance(coords, list) and len(coords) >= 2:
+                shape = f'<Point><coordinates>{coords[0]},{coords[1]},0</coordinates></Point>'
+            elif geometry.get("type") == "LineString" and isinstance(coords, list) and len(coords) >= 2:
+                values = " ".join(f"{point[0]},{point[1]},0" for point in coords if isinstance(point, (list, tuple)) and len(point) >= 2)
+                if not values:
+                    continue
+                shape = f'<LineString><tessellate>1</tessellate><altitudeMode>clampToGround</altitudeMode><coordinates>{values}</coordinates></LineString>'
+            else:
+                continue
+            details = [("Código", row["code"]), ("Tipo", asset_type)] + [(str(key), value) for key, value in props.items()]
+            extended = "".join(f'<Data name="{escape(str(key))}"><value>{escape(str(value))}</value></Data>' for key, value in details if value not in (None, "", [], {}))
+            name = escape(str(row["name"]))
+            description = escape("Código: " + str(row["code"]) + " | Tipo: " + asset_type)
+            placemarks.append(f'<Placemark><name>{name}</name><description>{description}</description><styleUrl>#style-{asset_type}</styleUrl><ExtendedData>{extended}</ExtendedData>{shape}</Placemark>')
+        folders.append(f'<Folder><name>{escape(folder_name)}</name><open>1</open>{"".join(placemarks)}</Folder>')
+    kml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Sem Limite - Engenharia de Rede</name>'
+        + "".join(styles) + "".join(folders) + '</Document></kml>'
+    )
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("doc.kml", kml)
