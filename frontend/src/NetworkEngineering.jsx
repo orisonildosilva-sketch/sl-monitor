@@ -51,6 +51,8 @@ export default function NetworkEngineering() {
   useEffect(()=>{
     if(!KEY){setError('Configure VITE_GOOGLE_MAPS_API_KEY no frontend DEV para ativar o mapa.');return;}
     let cancelled=false;
+    const authFailure=()=>{if(!cancelled)setError('Google recusou a autenticação do mapa. Verifique faturamento ativo, Maps JavaScript API habilitada e restrição HTTP referrer para este domínio.');};
+    window.gm_authFailure=authFailure;
     const start=async()=>{
       try{
         if(!window.google?.maps) await new Promise((resolve,reject)=>{
@@ -63,7 +65,7 @@ export default function NetworkEngineering() {
         setReady(true); await loadData();
       }catch(e){if(!cancelled)setError('Google Maps não carregou. Confira chave, faturamento e restrições.');}
     };
-    start(); return()=>{cancelled=true;};
+    start(); return()=>{cancelled=true;if(window.gm_authFailure===authFailure)delete window.gm_authFailure;};
   },[]);
   useEffect(()=>{if(ready&&window.google?.maps)renderAssets(assets);},[assets,ready,visibleLayers]);
 
