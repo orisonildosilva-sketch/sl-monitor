@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.zabbix import ZabbixClient, ZabbixError
 from app.network import router as network_router
 from app.network_engineering import router as engineering_router
-from app.db import apply_network_schema
+from app.db import apply_network_schema, connection
 
 app = FastAPI(title="SL Monitor API", version="0.5.0",
               description="API de inventário, documentação e engenharia geográfica da rede Sem Limite Telecom.")
@@ -72,10 +72,21 @@ def zabbix_optical_items():
     optical_words = ("sfp", "optical", "transceiver", "rx power", "tx power",
                      "receive power", "transmit power", "laser", "wavelength", "dBm")
     candidates = []
+    host_names = {str(h.get("hostid")): str(h.get("name") or h.get("host") or h.get("hostid"))
+                  for h in report.get("hosts", [])}
+    device_names = {}
+    if os.getenv("DATABASE_URL"):
+        with connection() as conn:
+            rows = conn.execute("SELECT zabbix_hostid, display_name FROM network_devices WHERE zabbix_hostid IS NOT NULL").fetchall()
+            device_names = {str(row["zabbix_hostid"]): row["display_name"] for row in rows}
     for item in items:
         label = (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
         if any(word.lower() in label for word in optical_words):
-            candidates.append(item)
+            candidates.append({**item,
+                "zabbix_host": host_names.get(str(item.get("hostid")), str(item.get("hostid", ""))),
+                "inventory_device": device_names.get(str(item.get("hostid"))),
+                "metric_direction": ("RX" if any(x in label for x in ("rx", "receive", "received")) else
+                                     "TX" if any(x in label for x in ("tx", "transmit", "transmitted")) else "OTHER")})
     return {"connected": bool(report), "zabbix_version": report.get("zabbix_version", "unknown"),
             "last_connector_seen": report.get("received_at"), "items_total": len(candidates),
             "items": candidates[:5000],
