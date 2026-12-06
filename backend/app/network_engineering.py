@@ -1,7 +1,7 @@
 """Backbone engineering inventory, fiber plant and point-to-point documentation."""
 import io, json, zipfile
 from xml.sax.saxutils import escape
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, UploadFile, File
 from pydantic import BaseModel, Field
 from typing import Any, Literal
 from datetime import datetime, timezone
@@ -27,6 +27,85 @@ class DocumentIn(BaseModel):
 def guard():
     if not database_configured():
         raise HTTPException(503, "Banco não configurado.")
+
+
+@router.post("/reference/google-earth")
+async def load_google_earth_reference(file: UploadFile = File(...)):
+    """Lê somente linhas KML/KMZ para referência visual; não grava no banco."""
+    import io, zipfile
+    import xml.etree.ElementTree as ET
+
+    uploaded = await file.read()
+    if not uploaded or len(uploaded) > 30 * 1024 * 1024:
+        raise HTTPException(413, "Arquivo vazio ou maior que 30 MB.")
+    filename = (file.filename or "").lower()
+    try:
+        if filename.endswith(".kmz"):
+            with zipfile.ZipFile(io.BytesIO(uploaded)) as archive:
+                entries = [x for x in archive.infolist() if not x.is_dir()]
+                if sum(x.file_size for x in entries) > 80 * 1024 * 1024:
+                    raise ValueError("Arquivo descompactado excede o limite.")
+                kmls = [x for x in entries if x.filename.lower().endswith(".kml")]
+                if not kmls:
+                    raise ValueError("KMZ sem arquivo KML.")
+                raw = archive.read(kmls[0])
+        elif filename.endswith(".kml"):
+            raw = uploaded
+        else:
+            raise HTTPException(415, "Envie um arquivo .kml ou .kmz.")
+        root = ET.fromstring(raw)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(400, "KML/KMZ inválido ou corrompido.")
+
+    def local(tag):
+        return tag.rsplit("}", 1)[-1]
+
+    def direct_text(node, key):
+        for child in list(node):
+            if local(child.tag) == key:
+                return "".join(child.itertext()).strip()
+        return ""
+
+    lines = []
+    def walk(node, folder_path=""):
+        for child in list(node):
+            tag = local(child.tag)
+            if tag == "Folder":
+                folder = direct_text(child, "name") or "Sem pasta"
+                walk(child, folder_path + "/" + folder)
+            elif tag == "Placemark":
+                name = direct_text(child, "name") or "Traçado sem nome"
+                for element in child.iter():
+                    if local(element.tag) != "LineString":
+                        continue
+                    raw_coords = next((x.text or "" for x in element.iter()
+                                       if local(x.tag) == "coordinates"), "")
+                    points = []
+                    for token in raw_coords.replace("\n", " ").split():
+                        parts = token.split(",")
+                        if len(parts) < 2:
+                            continue
+                        try:
+                            lon, lat = float(parts[0]), float(parts[1])
+                        except ValueError:
+                            continue
+                        if -180 <= lon <= 180 and -90 <= lat <= 90:
+                            points.append([lon, lat])
+                    if len(points) >= 2:
+                        lines.append({
+                            "name": name,
+                            "folder": folder_path or "/",
+                            "coordinates": points
+                        })
+            elif tag not in ("Style", "StyleMap", "Schema"):
+                walk(child, folder_path)
+
+    walk(root)
+    if not lines:
+        raise HTTPException(422, "O arquivo não contém linhas válidas.")
+    return {"filename": file.filename, "lines_count": len(lines), "items": lines}
 
 @router.get("/assets")
 def list_assets():
