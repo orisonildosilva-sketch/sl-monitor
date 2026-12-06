@@ -183,7 +183,7 @@ export default function NetworkEngineering({ onBack }) {
   }
   async function saveDocument(){
     setSaving(true);setError('');
-    const data={...tech,network_type:docType==='FTTX'?'FTTx':'Ponto a ponto'};
+    const data={...tech,network_type:'Backbone'};
     try{
       const r=await fetch(API+'/api/v1/network/engineering/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_type:docType,title:name||('Documentação '+docType+' '+new Date().toLocaleDateString('pt-BR')),data})});
       const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha ao salvar documentação.');
@@ -280,9 +280,9 @@ export default function NetworkEngineering({ onBack }) {
   const set=(key,value)=>setTech(old=>({...old,[key]:value}));
   const line=TYPES.find(t=>t[0]===kind)?.[2]==='line';
   const ptp=kind==='PTP_LINK'||docType==='PTP';
-  const layerItems=[['Caixa de atendimento','CTO','▣'],['Caixa de emenda','OTHER','♟'],['Cabos','FIBER_CABLE','◎'],['Logins','CUSTOMER','⌂'],['Prédios','CUSTOMER','▦'],['ONUs','CUSTOMER','⌁'],['Postes','OTHER','⚑'],['Caixas subterrâneas','MANHOLE','▤'],['POPs','POP','▤'],['Regiões de cobertura','OTHER','⌘'],['Equipe técnica e frota','OTHER','♙'],['OLTs','OLT','▥'],['Splitters','SPLITTER','◉'],['Rádios / enlaces PTP','PTP_LINK','⌁']];
+  const layerItems=[['POPs / datacenters','POP','▤'],['Equipamentos MPLS','MPLS_DEVICE','▥'],['DIOs','DIO','▤'],['Caixas de emenda','SPLICE_BOX','♟'],['CEOs','CEO','♧'],['SUB / subcaixas','SUB','▣'],['Caixas subterrâneas','MANHOLE','▤'],['Cabos de fibra','FIBER_CABLE','◎'],['Enlaces PTP','PTP_LINK','⌁'],['Rádios','RADIO','⌁'],['Outros elementos','OTHER','•']];
   const toggleLayer=(type)=>setVisibleLayers(old=>({...old,[type]:!old[type]}));
-  const applyFavorite=(v)=>{setFavoriteView(v);const all={POP:true,OLT:true,CTO:true,SPLITTER:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:true,CUSTOMER:true,MANHOLE:true,OTHER:true};const next=v==='fttx'?{...all,PTP_LINK:false,RADIO:false}:v==='ptp'?{...all,FIBER_CABLE:false,CTO:false,SPLITTER:false,OLT:false}:v==='sites'?{...all,FIBER_CABLE:false,PTP_LINK:false}:all;setVisibleLayers(next);};
+  const applyFavorite=(v)=>{setFavoriteView(v);const all={POP:true,MPLS_DEVICE:true,DIO:true,SPLICE_BOX:true,CEO:true,SUB:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:true,MANHOLE:true,OTHER:true};const next=v==='ptp'?{...all,FIBER_CABLE:false,DIO:false,SPLICE_BOX:false,CEO:false,SUB:false}:v==='sites'?{...all,FIBER_CABLE:false,PTP_LINK:false}:all;setVisibleLayers(next);};
   return <div className="panel module-view engineering">
     <div className="panel-head"><div><h2>Documentação de Backbone</h2><p>Inventário físico, rotas, fibras, caixas, DIOs, fusões e integração Zabbix</p></div><div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}><span className="tag">BACKBONE • FIBRA • MPLS</span><button type="button" className="refresh" onClick={onBack} aria-label="Voltar ao menu principal">← Menu principal</button></div></div>
     <nav aria-label="Atalhos da engenharia" style={{display:'flex',gap:8,flexWrap:'wrap',padding:'12px 0 16px',position:'sticky',top:0,zIndex:5,background:'var(--panel-bg, var(--card, #fff))'}}>
@@ -423,7 +423,7 @@ export default function NetworkEngineering({ onBack }) {
         <button type="button" className={fiberTab==='dios'?'import-button':'refresh'} onClick={()=>setFiberTab('dios')}>DIOs ({dioRecords.length})</button>
         <button type="button" className={fiberTab==='caixas'?'import-button':'refresh'} onClick={()=>setFiberTab('caixas')}>Caixas de emenda ({spliceBoxes.length})</button>
         <button type="button" className={fiberTab==='fusoes'?'import-button':'refresh'} onClick={()=>setFiberTab('fusoes')}>Fusões ({fusions.length})</button>
-        <button type="button" className={fiberTab==='splitters'?'import-button':'refresh'} onClick={()=>setFiberTab('splitters')}>Splitters ({splitters.length})</button>
+        
         <button type="button" className={fiberTab==='enlaces'?'import-button':'refresh'} onClick={()=>setFiberTab('enlaces')}>Enlaces SFP ({opticalLinks.length})</button>
       </div>
       {fiberTab==='dios'&&<>
