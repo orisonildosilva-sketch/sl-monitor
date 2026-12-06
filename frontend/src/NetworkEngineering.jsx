@@ -113,9 +113,31 @@ export default function NetworkEngineering({ onBack }) {
             const openFiberActions=async(event)=>{
               const ruptureId='rupture-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
               const removeId='remove-fiber-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
-              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<b>'+safe(item.name)+'</b><br>'+safe(item.code)+'<br><button id="'+ruptureId+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Registrar rompimento aqui</button><button id="'+removeId+'" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer;color:#b91c1c">Remover fibra</button>'});
+              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<b>'+safe(item.name)+'</b><br>'+safe(item.code)+'<br><button id="edit-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'')+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Editar / mover traçado</button><button id="'+ruptureId+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Registrar rompimento aqui</button><button id="'+removeId+'" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer;color:#b91c1c">Remover fibra</button>'});
               info.open({map:map.current});
               window.google.maps.event.addListenerOnce(info,'domready',()=>{
+                const editLineButton=document.getElementById('edit-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,''));
+                if(editLineButton)editLineButton.onclick=()=>{
+                  const originalPath=line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
+                  info.close();
+                  line.setEditable(true);
+                  const centerIndex=Math.floor(line.getPath().getLength()/2);
+                  const saveInfo=new window.google.maps.InfoWindow({position:line.getPath().getAt(centerIndex),content:'<b>Editando '+safe(item.code)+'</b><br>Arraste os pontos do traçado para ajustar a rota.<br><button id="save-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'')+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Salvar traçado</button><button id="cancel-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'')+'" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer">Cancelar</button>'});
+                  saveInfo.open({map:map.current});
+                  window.google.maps.event.addListenerOnce(saveInfo,'domready',()=>{
+                    const saveButton=document.getElementById('save-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,''));
+                    const cancelButton=document.getElementById('cancel-line-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,''));
+                    if(cancelButton)cancelButton.onclick=()=>{line.setPath(originalPath);line.setEditable(false);saveInfo.close();};
+                    if(saveButton)saveButton.onclick=async()=>{
+                      const coordinates=line.getPath().getArray().map(point=>[point.lng(),point.lat()]);
+                      try{
+                        const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/geometry',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({geometry:{type:'LineString',coordinates}})});
+                        const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar o novo traçado.');
+                        line.setEditable(false);saveInfo.close();setMessage('Traçado da fibra atualizado no mapa.');await loadData();
+                      }catch(error){setError(error.message||'Falha ao salvar o traçado.');}
+                    };
+                  });
+                };
                 const ruptureButton=document.getElementById(ruptureId);
                 if(ruptureButton)ruptureButton.onclick=async()=>{
                   const description=window.prompt('Descreva o rompimento:', 'Rompimento identificado em campo');
