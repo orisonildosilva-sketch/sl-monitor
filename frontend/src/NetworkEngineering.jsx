@@ -1,0 +1,165 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, Cable, Download, MapPin, RadioTower, Save, Upload, ClipboardList } from 'lucide-react';
+
+const API = (import.meta.env.VITE_API_URL || 'https://sl-monitor-development.up.railway.app').replace(/\/$/, '');
+const KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+const TYPES = [
+  ['FIBER_CABLE','Cabo FTTx / backbone','line'],['PTP_LINK','Enlace ponto a ponto','line'],
+  ['POP','POP / site','point'],['OLT','OLT','point'],['CTO','CTO','point'],
+  ['SPLITTER','Splitter óptico','point'],['RADIO','Rádio / antena','point'],
+  ['CUSTOMER','Cliente / prédio','point'],['MANHOLE','Caixa subterrânea','point'],['OTHER','Outro ponto','point']
+];
+const emptyTech = {fiber_count:'24',cable_type:'ASU/ADSS',origin:'',destination:'',olt:'',pon_port:'',splitter_ratio:'1:8',cto_capacity:'16',cto_used:'0',fiber_number:'',attenuation_db:'',radio_brand:'',radio_model:'',frequency_ghz:'',channel_mhz:'',polarization:'',tx_power_dbm:'',antenna_gain_dbi:'',height_m:'',distance_km:'',capacity_mbps:'',ip_a:'',ip_b:'',vlan:'',notes:''};
+
+export default function NetworkEngineering() {
+  const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]);
+  const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState('');
+  const [assets,setAssets]=useState([]), [docs,setDocs]=useState([]);
+  const [kind,setKind]=useState('FIBER_CABLE'), [code,setCode]=useState(''), [name,setName]=useState('');
+  const [tech,setTech]=useState(emptyTech), [geometry,setGeometry]=useState(null), [file,setFile]=useState(null);
+  const [saving,setSaving]=useState(false), [docType,setDocType]=useState('FTTX');
+
+  async function loadData(){
+    try {
+      const [a,d]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents')]);
+      const aj=await a.json(), dj=await d.json();
+      if(!a.ok) throw new Error(aj.detail||'Falha ao carregar elementos.');
+      setAssets(aj.items||[]); setDocs(dj.items||[]);
+      if(map.current && window.google?.maps) renderAssets(aj.items||[]);
+    } catch(e){setError(e.message||'Falha ao consultar documentação.');}
+  }
+  function renderAssets(items){
+    overlays.current.forEach(o=>o.setMap(null)); overlays.current=[];
+    (items||[]).forEach(item=>{
+      const g=item.geometry, props=item.properties||{};
+      if(!g) return;
+      const color=item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65';
+      if(g.type==='Point'){
+        const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,label:{text:item.asset_type==='CTO'?'C':item.asset_type==='OLT'?'O':item.asset_type==='SPLITTER'?'S':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:8,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
+        const info=new window.google.maps.InfoWindow({content:'<b>'+String(item.name).replace(/[&<>"]/g,'')+'</b><br>'+String(item.code).replace(/[&<>"]/g,'')+'<br>'+item.asset_type+'<br>'+Object.entries(props).map(([k,v])=>String(k)+': '+String(v)).join('<br>')});
+        marker.addListener('click',()=>info.open({anchor:marker,map:map.current})); overlays.current.push(marker);
+      } else if(g.type==='LineString'){
+        const path=g.coordinates.map(c=>({lat:c[1],lng:c[0]}));
+        const line=new window.google.maps.Polyline({map:map.current,path,strokeColor:color,strokeWeight:4,strokeOpacity:.95});
+        overlays.current.push(line);
+      }
+    });
+  }
+  useEffect(()=>{
+    if(!KEY){setError('Configure VITE_GOOGLE_MAPS_API_KEY no frontend DEV para ativar o mapa.');return;}
+    let cancelled=false;
+    const start=async()=>{
+      try{
+        if(!window.google?.maps) await new Promise((resolve,reject)=>{
+          const existing=document.querySelector('script[data-google-maps="sl-engineering"]');
+          if(existing){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});return;}
+          const script=document.createElement('script');script.dataset.googleMaps='sl-engineering';script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(KEY)+'&v=weekly&libraries=drawing';script.async=true;script.defer=true;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
+        });
+        if(cancelled||!mapRef.current)return;
+        map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'satellite',streetViewControl:false,mapTypeControl:true,fullscreenControl:true});
+        setReady(true); await loadData();
+      }catch(e){if(!cancelled)setError('Google Maps não carregou. Confira chave, faturamento e restrições.');}
+    };
+    start(); return()=>{cancelled=true;};
+  },[]);
+  useEffect(()=>{if(ready&&window.google?.maps)renderAssets(assets);},[assets,ready]);
+
+  function startDraw(){
+    if(!ready||!map.current)return;
+    if(manager.current){manager.current.setMap(null);manager.current=null;}
+    const shape=TYPES.find(t=>t[0]===kind)?.[2];
+    const mode=shape==='line'?window.google.maps.drawing.OverlayType.POLYLINE:window.google.maps.drawing.OverlayType.MARKER;
+    const dm=new window.google.maps.drawing.DrawingManager({drawingMode:mode,drawingControl:false,markerOptions:{draggable:true},polylineOptions:{strokeColor:kind==='PTP_LINK'?'#a855f7':'#ff8a24',strokeWeight:4,editable:true}});
+    dm.setMap(map.current); manager.current=dm;
+    dm.addListener('overlaycomplete',ev=>{
+      const obj=ev.overlay; let geo;
+      if(ev.type==='marker'){const p=obj.getPosition();geo={type:'Point',coordinates:[p.lng(),p.lat()]};}
+      else {geo={type:'LineString',coordinates:obj.getPath().getArray().map(p=>[p.lng(),p.lat()])};}
+      setGeometry(geo); obj.setMap(null); dm.setDrawingMode(null); setMessage('Desenho capturado. Preencha os dados técnicos e clique em Salvar elemento.');
+    });
+    setMessage(shape==='line'?'Clique no mapa para desenhar o traçado e finalize com duplo clique.':'Clique no mapa para posicionar o equipamento.');
+  }
+  async function saveAsset(){
+    if(!geometry||!code.trim()||!name.trim()){setError('Informe código, nome e desenhe o elemento no mapa.');return;}
+    setSaving(true);setError('');
+    const props={...tech, fiber_count:kind==='FIBER_CABLE'?Number(tech.fiber_count):undefined, cto_capacity:tech.cto_capacity?Number(tech.cto_capacity):undefined, cto_used:tech.cto_used?Number(tech.cto_used):undefined};
+    try{
+      const r=await fetch(API+'/api/v1/network/engineering/assets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,name,asset_type:kind,geometry,properties:props})});
+      const data=await r.json();if(!r.ok)throw new Error(data.detail||'Falha ao salvar elemento.');
+      setGeometry(null);setCode('');setName('');setMessage('Elemento salvo no inventário geográfico.');await loadData();
+    }catch(e){setError(e.message||'Falha ao salvar.');}finally{setSaving(false);}
+  }
+  async function saveDocument(){
+    setSaving(true);setError('');
+    const data={...tech,network_type:docType==='FTTX'?'FTTx':'Ponto a ponto'};
+    try{
+      const r=await fetch(API+'/api/v1/network/engineering/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_type:docType,title:name||('Documentação '+docType+' '+new Date().toLocaleDateString('pt-BR')),data})});
+      const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha ao salvar documentação.');
+      setMessage('Ficha técnica salva.');await loadData();
+    }catch(e){setError(e.message||'Falha ao salvar ficha.');}finally{setSaving(false);}
+  }
+  async function importKmz(){
+    if(!file)return;setSaving(true);setError('');
+    try{
+      const body=new FormData();body.append('file',file);
+      const r=await fetch(API+'/api/v1/network/import/google-earth?fiber_count='+tech.fiber_count,{method:'POST',body});
+      const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha na importação.');
+      setMessage('Importação concluída: '+out.pontos_importados+' pontos e '+out.linhas_importadas+' linhas. Os elementos foram importados para o inventário básico; use o desenho técnico para registrar metadados de engenharia.');
+      setFile(null);await loadData();
+    }catch(e){setError(e.message||'Falha na importação KMZ.');}finally{setSaving(false);}
+  }
+  const set=(key,value)=>setTech(old=>({...old,[key]:value}));
+  const line=TYPES.find(t=>t[0]===kind)?.[2]==='line';
+  const ptp=kind==='PTP_LINK'||docType==='PTP';
+  return <div className="panel module-view engineering">
+    <div className="panel-head"><div><h2>Engenharia e documentação geográfica</h2><p>Desenhe, cadastre e documente rede FTTx, backbone e enlaces ponto a ponto</p></div><span className="tag">FTTx • PTP • KMZ</span></div>
+    <div className="engineering-map" ref={mapRef}/>
+    <div className="map-legend"><span><i className="map-line"/> Fibra / FTTx</span><span style={{color:'#a855f7'}}>━ Enlace PTP</span><span>● CTO / OLT / POP / splitter</span><small>{assets.length} elementos cadastrados</small></div>
+    <div className="engineering-grid">
+      <section className="engineering-card">
+        <h3><MapPin size={17}/> Desenhar e cadastrar no mapa</h3>
+        <label>Tipo de elemento<select value={kind} onChange={e=>{setKind(e.target.value);setGeometry(null);}}>{TYPES.map(t=><option key={t[0]} value={t[0]}>{t[1]}</option>)}</select></label>
+        <div className="engineering-two"><label>Código<input value={code} onChange={e=>setCode(e.target.value)} placeholder="Ex.: CTO-001 / PTP-001"/></label><label>Nome<input value={name} onChange={e=>setName(e.target.value)} placeholder="Nome do elemento"/></label></div>
+        <button className="refresh import-button" type="button" disabled={!ready} onClick={startDraw}> {line?'Desenhar traçado no mapa':'Marcar ponto no mapa'}</button>
+        {kind==='FIBER_CABLE'&&<div className="engineering-two"><label>Fibras<select value={tech.fiber_count} onChange={e=>set('fiber_count',e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n}>{n}</option>)}</select></label><label>Tipo de cabo<input value={tech.cable_type} onChange={e=>set('cable_type',e.target.value)}/></label></div>}
+        {kind==='PTP_LINK'&&<div className="engineering-two"><label>Frequência GHz<input value={tech.frequency_ghz} onChange={e=>set('frequency_ghz',e.target.value)} placeholder="Ex.: 6 / 11 / 18"/></label><label>Canal MHz<input value={tech.channel_mhz} onChange={e=>set('channel_mhz',e.target.value)}/></label><label>Capacidade Mbps<input value={tech.capacity_mbps} onChange={e=>set('capacity_mbps',e.target.value)}/></label><label>Distância km<input value={tech.distance_km} onChange={e=>set('distance_km',e.target.value)}/></label><label>Polarização<input value={tech.polarization} onChange={e=>set('polarization',e.target.value)}/></label><label>Potência TX dBm<input value={tech.tx_power_dbm} onChange={e=>set('tx_power_dbm',e.target.value)}/></label></div>}
+        {kind==='CTO'&&<div className="engineering-two"><label>Capacidade de portas<input value={tech.cto_capacity} onChange={e=>set('cto_capacity',e.target.value)}/></label><label>Portas ocupadas<input value={tech.cto_used} onChange={e=>set('cto_used',e.target.value)}/></label></div>}
+        {kind==='SPLITTER'&&<label>Divisão óptica<select value={tech.splitter_ratio} onChange={e=>set('splitter_ratio',e.target.value)}>{['1:2','1:4','1:8','1:16','1:32','1:64'].map(v=><option>{v}</option>)}</select></label>}
+        {kind==='OLT'&&<div className="engineering-two"><label>OLT<input value={tech.olt} onChange={e=>set('olt',e.target.value)}/></label><label>Placa / porta PON<input value={tech.pon_port} onChange={e=>set('pon_port',e.target.value)}/></label></div>}
+        <label>Observações<textarea rows="2" value={tech.notes} onChange={e=>set('notes',e.target.value)}/></label>
+        <button className="refresh import-button" type="button" disabled={!geometry||saving} onClick={saveAsset}><Save size={15}/> Salvar elemento no mapa</button>
+        {geometry&&<small className="engineering-hint">Geometria capturada e pronta para gravar.</small>}
+      </section>
+      <section className="engineering-card">
+        <h3><RadioTower size={17}/> Ficha técnica e documentação</h3>
+        <label>Modelo de documentação<select value={docType} onChange={e=>setDocType(e.target.value)}><option value="FTTX">Rede FTTx / FTTH</option><option value="PTP">Enlace ponto a ponto</option><option value="BACKBONE">Backbone</option><option value="GENERAL">Geral</option></select></label>
+        {docType==='FTTX'?<div className="engineering-two">
+          <label>POP / origem<input value={tech.origin} onChange={e=>set('origin',e.target.value)}/></label><label>Destino / área<input value={tech.destination} onChange={e=>set('destination',e.target.value)}/></label>
+          <label>OLT<input value={tech.olt} onChange={e=>set('olt',e.target.value)}/></label><label>Porta PON<input value={tech.pon_port} onChange={e=>set('pon_port',e.target.value)}/></label>
+          <label>Splitter<select value={tech.splitter_ratio} onChange={e=>set('splitter_ratio',e.target.value)}>{['1:2','1:4','1:8','1:16','1:32','1:64'].map(v=><option>{v}</option>)}</select></label><label>Fibra utilizada<input value={tech.fiber_number} onChange={e=>set('fiber_number',e.target.value)}/></label>
+          <label>CTO capacidade<input value={tech.cto_capacity} onChange={e=>set('cto_capacity',e.target.value)}/></label><label>Portas ocupadas<input value={tech.cto_used} onChange={e=>set('cto_used',e.target.value)}/></label>
+          <label>Atenuação dB<input value={tech.attenuation_db} onChange={e=>set('attenuation_db',e.target.value)}/></label>
+        </div>:<div className="engineering-two">
+          <label>Ponta A<input value={tech.origin} onChange={e=>set('origin',e.target.value)}/></label><label>Ponta B<input value={tech.destination} onChange={e=>set('destination',e.target.value)}/></label>
+          <label>Fabricante / rádio<input value={tech.radio_brand} onChange={e=>set('radio_brand',e.target.value)}/></label><label>Modelo<input value={tech.radio_model} onChange={e=>set('radio_model',e.target.value)}/></label>
+          <label>Frequência GHz<input value={tech.frequency_ghz} onChange={e=>set('frequency_ghz',e.target.value)}/></label><label>Largura canal MHz<input value={tech.channel_mhz} onChange={e=>set('channel_mhz',e.target.value)}/></label>
+          <label>Polarização<input value={tech.polarization} onChange={e=>set('polarization',e.target.value)}/></label><label>Potência TX dBm<input value={tech.tx_power_dbm} onChange={e=>set('tx_power_dbm',e.target.value)}/></label>
+          <label>Ganho antena dBi<input value={tech.antenna_gain_dbi} onChange={e=>set('antenna_gain_dbi',e.target.value)}/></label><label>Altura antena m<input value={tech.height_m} onChange={e=>set('height_m',e.target.value)}/></label>
+          <label>Distância km<input value={tech.distance_km} onChange={e=>set('distance_km',e.target.value)}/></label><label>Capacidade Mbps<input value={tech.capacity_mbps} onChange={e=>set('capacity_mbps',e.target.value)}/></label>
+          <label>IP ponta A<input value={tech.ip_a} onChange={e=>set('ip_a',e.target.value)}/></label><label>IP ponta B<input value={tech.ip_b} onChange={e=>set('ip_b',e.target.value)}/></label>
+          <label>VLAN<input value={tech.vlan} onChange={e=>set('vlan',e.target.value)}/></label>
+        </div>}
+        <label>Notas de campo<textarea rows="2" value={tech.notes} onChange={e=>set('notes',e.target.value)}/></label>
+        <button className="refresh import-button" type="button" disabled={saving} onClick={saveDocument}><ClipboardList size={15}/> Salvar ficha técnica</button>
+      </section>
+    </div>
+    <section className="engineering-card engineering-import">
+      <h3><Upload size={17}/> Importar e exportar KMZ / KML</h3>
+      <div className="engineering-two"><label>Arquivo KML ou KMZ<input type="file" accept=".kml,.kmz" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><label>Fibras padrão na importação<select value={tech.fiber_count} onChange={e=>set('fiber_count',e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n}>{n}</option>)}</select></label></div>
+      <div className="map-tools"><button className="refresh import-button" type="button" disabled={!file||saving} onClick={importKmz}>Importar para inventário</button><a className="refresh" href={API+'/api/v1/network/engineering/export/google-earth.kmz'}><Download size={15}/> Exportar KMZ engenharia</a><a className="refresh" href={API+'/api/v1/network/export/google-earth.kmz'}>Exportar KMZ backbone</a></div>
+    </section>
+    <section className="engineering-card"><h3>Elementos geográficos cadastrados ({assets.length})</h3><div className="engineering-records">{assets.slice(0,30).map(a=><div key={a.id}><b>{a.name}</b><span>{a.code} · {a.asset_type}</span></div>)}{!assets.length&&<p>Nenhum elemento técnico desenhado ainda.</p>}</div></section>
+    <section className="engineering-card"><h3>Fichas técnicas salvas ({docs.length})</h3><div className="engineering-records">{docs.slice(0,20).map(d=><div key={d.id}><b>{d.title}</b><span>{d.document_type} · {new Date(d.updated_at).toLocaleString('pt-BR')}</span></div>)}{!docs.length&&<p>Nenhuma ficha técnica cadastrada.</p>}</div></section>
+    {message&&<div className="import-result">{message}</div>}{error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}
+  </div>;
+}
