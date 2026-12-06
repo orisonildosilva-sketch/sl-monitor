@@ -385,3 +385,117 @@ Durante **Importar para inventário**, a interface exibe barra de progresso: per
 Validação de CI, testes e deploy DEV: pendentes.
 
 A rota de limpeza também funciona quando ainda não existe tabela de arquivos KMZ (nenhuma importação anterior), retornando contagem zero sem interromper a operação.
+
+
+# Manual operacional ampliado — menus e procedimentos
+
+Esta seção complementa a referência técnica acima e descreve o uso dos menus apresentados na interface atual da branch `develop`. A disponibilidade de cada leitura depende dos dados efetivamente recebidos pelo conector.
+
+## Menu Visão geral
+
+Use o painel inicial para consultar o resumo dos equipamentos recebidos do Zabbix. Pesquise por nome, host ou IP e confira grupo, endereço e estado cadastral. Se não houver relatório recente, investigue o conector em Integrações; ausência de dados não confirma indisponibilidade.
+
+## Menu POPs e equipamentos
+
+1. Confirme que o host foi recebido pelo conector.
+2. Cadastre ou selecione o POP/site correto.
+3. Associe os equipamentos ativos ao local correto.
+4. Confira fabricante, modelo, IP de gerência e interfaces disponíveis.
+5. Abra o equipamento para consultar interfaces e histórico, quando enviados.
+
+O cadastro no SL Monitor não altera o Zabbix. Estado sem confirmação não deve ser interpretado como equipamento desligado.
+
+## Menu Fibras e enlaces
+
+Consulte e mantenha os enlaces cadastrados, conferindo as duas pontas, meio, capacidade, proteção e estado. Mantenha códigos únicos. O enlace lógico/físico cadastrado e a linha desenhada no mapa são registros distintos; relacione-os quando o fluxo oferecer essa associação.
+
+## Menu Backbone P2P
+
+Selecione um enlace na tabela para abrir os detalhes das duas pontas. O painel pode apresentar equipamentos, itens ópticos e gráficos das amostras históricas armazenadas. Se não houver amostras, o gráfico não deve ser interpretado como tráfego zero. Uma sequência lógica de PEs não comprova a continuidade física do cabo.
+
+## Menu Mapa da rede
+
+- Pontos: escolha POP, DIO, CEO, SUB ou equipamento MPLS, clique no local e preencha código/nome.
+- Linhas: escolha cabo ou PTP, marque os vértices, clique em Concluir traçado e preencha os dados técnicos.
+- Gerar código: sugere um identificador disponível; confira o padrão antes de salvar.
+- Editar: use a janela do marcador ou o inventário para corrigir os campos permitidos.
+- Rompimento: clique sobre o cabo e registre o rompimento no ponto selecionado, com descrição e fibras afetadas quando conhecidas.
+- Remover fibra: exclui o ativo de cabo do inventário geográfico. Não é a forma de registrar rompimento.
+
+A geometria do mapa não cria automaticamente inventário físico, fusões ou monitoramento.
+
+## Engenharia de Rede
+
+O módulo reúne desenho/cadastro no mapa, cadastro técnico de backbone, rotas MPLS/Zabbix, plano de fusão e inventário físico. Use cada área para a finalidade correspondente e confira a persistência após salvar.
+
+### Cabos e fibras
+
+Registre código, nome, quantidade real de fibras, origem/destino, estado, comprimento e observações. Associe o traçado geográfico ao cadastro físico quando aplicável. Não use uma quantidade padrão sem conferir o projeto ou a identificação em campo.
+
+### DIOs e conexões
+
+O DIO é passivo e não fornece telemetria. Registre DIO, porta, ID da conexão, cabo/fibra e equipamento/porta ativa correspondente, somente quando a relação física for conhecida. Exemplo de ID ilustrativo: `DIO-SP1-01-P001`.
+
+### Caixas CEO e SUB
+
+Cadastre tipo, código, nome, capacidade e localização. A caixa usada no plano de fusão deve corresponder à caixa física correta. Não altere a classificação para contornar um problema de associação.
+
+### Plano de fusão por cores
+
+1. Selecione a CEO correta.
+2. Defina fibras e bandejas conforme a capacidade real.
+3. Para cada posição, informe cabo/fibra de entrada e saída, cor, bandeja, posição, estado e observação.
+4. Salve e reabra o plano para validar persistência.
+
+A cor identifica a fibra; não identifica automaticamente o SFP. Para documentar o caminho óptico, associe explicitamente equipamento/porta/SFP de origem, cabo/fibra, fusões intermediárias, DIO/porta e equipamento/porta/SFP de destino.
+
+### Enlaces SFP e monitoramento RX
+
+Cadastre as duas pontas ativas e confirme equipamento, porta física, identificação do módulo, tipo de fibra e comprimento de onda conforme etiqueta/ficha técnica. Depois associe o item RX correto do snapshot Zabbix. A validação exige item recebido, direção RX/Receive e unidade dBm. O vínculo de telemetria não cria por si só a conexão física. Sem leitura válida, mostrar Sem dados/Não coletado.
+
+### Topologia e conexões físicas
+
+Use Registrar conexão física para documentar as duas pontas, portas e cabo/fibra. Use Traçar caminho para visualizar a sequência efetivamente cadastrada. Trechos ausentes não devem ser presumidos. Remover um vínculo não é o mesmo que excluir o cabo ou equipamento.
+
+## Menu Importar KML / KMZ
+
+1. Selecione arquivo .kml ou .kmz.
+2. Escolha a quantidade padrão de fibras para linhas importadas.
+3. Clique Importar para o inventário.
+4. Confira pontos, linhas, pastas, classificações e metadados preservados.
+5. Revise a classificação e quantidade antes de considerar os dados validados.
+
+Pontos são importados como POPs e linhas como cabos/traçados planejados. A importação não cria enlaces lógicos automaticamente. A ferramenta de referência que usa somente linhas como base visual é temporária e diferente da importação para inventário.
+
+Remover importações KMZ remove os ativos e arquivos criados pelo importador, preservando outros registros. A operação pode ser bloqueada se houver conexões físicas ligadas aos ativos importados. Não use essa ação para apagar desenhos manuais.
+
+## Menu Integrações — Zabbix
+
+A tela apresenta estado, modo, versão e mensagem da integração. O conector local consulta o Zabbix e envia snapshots à API do SL Monitor. A integração é somente leitura. Se estiver aguardando, verifique instalação/configuração do conector, conectividade com o Zabbix e horário do último relatório.
+
+Para telemetria óptica, associe o item RX correto, valide a direção RX/Receive e a unidade dBm. Não exponha a API do Zabbix diretamente na internet.
+
+## Menu Alarmes e eventos
+
+Na versão documentada, a tela informa que o módulo ainda está em desenvolvimento. Não usar como central operacional de alarmes até que a integração de alarmes e histórico esteja implementada e validada.
+
+## Solução de problemas rápida
+
+| Sintoma | Verificação |
+|---|---|
+| Equipamento não aparece | Último relatório do conector, host no Zabbix e filtros |
+| Sem interfaces/histórico | Dados efetivamente enviados pelo conector |
+| Elemento não aparece no mapa | Salvamento, camada visível e filtros |
+| Plano de fusão não abre | Classificação CEO e registro de caixa correspondente |
+| SFP sem potência | Item RX no snapshot, direção, unidade dBm e vínculo salvo |
+| KMZ falha | Extensão, arquivo íntegro, KML interno e geometrias válidas |
+| Desenho interrompido | Concluir ou cancelar o modo de desenho antes de trocar de ferramenta |
+
+## Regras de operação
+
+- Fazer mudanças primeiro em `develop`; produção `main` somente após revisão e autorização.
+- Não inserir segredos no código ou na documentação.
+- Não inventar potência, status, conexões ou rotas.
+- Conferir vínculos antes de excluir qualquer ativo.
+- Após salvar, atualizar/reabrir a tela e conferir a persistência.
+- Atualizar esta Wiki sempre que menus, campos, APIs ou fluxos mudarem.
