@@ -735,18 +735,22 @@ export default function NetworkEngineering({ onBack }) {
               return <div className="ceo-fiber-cell" key={f.number}>
                 <div className="ceo-fiber-identity"><i style={{background:color,border:color==='#f4f4f4'?'1px solid #777':'1px solid rgba(0,0,0,.15)'}}/><b>FO {f.number}</b><small>{fiberColorNames[(f.number-1)%12]}</small></div>
                 <label className="ceo-fiber-state"><i style={{background:status[2]}}/><select aria-label={'Estado da fibra '+f.number} value={f.status} onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,status:e.target.value}:x)}))}>{ceoStatuses.map(st=><option key={st[0]} value={st[0]}>{st[1]}</option>)}</select></label>
-                <label>Entrada — cabo<input value={f.cable_in||''} placeholder="Identificação do cabo" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,cable_in:e.target.value}:x)}))}/></label>
-                <label>Fibra de entrada<input value={f.fiber_in||''} placeholder="Nº / cor" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fiber_in:e.target.value}:x)}))}/></label>
-                <label>Saída — cabo<input value={f.cable_out||''} placeholder="Identificação do cabo" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,cable_out:e.target.value}:x)}))}/></label>
-                <label>Fibra de saída<input value={f.fiber_out||''} placeholder="Nº / cor" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fiber_out:e.target.value}:x)}))}/></label>
-                <label>ID da fusão<input value={f.fusion_id||((ceoAssets.find(c=>c.id===selectedCeoId)?.code||'CEO')+'-B'+String(tray+1).padStart(2,'0')+'-FO'+String(f.number).padStart(2,'0'))} onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fusion_id:e.target.value}:x)}))} placeholder="Gerado automaticamente; editável"/></label>
-                <div style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'end'}}>
-                  <button type="button" className="refresh" onClick={()=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fusion_id:(ceoAssets.find(c=>c.id===selectedCeoId)?.code||'CEO')+'-B'+String(tray+1).padStart(2,'0')+'-FO'+String(f.number).padStart(2,'0')}:x)}))}>Gerar ID</button>
-                </div>
+                <div className="ceo-field-group"><div className="ceo-field-heading">① ORIGEM DA FIBRA</div><div className="ceo-field-grid">
+                  <label>Cabo de entrada<input value={f.cable_in||''} placeholder="Ex.: BACKBONE-01" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,cable_in:e.target.value}:x)}))}/></label>
+                  <label>Fibra de entrada<input value={f.fiber_in||''} placeholder="Nº e cor" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fiber_in:e.target.value}:x)}))}/></label>
+                </div></div>
+                <div className="ceo-field-group"><div className="ceo-field-heading">② DESTINO DA FIBRA</div><div className="ceo-field-grid">
+                  <label>Cabo de saída<input value={f.cable_out||''} placeholder="Ex.: DISTRIBUIÇÃO-02" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,cable_out:e.target.value}:x)}))}/></label>
+                  <label>Fibra de saída<input value={f.fiber_out||''} placeholder="Nº e cor" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fiber_out:e.target.value}:x)}))}/></label>
+                </div></div>
+                <div className="ceo-field-group"><div className="ceo-field-heading">③ IDENTIFICAÇÃO DA FUSÃO</div>
+                <label className="ceo-full-field">ID da fusão<input value={f.fusion_id||((ceoAssets.find(c=>c.id===selectedCeoId)?.code||'CEO')+'-B'+String(tray+1).padStart(2,'0')+'-FO'+String(f.number).padStart(2,'0'))} onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fusion_id:e.target.value}:x)}))} placeholder="Gerado automaticamente; editável"/></label>
+                <button type="button" className="ceo-generate-button" onClick={()=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fusion_id:(ceoAssets.find(c=>c.id===selectedCeoId)?.code||'CEO')+'-B'+String(tray+1).padStart(2,'0')+'-FO'+String(f.number).padStart(2,'0')}:x)}))}>Gerar ID automaticamente</button></div>
+                <div className="ceo-field-group"><div className="ceo-field-heading">④ MEDIÇÕES ÓPTICAS</div><div className="ceo-field-grid">
                 <label>Perda da fusão (dB)<input type="number" min="0" step="0.01" value={f.splice_loss_db??''} placeholder="Ex.: 0.05" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,splice_loss_db:e.target.value}:x)}))}/></label>
                 <label>Sinal RX do SFP (dBm)<input type="number" step="0.1" value={f.sfp_rx_dbm??''} placeholder="Ex.: -8.5" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,sfp_rx_dbm:e.target.value}:x)}))}/></label>
                 <label>Sinal TX do SFP (dBm)<input type="number" step="0.1" value={f.sfp_tx_dbm??''} placeholder="Ex.: -2.0" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,sfp_tx_dbm:e.target.value}:x)}))}/></label>
-                <label>Observação da emenda<input value={f.splice_notes||''} placeholder="Derivação, continuidade, reserva..." onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,splice_notes:e.target.value}:x)}))}/></label>
+                <label>Observação da emenda<input value={f.splice_notes||''} placeholder="Derivação, continuidade, reserva..." onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,splice_notes:e.target.value}:x)}))}/></label></div>
               </div>;
             })}
           </div>
