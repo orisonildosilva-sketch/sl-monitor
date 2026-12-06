@@ -440,6 +440,84 @@ def create_physical_connection(data: PhysicalConnectionIn):
             raise HTTPException(409, f"Não foi possível registrar a conexão física. Confira se o código já existe. ({type(exc).__name__})")
 
 
+
+
+@router.get("/topology/trace")
+def trace_physical_topology(from_asset_id: str, to_asset_id: str):
+    """Return the shortest explicitly documented physical path; never infer missing links."""
+    guard()
+    if from_asset_id == to_asset_id:
+        raise HTTPException(422, "Origem e destino precisam ser elementos diferentes.")
+    with connection() as conn:
+        assets = conn.execute(
+            "SELECT id,code,name,asset_type FROM network_map_assets WHERE id = ANY(%s::uuid[])",
+            ([from_asset_id, to_asset_id],)
+        ).fetchall()
+        if len(assets) != 2:
+            raise HTTPException(404, "Origem ou destino não encontrado no inventário.")
+        rows = conn.execute("""
+            SELECT c.*,
+              fa.code AS from_asset_code, fa.name AS from_asset_name, fa.asset_type AS from_asset_type,
+              ta.code AS to_asset_code, ta.name AS to_asset_name, ta.asset_type AS to_asset_type,
+              ca.code AS cable_asset_code, fc.code AS fiber_cable_code
+            FROM backbone_physical_connections c
+            JOIN network_map_assets fa ON fa.id=c.from_asset_id
+            JOIN network_map_assets ta ON ta.id=c.to_asset_id
+            LEFT JOIN network_map_assets ca ON ca.id=c.cable_asset_id
+            LEFT JOIN fiber_inventory_cables fc ON fc.id=c.fiber_cable_id
+        """).fetchall()
+
+    # Treat each documented connection as an undirected physical adjacency.
+    # Prefer field-validated edges when multiple equally short paths exist.
+    priority = {"FIELD_VALIDATED": 0, "PENDING": 1, "INFERRED": 2}
+    adjacency = {}
+    for raw in rows:
+        edge = dict(raw)
+        a, b = str(edge["from_asset_id"]), str(edge["to_asset_id"])
+        adjacency.setdefault(a, []).append((b, edge))
+        adjacency.setdefault(b, []).append((a, edge))
+    for edges in adjacency.values():
+        edges.sort(key=lambda item: (priority.get(item[1]["validation_status"], 9), item[1]["code"]))
+
+    queue = [from_asset_id]
+    previous = {from_asset_id: None}
+    via = {}
+    for current in queue:
+        if current == to_asset_id:
+            break
+        for neighbor, edge in adjacency.get(current, []):
+            if neighbor in previous:
+                continue
+            previous[neighbor] = current
+            via[neighbor] = edge
+            queue.append(neighbor)
+    if to_asset_id not in previous:
+        return {"found": False, "from_asset_id": from_asset_id, "to_asset_id": to_asset_id,
+                "segments": [], "assets": [], "message": "Não existe caminho cadastrado entre esses ativos."}
+
+    asset_ids = []
+    cursor = to_asset_id
+    while cursor is not None:
+        asset_ids.append(cursor)
+        cursor = previous[cursor]
+    asset_ids.reverse()
+    segments = []
+    for index in range(1, len(asset_ids)):
+        edge = via[asset_ids[index]]
+        segments.append(edge)
+    by_id = {str(row["id"]): dict(row) for row in assets}
+    # Fetch every intermediate node so the returned chain is fully labeled.
+    with connection() as conn:
+        node_rows = conn.execute(
+            "SELECT id,code,name,asset_type FROM network_map_assets WHERE id = ANY(%s::uuid[])",
+            (asset_ids,)
+        ).fetchall()
+    return {"found": True, "from_asset_id": from_asset_id, "to_asset_id": to_asset_id,
+            "assets": [dict(row) for row in node_rows], "segments": segments,
+            "segment_count": len(segments),
+            "all_field_validated": all(s["validation_status"] == "FIELD_VALIDATED" for s in segments)}
+
+
 @router.delete("/topology/connections/{connection_id}")
 def delete_physical_connection(connection_id: str):
     guard()
