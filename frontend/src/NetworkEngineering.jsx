@@ -76,11 +76,11 @@ export default function NetworkEngineering({ onBack }) {
       for(;index<stop;index++){
         const item=queue[index], g=item.geometry, props=item.properties||{};
         const monitored=statusByAsset.get(item.id);
+        const safe=(v)=>String(v??'').replace(/[&<>"]/g,'');
         const color=monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65');
         if(g.type==='Point'){
           const isCeo=item.asset_type==='CEO'||item.asset_type==='SPLICE_BOX'||/CEO|CAIXA.?EMENDA/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
           const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,cursor:'pointer',clickable:true,zIndex:isCeo?1000:undefined,label:{text:item.asset_type==='DIO'?'D':isCeo?'C':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:isCeo?11:8,fillColor:isCeo?'#d97706':color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
-          const safe=(v)=>String(v??'').replace(/[&<>"]/g,'');
           const editButtonId='edit-asset-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
           const info=new window.google.maps.InfoWindow({content:'<b>'+safe(item.name)+'</b><br>'+safe(item.code)+'<br>'+safe(item.asset_type)+'<br>'+Object.entries(props).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>')+'<br><button id="'+editButtonId+'" type="button" style="margin-top:8px;padding:6px 10px;cursor:pointer">Editar nome</button>'});
           info.addListener('domready',()=>{
