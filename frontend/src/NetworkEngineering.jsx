@@ -45,11 +45,11 @@ export default function NetworkEngineering() {
 
   async function loadData(){
     try {
-      const [a,d,fc,sb,fu,sp,cp,ol,os,od,ot]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters'),fetch(API+'/api/v1/network/engineering/fiber/ceo-plans'),fetch(API+'/api/v1/network/engineering/fiber/optical-links'),fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/devices'),fetch(API+'/api/v1/integrations/zabbix/optical-items'),fetch(API+'/api/v1/integrations/zabbix/hosts')]);
+      const [a,d,fc,sb,fu,sp,cp,ol,os,od,ot,zh]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters'),fetch(API+'/api/v1/network/engineering/fiber/ceo-plans'),fetch(API+'/api/v1/network/engineering/fiber/optical-links'),fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/devices'),fetch(API+'/api/v1/integrations/zabbix/optical-items'),fetch(API+'/api/v1/integrations/zabbix/hosts')]);
       const aj=await a.json(), dj=await d.json();
       if(!a.ok) throw new Error(aj.detail||'Falha ao carregar elementos.');
       setAssets(aj.items||[]); setDocs(dj.items||[]);
-      const [fcj,sbj,fuj,spj,cpj,olj,osj,odj,otj,zhj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json(),cp.json(),ol.json(),os.json(),od.json(),ot.json(),(await fetch(API+'/api/v1/integrations/zabbix/hosts')).json()]);
+      const [fcj,sbj,fuj,spj,cpj,olj,osj,odj,otj,zhj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json(),cp.json(),ol.json(),os.json(),od.json(),ot.json(),zh.json()]);
       setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setSplitters(spj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);setOpticalTelemetry(otj);setZabbixHosts(zhj.hosts||[]);
       if(map.current && window.google?.maps) renderAssets(aj.items||[]);
     } catch(e){setError(e.message||'Falha ao consultar documentação.');}
