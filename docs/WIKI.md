@@ -343,3 +343,14 @@ Validação funcional em DEV e deploy: aguardando CI e confirmação do Railway.
 As opções de edição da fibra e os comandos **Salvar traçado**/**Cancelar** deixam de abrir janelas InfoWindow sobre a linha. Os controles passam a aparecer em um painel compacto fixo na parte superior central do mapa, reduzindo a obstrução da visualização do traçado durante o ajuste. Os modos **Editar pontos** e **Mover linha inteira** mantêm o mesmo comportamento de geometria e persistência. A alteração é somente de interface; não modifica dados físicos nem integração Zabbix.
 
 Validação e publicação em DEV: aguardando CI e confirmação do Railway.
+
+## Melhoria da edição e movimentação de fibras — 06/12/2026
+
+A edição do traçado passa a oferecer controles mais diretos no painel sobre o mapa:
+- **Editar pontos / curvas:** ativa os vértices e pontos intermediários editáveis do Google Maps. Arrastar um vértice ajusta o caminho; arrastar um ponto intermediário insere um novo vértice para contornar ruas, postes e obstáculos.
+- **Mover linha inteira:** ativa o arraste da própria polilinha, preservando o formato do traçado, sem depender de um marcador auxiliar no meio da fibra.
+- **Salvar alterações:** grava a geometria atual pelo endpoint PUT /api/v1/network/engineering/assets/{asset_id}/geometry.
+- **Restaurar original:** retorna a linha à geometria carregada antes da edição.
+- **Cancelar / fechar:** descarta alterações não salvas e encerra o modo de edição.
+
+O painel continua compacto no topo do mapa. A operação altera somente a geometria do ativo; não modifica código, nome, propriedades, rompimentos, conexões físicas ou configuração do Zabbix. Build, testes funcionais e publicação DEV precisam ser confirmados antes de considerar a melhoria validada.
