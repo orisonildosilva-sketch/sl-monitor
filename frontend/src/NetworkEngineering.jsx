@@ -178,5 +178,5 @@ export default function NetworkEngineering() {
     <section className="engineering-card" id="engineering-records"><h3>Elementos geográficos cadastrados ({assets.length})</h3><div className="engineering-records">{assets.filter(a=>(a.name+' '+a.code+' '+a.asset_type).toLowerCase().includes(projectSearch.toLowerCase())).slice(0,30).map(a=><div key={a.id}><b>{a.name}</b><span>{a.code} · {a.asset_type}</span></div>)}{!assets.length&&<p>Nenhum elemento técnico desenhado ainda.</p>}</div></section>
     <section className="engineering-card"><h3>Fichas técnicas salvas ({docs.length})</h3><div className="engineering-records">{docs.slice(0,20).map(d=><div key={d.id}><b>{d.title}</b><span>{d.document_type} · {new Date(d.updated_at).toLocaleString('pt-BR')}</span></div>)}{!docs.length&&<p>Nenhuma ficha técnica cadastrada.</p>}</div></section>
     {message&&<div className="import-result">{message}</div>}{error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}
-  </div>;
+    </div>{toolPanel&&<div className="fiberdocs-tool-pop"><button onClick={()=>setToolPanel('')}>×</button><b>{toolPanel}</b><p>Ferramenta do módulo de engenharia da rede.</p>{toolPanel==='Buscar elemento'&&<input placeholder="Buscar por código ou nome..." value={projectSearch} onChange={e=>setProjectSearch(e.target.value)}/>}</div>}</div></div>;
 }
