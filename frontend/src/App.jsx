@@ -267,6 +267,10 @@ export default function App() {
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState(null);
   const [importError, setImportError] = useState('');
+  const [mplsCandidates, setMplsCandidates] = useState([]);
+  const [selectedMpls, setSelectedMpls] = useState([]);
+  const [mplsImporting, setMplsImporting] = useState(false);
+  const [mplsMessage, setMplsMessage] = useState('');
 
   async function refresh() {
     setLoading(true);
@@ -301,6 +305,14 @@ export default function App() {
         const monitorResponse = await fetch(API + '/api/v1/integrations/zabbix/hosts');
         const monitorPayload = await monitorResponse.json();
         if (monitorResponse.ok) setHosts(Array.isArray(monitorPayload.hosts) ? monitorPayload.hosts : []);
+      }
+      if (page === 'devices') {
+        const candidateResponse = await fetch(API + '/api/v1/integrations/zabbix/mpls-pe-candidates');
+        const candidatePayload = await candidateResponse.json();
+        if (!candidateResponse.ok) throw new Error(candidatePayload.detail || 'Não foi possível buscar os PE do grupo MPLS.');
+        setMplsCandidates(candidatePayload.items || []);
+        setSelectedMpls([]);
+        setMplsMessage('');
       }
     } catch (err) { setModuleError(err.message || 'Falha ao carregar módulo.'); }
     finally { setModuleLoading(false); }
@@ -344,6 +356,38 @@ export default function App() {
         {moduleError && <div className="error-banner"><AlertTriangle size={16}/>{moduleError}</div>}
         {!moduleLoading && !moduleError && activePage === 'events' && <p className="module-message">O módulo de eventos ainda está em desenvolvimento. A tela já está acessível; a próxima etapa é integrar alarmes e histórico.</p>}
         {!moduleLoading && !moduleError && activePage === 'integrations' && <div className="module-list"><div className="module-row"><b>Integração Zabbix</b><span>{moduleItems[0]?.connected ? 'Conectado' : 'Aguardando / indisponível'}</span></div><div className="module-row"><b>Modo de operação</b><span>{moduleItems[0]?.mode || '—'}</span></div><div className="module-row"><b>Versão</b><span>{moduleItems[0]?.version || moduleItems[0]?.expected_version || '—'}</span></div><div className="module-row"><b>Mensagem</b><span>{moduleItems[0]?.message || 'Status recebido da API.'}</span></div></div>}
+        {!moduleLoading && !moduleError && activePage === 'devices' && <section className="panel" style={{marginBottom:18}}>
+          <div className="panel-head"><div><h2>Importar switches Huawei do Zabbix</h2><p>Hosts PE identificados dentro do grupo MPLS. Os dois Huawei 6720 não entram nesta lista.</p></div><span className="tag">GRUPO MPLS</span></div>
+          <div className="module-list">
+            {mplsCandidates.map(host => <label className="module-row" key={host.hostid} style={{display:'flex',alignItems:'center',gap:12,cursor:host.registered?'default':'pointer'}}>
+              <input type="checkbox" disabled={host.registered} checked={selectedMpls.includes(host.hostid)} onChange={e=>setSelectedMpls(current=>e.target.checked?[...current,host.hostid]:current.filter(id=>id!==host.hostid))}/>
+              <span style={{flex:1}}><b>{host.name || host.host}</b><small style={{display:'block',opacity:.7}}>{host.host} • {host.management_ips?.join(', ') || 'IP não informado'} • {host.registered?'Já cadastrado':'Pendente de importação'}</small></span>
+              <span>{String(host.status)==='0'?'Habilitado':'Desabilitado'}</span>
+            </label>)}
+            {!mplsCandidates.length && <p className="module-message">Nenhum host PE do grupo MPLS foi recebido pelo conector. Confira se o conector está enviando os grupos de hosts.</p>}
+          </div>
+          <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',marginTop:14}}>
+            <button className="refresh" type="button" disabled={!selectedMpls.length || mplsImporting} onClick={async()=>{
+              setMplsImporting(true);setMplsMessage('');
+              try {
+                const response=await fetch(API+'/api/v1/integrations/zabbix/import-mpls-pe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hostids:selectedMpls})});
+                const payload=await response.json();
+                if(!response.ok) throw new Error(payload.detail || 'Falha ao importar os switches.');
+                setMplsMessage(`Importação concluída: ${payload.imported_count} novo(s), ${payload.updated_count} atualizado(s).`);
+                setSelectedMpls([]);
+                const refreshed=await fetch(API+'/api/v1/integrations/zabbix/mpls-pe-candidates');
+                const refreshedPayload=await refreshed.json();
+                if(refreshed.ok) setMplsCandidates(refreshedPayload.items || []);
+                const devicesResponse=await fetch(API+'/api/v1/network/devices');
+                const devicesPayload=await devicesResponse.json();
+                if(devicesResponse.ok) setModuleItems(devicesPayload.items || []);
+              } catch(err) { setMplsMessage(err.message || 'Erro ao importar.'); }
+              finally { setMplsImporting(false); }
+            }}>{mplsImporting?'Importando...':`Importar selecionados (${selectedMpls.length})`}</button>
+            {mplsMessage && <span className="module-message">{mplsMessage}</span>}
+          </div>
+          <p className="module-message">Os selecionados serão cadastrados como Huawei CloudEngine S6730. A operação grava somente no inventário do SL Monitor; o Zabbix permanece em modo somente leitura.</p>
+        </section>}
         {!moduleLoading && !moduleError && (activePage === 'sites' || activePage === 'devices') && <div className="monitoring-module">
           <div className="monitoring-summary">
             <div><b>{hosts.filter(h=>h.reachability==='UP').length}</b><span>Respondendo</span></div>
