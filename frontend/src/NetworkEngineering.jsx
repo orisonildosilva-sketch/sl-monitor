@@ -12,7 +12,7 @@ const TYPES = [
 const emptyTech = {fiber_count:'24',cable_type:'ASU/ADSS',origin:'',destination:'',olt:'',pon_port:'',splitter_ratio:'1:8',cto_capacity:'16',cto_used:'0',fiber_number:'',attenuation_db:'',radio_brand:'',radio_model:'',frequency_ghz:'',channel_mhz:'',polarization:'',tx_power_dbm:'',antenna_gain_dbi:'',height_m:'',distance_km:'',capacity_mbps:'',ip_a:'',ip_b:'',vlan:'',notes:''};
 
 export default function NetworkEngineering({ onBack }) {
-  const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), referenceOverlays=useRef([]), renderFrame=useRef(null), drawListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null), pointPreview=useRef(null);
+  const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), referenceOverlays=useRef([]), renderFrame=useRef(null), drawListener=useRef(null), drawFinishListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null), pointPreview=useRef(null);
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState(''), [mapNotice,setMapNotice]=useState('');
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
   const [selectedEdit,setSelectedEdit]=useState(null);
@@ -278,6 +278,7 @@ export default function NetworkEngineering({ onBack }) {
   }
   function stopDraw(){
     if(drawListener.current){window.google.maps.event.removeListener(drawListener.current);drawListener.current=null;}
+    if(drawFinishListener.current){window.google.maps.event.removeListener(drawFinishListener.current);drawFinishListener.current=null;}
     if(previewLine.current){previewLine.current.setMap(null);previewLine.current=null;}
   }
   function undoLastVertex(){
@@ -320,8 +321,8 @@ export default function NetworkEngineering({ onBack }) {
         setMessage('Pontos marcados: '+drawPath.current.length+'. Duplo clique ou ✓ conclui; ↶ desfaz o último ponto.');
       }
     });
-    if(shape==='line')drawListener.current=window.google.maps.event.addListener(map.current,'dblclick',()=>{
-      if(drawPath.current.length>2){const a=drawPath.current[drawPath.current.length-1],b=drawPath.current[drawPath.current.length-2];if(window.google.maps.geometry?.spherical?.computeDistanceBetween(a,b)<2)drawPath.current.pop();}
+    if(shape==='line')drawFinishListener.current=window.google.maps.event.addListener(map.current,'dblclick',()=>{
+      if(drawPath.current.length>2){const a=drawPath.current[drawPath.current.length-1],b=drawPath.current[drawPath.current.length-2];const dLat=(a.lat()-b.lat())*111320,dLng=(a.lng()-b.lng())*111320*Math.cos(a.lat()*Math.PI/180);if(Math.hypot(dLat,dLng)<2)drawPath.current.pop();}
       setDrawCount(drawPath.current.length);finishLine();
     });
   }
