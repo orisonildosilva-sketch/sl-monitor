@@ -286,12 +286,18 @@ async def import_google_earth(file: UploadFile = File(...), fiber_count: int = Q
             elif local(el.tag) == "SimpleData" and el.attrib.get("name"):
                 result[el.attrib["name"]] = el.text
         return result
-    def classify(folder_path, geom_kind):
-        folder = folder_path.split("/")[-1].upper() if folder_path else ""
+    def classify(folder_path, geom_kind, name="", description="", ext=None):
+        folder = (folder_path.split("/")[-1] if folder_path else "").upper()
+        text = " ".join([folder, name or "", description or "",
+                         " ".join(f"{k} {v or ''}" for k, v in (ext or {}).items())]).upper()
         if geom_kind == "LineString" or folder.startswith("CABO"):
             return "FIBER_CABLE" if geom_kind == "LineString" else "OTHER"
-        if folder == "POP": return "POP"
-        if folder == "CTO": return "CTO"
+        if "POP" in folder or re.search(r"\\bPOP\\b", text): return "POP"
+        if any(term in text for term in ("CEO", "CAIXA DE EMENDA", "CAIXA EMENDA", "SPLICE BOX")):
+            return "CTO"
+        if any(term in text for term in ("SUBTERRAN", "CAIXA SUB", "MANHOLE", "SUB")):
+            return "MANHOLE"
+        if "CTO" in text or "TERMINAL OPTICO" in text: return "CTO"
         return "OTHER"
     placemarks = []
     def walk(node, folder_path=""):
@@ -352,7 +358,7 @@ async def import_google_earth(file: UploadFile = File(...), fiber_count: int = Q
             for index, item in enumerate(placemarks, 1):
                 geometry = item["geometry"]
                 identity = hashlib.sha256((item["folder_path"]+"|"+item["name"]+"|"+json.dumps(geometry,sort_keys=True,separators=(",",":"))).encode("utf-8")).hexdigest()
-                asset_type = classify(item["folder_path"],geometry["type"])
+                asset_type = classify(item["folder_path"],geometry["type"],item["name"],item["description"],item["extended_data"])
                 props = {"source":"Google Earth KMZ","source_file":filename,"source_sha256":digest,
                     "source_id":identity,"original_folder":item["folder_path"],"original_name":item["name"],
                     "original_description":item["description"],"style_url":item["style_url"],
@@ -361,19 +367,40 @@ async def import_google_earth(file: UploadFile = File(...), fiber_count: int = Q
                     "classification":item["folder_path"].split("/")[-1] if item["folder_path"]!="/" else "Raiz"}
                 existing = conn.execute("SELECT id FROM network_map_assets WHERE properties->>'source_id'=%s",(identity,)).fetchone()
                 if existing:
-                    conn.execute("""UPDATE network_map_assets SET name=%s,asset_type=%s,
+                    asset_row = conn.execute("""UPDATE network_map_assets SET name=%s,asset_type=%s,
                         geom=ST_SetSRID(ST_GeomFromGeoJSON(%s),4326),properties=properties||%s::jsonb,updated_at=now()
-                        WHERE id=%s""",(item["name"][:180],asset_type,json.dumps(geometry),json.dumps(props),existing["id"]))
+                        WHERE id=%s RETURNING id""",(item["name"][:180],asset_type,json.dumps(geometry),json.dumps(props),existing["id"])).fetchone()
                     updated += 1
                 else:
-                    base = re.sub(r"[^A-Za-z0-9]+","-",item["name"]).strip("-").upper()[:35] or "ELEMENTO"
                     code = f"KMZ-{identity[:20].upper()}"
-                    conn.execute("""INSERT INTO network_map_assets(code,name,asset_type,geom,properties)
-                        VALUES(%s,%s,%s,ST_SetSRID(ST_GeomFromGeoJSON(%s),4326),%s::jsonb)""",
-                        (code,item["name"][:180],asset_type,json.dumps(geometry),json.dumps(props)))
+                    asset_row = conn.execute("""INSERT INTO network_map_assets(code,name,asset_type,geom,properties)
+                        VALUES(%s,%s,%s,ST_SetSRID(ST_GeomFromGeoJSON(%s),4326),%s::jsonb)
+                        RETURNING id""",
+                        (code,item["name"][:180],asset_type,json.dumps(geometry),json.dumps(props))).fetchone()
                     imported += 1
                     if geometry["type"] == "Point": imported_points += 1
                     elif geometry["type"] == "LineString": imported_lines += 1
+
+                # Sincroniza caixas de emenda/subterrâneas com o inventário usado
+                # pelo módulo de fusões. O código determinístico evita duplicatas.
+                if geometry["type"] == "Point" and asset_type in {"CTO", "MANHOLE"}:
+                    box_code = f"KMZ-{identity[:20].upper()}"
+                    box_type = "CEO" if asset_type == "CTO" else "SUB"
+                    capacity = 24
+                    for key, value in item["extended_data"].items():
+                        if re.search(r"capacidade|fibras|fiber", str(key), re.I):
+                            try:
+                                capacity = max(1, int(re.search(r"\\d+", str(value)).group()))
+                            except Exception:
+                                pass
+                    conn.execute("""INSERT INTO fiber_splice_boxes
+                        (code,name,box_type,capacity,location_description,notes)
+                        VALUES(%s,%s,%s,%s,%s,%s)
+                        ON CONFLICT(code) DO UPDATE SET name=EXCLUDED.name,
+                          box_type=EXCLUDED.box_type,capacity=EXCLUDED.capacity,
+                          location_description=EXCLUDED.location_description,notes=EXCLUDED.notes""",
+                        (box_code,item["name"][:180],box_type,capacity,item["folder_path"],
+                         "Importado automaticamente do KMZ; source_id="+identity))
     except Exception as exc:
         raise HTTPException(503,f"Falha ao gravar importação KMZ no PostGIS. ({type(exc).__name__})")
     return {"ok":True,"arquivo":filename,"sha256":digest,"pontos_importados":imported_points,
@@ -395,6 +422,10 @@ def remove_imported_google_earth():
             WHERE a.properties->>'source'='Google Earth KMZ'""").fetchone()
         if refs and refs["total"]:
             raise HTTPException(409, f"Existem {refs['total']} conexões físicas vinculadas a elementos importados. Remova ou reassocie esses vínculos antes de limpar os KMZ.")
+        # Remove caixas sincronizadas do KMZ somente quando ainda não possuem fusões.
+        conn.execute("""DELETE FROM fiber_splice_boxes b
+            WHERE b.notes LIKE 'Importado automaticamente do KMZ; source_id=%'
+              AND NOT EXISTS (SELECT 1 FROM fiber_fusions f WHERE f.box_id=b.id)""")
         deleted = conn.execute("""DELETE FROM network_map_assets
             WHERE properties->>'source'='Google Earth KMZ' RETURNING id""").fetchall()
         source_table = conn.execute("SELECT to_regclass('public.network_kmz_sources') AS table_name").fetchone()
