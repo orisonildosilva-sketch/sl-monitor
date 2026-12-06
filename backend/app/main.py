@@ -122,7 +122,41 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
     _authorize_connector(x_connector_key)
     if not isinstance(payload.get("hosts"), list) or not payload.get("agent_version"):
         raise HTTPException(status_code=422, detail="Relatório do conector inválido.")
+    received_at = datetime.now(timezone.utc)
+    hosts = payload["hosts"][:5000]
+    items = payload.get("items", [])[:20000]
     _latest_connector_report = {"agent_version": str(payload["agent_version"])[:40],
         "zabbix_version": str(payload.get("zabbix_version", "unknown"))[:40],
-        "hosts": payload["hosts"][:5000], "items": payload.get("items", [])[:20000], "received_at": datetime.now(timezone.utc).isoformat()}
+        "hosts": hosts, "items": items, "received_at": received_at.isoformat()}
+    # Persist numeric samples linked to the inventory device by Zabbix host ID.
+    # The connector is the source of truth; no values are estimated or synthesized.
+    if os.getenv("DATABASE_URL"):
+        try:
+            host_to_device = {}
+            with connection() as conn:
+                rows = conn.execute("SELECT id, zabbix_hostid FROM network_devices WHERE zabbix_hostid IS NOT NULL").fetchall()
+                host_to_device = {str(row["zabbix_hostid"]): str(row["id"]) for row in rows}
+                sample_rows = []
+                for item in items:
+                    device_id = host_to_device.get(str(item.get("hostid", "")))
+                    raw_value = item.get("lastvalue")
+                    if not device_id or raw_value is None or raw_value == "":
+                        continue
+                    try:
+                        numeric_value = float(str(raw_value).replace(",", "."))
+                    except (TypeError, ValueError):
+                        continue
+                    try:
+                        observed_at = datetime.fromtimestamp(int(item.get("lastclock") or received_at.timestamp()), tz=timezone.utc)
+                    except (TypeError, ValueError, OSError, OverflowError):
+                        observed_at = received_at
+                    sample_rows.append((device_id, str(item.get("key_") or item.get("name") or "zabbix_item")[:100],
+                        numeric_value, str(item.get("units") or "")[:20], observed_at))
+                if sample_rows:
+                    conn.executemany("""INSERT INTO monitoring_samples
+                        (device_id, metric_key, metric_value, unit, observed_at, source)
+                        VALUES (%s,%s,%s,%s,%s,'ZABBIX')""", sample_rows)
+        except Exception as exc:
+            # Do not reject a valid connector heartbeat because historical persistence failed.
+            logger.exception("Falha ao persistir amostras do Zabbix: %s", type(exc).__name__)
     return {"accepted": True, "received_at": _latest_connector_report["received_at"]}
