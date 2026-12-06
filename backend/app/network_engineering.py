@@ -1,0 +1,111 @@
+"""Engineering map assets and FTTx / point-to-point technical records."""
+import io, json, zipfile
+from xml.sax.saxutils import escape
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+from typing import Any, Literal
+from app.db import connection, database_configured
+
+router = APIRouter(prefix="/api/v1/network/engineering", tags=["network-engineering"])
+
+ASSET_TYPES = {"POP", "OLT", "CTO", "SPLITTER", "FIBER_CABLE", "PTP_LINK", "RADIO", "CUSTOMER", "MANHOLE", "OTHER"}
+
+class AssetIn(BaseModel):
+    code: str = Field(min_length=1, max_length=60)
+    name: str = Field(min_length=1, max_length=180)
+    asset_type: str
+    geometry: dict[str, Any]
+    properties: dict[str, Any] = Field(default_factory=dict)
+
+class DocumentIn(BaseModel):
+    document_type: Literal["FTTX", "PTP", "BACKBONE", "GENERAL"]
+    title: str = Field(min_length=1, max_length=180)
+    asset_id: str | None = None
+    data: dict[str, Any] = Field(default_factory=dict)
+
+def guard():
+    if not database_configured():
+        raise HTTPException(503, "Banco não configurado.")
+
+@router.get("/assets")
+def list_assets():
+    guard()
+    with connection() as conn:
+        rows = conn.execute("""SELECT id,code,name,asset_type,properties,
+            ST_AsGeoJSON(geom)::json AS geometry, created_at, updated_at
+            FROM network_map_assets ORDER BY name""").fetchall()
+    return {"items": [dict(row) for row in rows]}
+
+@router.post("/assets", status_code=201)
+def create_asset(data: AssetIn):
+    guard()
+    if data.asset_type not in ASSET_TYPES:
+        raise HTTPException(422, "Tipo de elemento não permitido.")
+    geom_type = data.geometry.get("type")
+    allowed = {"Point"} if data.asset_type in {"POP","OLT","CTO","SPLITTER","RADIO","CUSTOMER","MANHOLE","OTHER"} else {"LineString"}
+    if geom_type not in allowed:
+        raise HTTPException(422, "Este elemento exige uma geometria " + ("de ponto." if "Point" in allowed else "de linha."))
+    try:
+        with connection() as conn:
+            row = conn.execute("""INSERT INTO network_map_assets(code,name,asset_type,geom,properties)
+                VALUES(%s,%s,%s,ST_SetSRID(ST_GeomFromGeoJSON(%s),4326),%s::jsonb)
+                RETURNING id,code,name,asset_type,properties,ST_AsGeoJSON(geom)::json AS geometry""",
+                (data.code, data.name, data.asset_type, json.dumps(data.geometry), json.dumps(data.properties))).fetchone()
+        return dict(row)
+    except Exception as exc:
+        raise HTTPException(409, f"Não foi possível salvar o elemento. Confira código duplicado e geometria. ({type(exc).__name__})")
+
+@router.get("/documents")
+def list_documents(document_type: str | None = None):
+    guard()
+    with connection() as conn:
+        if document_type:
+            rows = conn.execute("""SELECT id,document_type,title,asset_id,data,created_at,updated_at
+                FROM network_engineering_documents WHERE document_type=%s ORDER BY updated_at DESC""",
+                (document_type,)).fetchall()
+        else:
+            rows = conn.execute("""SELECT id,document_type,title,asset_id,data,created_at,updated_at
+                FROM network_engineering_documents ORDER BY updated_at DESC""").fetchall()
+    return {"items": [dict(row) for row in rows]}
+
+@router.post("/documents", status_code=201)
+def create_document(data: DocumentIn):
+    guard()
+    try:
+        with connection() as conn:
+            row = conn.execute("""INSERT INTO network_engineering_documents(document_type,title,asset_id,data)
+                VALUES(%s,%s,%s,%s::jsonb)
+                RETURNING id,document_type,title,asset_id,data,created_at,updated_at""",
+                (data.document_type, data.title, data.asset_id, json.dumps(data.data))).fetchone()
+        return dict(row)
+    except Exception as exc:
+        raise HTTPException(409, f"Não foi possível salvar a documentação. ({type(exc).__name__})")
+
+@router.get("/export/google-earth.kmz")
+def export_engineering_kmz():
+    guard()
+    with connection() as conn:
+        rows = conn.execute("""SELECT code,name,asset_type,properties,ST_AsGeoJSON(geom)::json AS geometry
+            FROM network_map_assets ORDER BY asset_type,name""").fetchall()
+    marks = []
+    for row in rows:
+        geometry = row["geometry"] or {}
+        coords = geometry.get("coordinates", [])
+        props = row["properties"] or {}
+        desc = " | ".join(f"{k}: {v}" for k,v in props.items() if v not in (None, "", [], {}))
+        if geometry.get("type") == "Point" and len(coords) >= 2:
+            shape = f'<Point><coordinates>{coords[0]},{coords[1]},0</coordinates></Point>'
+        elif geometry.get("type") == "LineString":
+            values = " ".join(f"{p[0]},{p[1]},0" for p in coords if len(p) >= 2)
+            shape = f'<LineString><tessellate>1</tessellate><coordinates>{values}</coordinates></LineString>'
+        else:
+            continue
+        marks.append(f'<Placemark><name>{escape(str(row["name"]))}</name><description>{escape(str(row["code"]) + " | " + str(row["asset_type"]) + " | " + desc)}</description>{shape}</Placemark>')
+    kml = '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Sem Limite - Engenharia de Rede</name>' + "".join(marks) + '</Document></kml>'
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("doc.kml", kml)
+    buffer.seek(0)
+    from fastapi.responses import StreamingResponse
+    return StreamingResponse(buffer, media_type="application/vnd.google-earth.kmz",
+        headers={"Content-Disposition": 'attachment; filename="sem-limite-engenharia.kmz"'})
