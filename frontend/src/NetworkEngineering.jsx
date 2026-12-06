@@ -19,6 +19,8 @@ export default function NetworkEngineering({ onBack }) {
   const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
   const [assets,setAssets]=useState([]), [docs,setDocs]=useState([]);
   const [fiberCables,setFiberCables]=useState([]), [spliceBoxes,setSpliceBoxes]=useState([]), [fusions,setFusions]=useState([]), [splitters,setSplitters]=useState([]), [ceoPlans,setCeoPlans]=useState([]);
+  const [dioRecords,setDioRecords]=useState([]);
+  const [dioForm,setDioForm]=useState({code:'',name:'',site:'',rack:'',position:'',port_count:24,connector:'SC/APC',notes:''});
   const [selectedCeoId,setSelectedCeoId]=useState('');
   const [ceoPlan,setCeoPlan]=useState({fiber_count:12,tray_count:1,notes:'',fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
   const [fiberTab,setFiberTab]=useState('cabos');
@@ -54,7 +56,7 @@ export default function NetworkEngineering({ onBack }) {
       const [a,d,fc,sb,fu,sp,cp,ol,os,od,ot,zh,fms,mp]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters'),fetch(API+'/api/v1/network/engineering/fiber/ceo-plans'),fetch(API+'/api/v1/network/engineering/fiber/optical-links'),fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/devices'),fetch(API+'/api/v1/integrations/zabbix/optical-items'),fetch(API+'/api/v1/integrations/zabbix/hosts'),fetch(API+'/api/v1/network/engineering/fiber/monitoring/status'),fetch(API+'/api/v1/integrations/zabbix/mpls-pe-candidates')]);
       const aj=await a.json(), dj=await d.json();
       if(!a.ok) throw new Error(aj.detail||'Falha ao carregar elementos.');
-      setAssets(aj.items||[]); setDocs(dj.items||[]);
+      setAssets(aj.items||[]); setDocs(dj.items||[]); setDioRecords((dj.items||[]).filter(x=>x.document_type==='GENERAL'&&x.data?.kind==='DIO_INVENTORY'));
       const [fcj,sbj,fuj,spj,cpj,olj,osj,odj,otj,zhj,fmsj,mpj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json(),cp.json(),ol.json(),os.json(),od.json(),ot.json(),zh.json(),fms.json(),mp.ok?mp.json():Promise.resolve({items:[]})]);
       setMplsCandidates((mpj.items||[]).filter(x=>x.registered&&x.inventory?.id));setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setSplitters(spj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);setOpticalTelemetry(otj);setZabbixHosts(zhj.hosts||[]);setFiberMonitorStatuses(fmsj.items||[]);
       if(map.current && window.google?.maps) renderAssets(aj.items||[]);
@@ -419,11 +421,36 @@ export default function NetworkEngineering({ onBack }) {
       <p>Inventário de cabos, caixas de emenda, fusões e splitters — registros persistidos no banco de dados.</p>
       <div className="map-tools">
         <button type="button" className={fiberTab==='cabos'?'import-button':'refresh'} onClick={()=>setFiberTab('cabos')}>Cabos e fibras ({fiberCables.length})</button>
+        <button type="button" className={fiberTab==='dios'?'import-button':'refresh'} onClick={()=>setFiberTab('dios')}>DIOs ({dioRecords.length})</button>
         <button type="button" className={fiberTab==='caixas'?'import-button':'refresh'} onClick={()=>setFiberTab('caixas')}>Caixas de emenda ({spliceBoxes.length})</button>
         <button type="button" className={fiberTab==='fusoes'?'import-button':'refresh'} onClick={()=>setFiberTab('fusoes')}>Fusões ({fusions.length})</button>
         <button type="button" className={fiberTab==='splitters'?'import-button':'refresh'} onClick={()=>setFiberTab('splitters')}>Splitters ({splitters.length})</button>
         <button type="button" className={fiberTab==='enlaces'?'import-button':'refresh'} onClick={()=>setFiberTab('enlaces')}>Enlaces SFP ({opticalLinks.length})</button>
       </div>
+      {fiberTab==='dios'&&<>
+        <p>Inventário físico dos DIOs por datacenter/POP, rack e posição. O DIO é passivo; o monitoramento vem das portas dos equipamentos ativos no Zabbix.</p>
+        <div className="engineering-two">
+          <label>Código do DIO<input value={dioForm.code} onChange={e=>setDioForm({...dioForm,code:e.target.value})} placeholder="DIO-SP1-01"/></label>
+          <label>Identificação<input value={dioForm.name} onChange={e=>setDioForm({...dioForm,name:e.target.value})} placeholder="DIO backbone principal"/></label>
+          <label>Datacenter / POP<input value={dioForm.site} onChange={e=>setDioForm({...dioForm,site:e.target.value})} placeholder="Equinix SP1 / POP Guarulhos"/></label>
+          <label>Rack<input value={dioForm.rack} onChange={e=>setDioForm({...dioForm,rack:e.target.value})} placeholder="Rack A01"/></label>
+          <label>Posição no rack<input value={dioForm.position} onChange={e=>setDioForm({...dioForm,position:e.target.value})} placeholder="U12"/></label>
+          <label>Quantidade de portas<input type="number" min="1" max="576" value={dioForm.port_count} onChange={e=>setDioForm({...dioForm,port_count:Number(e.target.value)})}/></label>
+          <label>Conector padrão<select value={dioForm.connector} onChange={e=>setDioForm({...dioForm,connector:e.target.value})}>{['SC/APC','SC/UPC','LC/UPC','LC/APC','E2000/APC','Outro'].map(v=><option key={v}>{v}</option>)}</select></label>
+        </div>
+        <label>Observações / identificação de cabos<textarea rows="2" value={dioForm.notes} onChange={e=>setDioForm({...dioForm,notes:e.target.value})} placeholder="Origem, destino, bandejas e fibras"/></label>
+        <button className="refresh import-button" disabled={saving||!dioForm.code.trim()||!dioForm.name.trim()||!dioForm.site.trim()} onClick={async()=>{
+          setSaving(true);setError('');
+          try{
+            const count=Math.max(1,Math.min(576,Number(dioForm.port_count)||24));
+            const data={kind:'DIO_INVENTORY',...dioForm,port_count:count,ports:Array.from({length:count},(_,i)=>({number:i+1,connector:dioForm.connector,status:'UNASSIGNED',fiber_id:null,device_id:null,device_port:null}))};
+            const r=await fetch(API+'/api/v1/network/engineering/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_type:'GENERAL',title:dioForm.code+' · '+dioForm.name,data})});
+            const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha ao cadastrar DIO.');
+            setDioForm({code:'',name:'',site:'',rack:'',position:'',port_count:24,connector:'SC/APC',notes:''});setMessage('DIO cadastrado no inventário de engenharia.');await loadData();
+          }catch(e){setError(e.message||'Falha ao cadastrar DIO.');}finally{setSaving(false);}
+        }}>Cadastrar DIO e gerar portas</button>
+        <div className="engineering-records">{dioRecords.map(d=><div key={d.id}><b>{d.data.code} · {d.data.name}</b><span>{d.data.site} · Rack {d.data.rack||'—'} · posição {d.data.position||'—'} · {d.data.port_count} portas {d.data.connector} · {d.data.ports?.filter(p=>p.status==='ASSIGNED').length||0} vinculadas</span><small>{d.data.notes||'Sem observações'}</small></div>)}{!dioRecords.length&&<p>Nenhum DIO cadastrado.</p>}</div>
+      </>}
       {fiberTab==='cabos'&&<><div className="engineering-two">
         <label>Código do cabo<input value={cableForm.code} onChange={e=>setCableForm({...cableForm,code:e.target.value})} placeholder="CAB-001"/></label>
         <label>Descrição<input value={cableForm.name} onChange={e=>setCableForm({...cableForm,name:e.target.value})} placeholder="Backbone POP - CTO"/></label>
