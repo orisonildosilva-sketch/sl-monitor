@@ -61,10 +61,6 @@ function GoogleNetworkMap() {
 
   useEffect(() => {
     const key = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
-    if (!key) {
-      setMapError('O mapa depende da chave Google Maps. O painel de importação continua disponível; configure VITE_GOOGLE_MAPS_API_KEY no serviço frontend do Railway DEV para ativar o satélite e as ferramentas de desenho.');
-      return;
-    }
     let cancelled = false;
     let fallbackStarted=false;
     const activateFallback = async (reason) => {
@@ -152,7 +148,8 @@ function GoogleNetworkMap() {
         setMapReady(true);
       } catch (err) { if (!cancelled) await activateFallback(err.message || 'erro ao carregar Google Maps'); }
     };
-    load();
+    if (key) load();
+    else activateFallback('chave Google Maps não configurada');
     return () => { cancelled = true; if (window.gm_authFailure === authFailure) delete window.gm_authFailure; };
   }, []);
 
