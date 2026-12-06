@@ -306,26 +306,23 @@ export default function NetworkEngineering({ onBack }) {
         {geometry&&<small className="engineering-hint">Geometria capturada e pronta para gravar.</small>}
       </section>
       <section className="engineering-card">
-        <h3><RadioTower size={17}/> Ficha técnica e documentação</h3>
-        <label>Modelo de documentação<select value={docType} onChange={e=>setDocType(e.target.value)}><option value="PTP">Enlace ponto a ponto</option><option value="BACKBONE">Backbone</option><option value="GENERAL">Geral</option></select></label>
-        {docType==='FTTX'?<div className="engineering-two">
-          <label>POP / origem<input value={tech.origin} onChange={e=>set('origin',e.target.value)}/></label><label>Destino / área<input value={tech.destination} onChange={e=>set('destination',e.target.value)}/></label>
-          <label>OLT<input value={tech.olt} onChange={e=>set('olt',e.target.value)}/></label><label>Porta PON<input value={tech.pon_port} onChange={e=>set('pon_port',e.target.value)}/></label>
-          <label>Splitter<select value={tech.splitter_ratio} onChange={e=>set('splitter_ratio',e.target.value)}>{['1:2','1:4','1:8','1:16','1:32','1:64'].map(v=><option>{v}</option>)}</select></label><label>Fibra utilizada<input value={tech.fiber_number} onChange={e=>set('fiber_number',e.target.value)}/></label>
-          <label>CTO capacidade<input value={tech.cto_capacity} onChange={e=>set('cto_capacity',e.target.value)}/></label><label>Portas ocupadas<input value={tech.cto_used} onChange={e=>set('cto_used',e.target.value)}/></label>
-          <label>Atenuação dB<input value={tech.attenuation_db} onChange={e=>set('attenuation_db',e.target.value)}/></label>
-        </div>:<div className="engineering-two">
-          <label>Ponta A<input value={tech.origin} onChange={e=>set('origin',e.target.value)}/></label><label>Ponta B<input value={tech.destination} onChange={e=>set('destination',e.target.value)}/></label>
-          <label>Fabricante / rádio<input value={tech.radio_brand} onChange={e=>set('radio_brand',e.target.value)}/></label><label>Modelo<input value={tech.radio_model} onChange={e=>set('radio_model',e.target.value)}/></label>
-          <label>Frequência GHz<input value={tech.frequency_ghz} onChange={e=>set('frequency_ghz',e.target.value)}/></label><label>Largura canal MHz<input value={tech.channel_mhz} onChange={e=>set('channel_mhz',e.target.value)}/></label>
-          <label>Polarização<input value={tech.polarization} onChange={e=>set('polarization',e.target.value)}/></label><label>Potência TX dBm<input value={tech.tx_power_dbm} onChange={e=>set('tx_power_dbm',e.target.value)}/></label>
-          <label>Ganho antena dBi<input value={tech.antenna_gain_dbi} onChange={e=>set('antenna_gain_dbi',e.target.value)}/></label><label>Altura antena m<input value={tech.height_m} onChange={e=>set('height_m',e.target.value)}/></label>
-          <label>Distância km<input value={tech.distance_km} onChange={e=>set('distance_km',e.target.value)}/></label><label>Capacidade Mbps<input value={tech.capacity_mbps} onChange={e=>set('capacity_mbps',e.target.value)}/></label>
-          <label>IP ponta A<input value={tech.ip_a} onChange={e=>set('ip_a',e.target.value)}/></label><label>IP ponta B<input value={tech.ip_b} onChange={e=>set('ip_b',e.target.value)}/></label>
+        <h3><RadioTower size={17}/> Cadastro técnico de backbone</h3>
+        <label>Tipo de registro<select value={docType} onChange={e=>setDocType(e.target.value)}><option value="BACKBONE">Circuito / backbone</option><option value="PTP">Enlace ponto a ponto</option><option value="GENERAL">Documento técnico geral</option></select></label>
+        <div className="engineering-two">
+          <label>Ponta A / origem<input value={tech.origin} onChange={e=>set('origin',e.target.value)} placeholder="POP / datacenter / equipamento"/></label>
+          <label>Ponta B / destino<input value={tech.destination} onChange={e=>set('destination',e.target.value)} placeholder="POP / datacenter / equipamento"/></label>
+          <label>Capacidade (Mbps)<input type="number" value={tech.capacity_mbps} onChange={e=>set('capacity_mbps',e.target.value)} placeholder="10000"/></label>
+          <label>Distância (km)<input type="number" step="0.01" value={tech.distance_km} onChange={e=>set('distance_km',e.target.value)}/></label>
           <label>VLAN<input value={tech.vlan} onChange={e=>set('vlan',e.target.value)}/></label>
-        </div>}
-        <label>Notas de campo<textarea rows="2" value={tech.notes} onChange={e=>set('notes',e.target.value)}/></label>
-        <button className="refresh import-button" type="button" disabled={saving} onClick={saveDocument}><ClipboardList size={15}/> Salvar ficha técnica</button>
+          <label>IP ponta A<input value={tech.ip_a} onChange={e=>set('ip_a',e.target.value)}/></label>
+          <label>IP ponta B<input value={tech.ip_b} onChange={e=>set('ip_b',e.target.value)}/></label>
+          <label>Fabricante / rádio<input value={tech.radio_brand} onChange={e=>set('radio_brand',e.target.value)}/></label>
+          <label>Modelo / tecnologia<input value={tech.radio_model} onChange={e=>set('radio_model',e.target.value)}/></label>
+          <label>Frequência (GHz)<input value={tech.frequency_ghz} onChange={e=>set('frequency_ghz',e.target.value)}/></label>
+          <label>Canal (MHz)<input value={tech.channel_mhz} onChange={e=>set('channel_mhz',e.target.value)}/></label>
+        </div>
+        <label>Notas de campo<textarea rows="2" value={tech.notes} onChange={e=>set('notes',e.target.value)} placeholder="Circuito, rota física, redundância, contrato e observações"/></label>
+        <button className="refresh import-button" type="button" disabled={saving} onClick={saveDocument}><ClipboardList size={15}/> Salvar documentação backbone</button>
       </section>
     </div>
 
