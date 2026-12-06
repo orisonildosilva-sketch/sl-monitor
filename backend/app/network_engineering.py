@@ -309,6 +309,18 @@ def configure_optical_link_monitoring(link_id: str, data: OpticalLinkMonitoringI
     guard()
     if data.critical_threshold_a >= data.degraded_threshold_a or data.critical_threshold_b >= data.degraded_threshold_b:
         raise HTTPException(422, "O limite crítico deve ser menor (mais negativo) que o limite de degradação.")
+    from app import main as main_module
+    snapshot = main_module._latest_connector_report or {}
+    snapshot_items = {str(item.get("itemid")): item for item in snapshot.get("items", []) if item.get("itemid") is not None}
+    for item_id in (data.rx_itemid_a, data.rx_itemid_b):
+        item = snapshot_items.get(str(item_id))
+        if not item:
+            raise HTTPException(422, "O item RX selecionado não está presente no snapshot atual do Zabbix.")
+        label = (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
+        if not any(token in label for token in ("rx", "receive", "received")):
+            raise HTTPException(422, "Selecione somente itens de potência RX/Receive.")
+        if "dbm" not in str(item.get("units", "")).lower():
+            raise HTTPException(422, "A leitura selecionada precisa estar em dBm. Itens sem unidade dBm não podem ser comparados com limites ópticos.")
     try:
         with connection() as conn:
             asset = conn.execute("""SELECT id FROM network_map_assets
