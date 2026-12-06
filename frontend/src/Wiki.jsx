@@ -30,7 +30,12 @@ const sections = [
     'Para pontos, marque a localização no mapa. Para linhas, marque os vértices do traçado e conclua o desenho.',
     'Informe código, nome e propriedades técnicas e salve o elemento. Depois confira sua presença no inventário.',
     'A janela do marcador permite editar o nome do elemento. Essa ação altera somente o campo name; código, tipo, propriedades e geometria permanecem inalterados.',
-    'A geometria é armazenada em network_map_assets. A associação com o inventário de cabos ou com telemetria deve ser feita separadamente.'
+    'A geometria é armazenada em network_map_assets. A associação com o inventário de cabos ou com telemetria deve ser feita separadamente.',
+    'A barra de ferramentas do mapa usa botões com largura automática e quebra responsiva; em telas estreitas, os botões ocupam duas colunas para impedir sobreposição e corte dos rótulos.'
+  ]},
+  { id:'historico', title:'Histórico de atualizações', icon:RefreshCw, content:[
+    '06/12/2026 — Corrigida a barra superior de ferramentas do mapa: removido o comportamento antigo de botões estreitos de ícone, aplicada largura automática, espaçamento e quebra responsiva.',
+    'A Wiki está integrada ao menu lateral do SL Monitor, na opção Wiki técnica. As alterações funcionais devem atualizar esta documentação.'
   ]},
   { id:'dio', title:'DIO, portas e identificação de fibras', icon:Cable, content:[
     'O DIO é passivo e não fornece telemetria por si só. A documentação de cada porta deve identificar a conexão física.',
@@ -121,6 +126,6 @@ export default function Wiki() {
         <div className="sl-wiki-note"><RefreshCw size={16}/><span>Esta documentação deve ser atualizada sempre que uma função, tela, API ou procedimento do SL Monitor for alterado.</span></div>
       </article>
     </div>
-    <div className="sl-wiki-footer">Wiki do SL Monitor • Revisão documental: 06/12/2026 • Branch de desenvolvimento: develop</div>
+    <div className="sl-wiki-footer">Wiki do SL Monitor • Revisão documental: 06/12/2026 • Branch de desenvolvimento: develop • Atualizada com a correção da barra do mapa</div>
   </section>;
 }
