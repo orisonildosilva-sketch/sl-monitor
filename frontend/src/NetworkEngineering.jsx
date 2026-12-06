@@ -23,6 +23,7 @@ export default function NetworkEngineering() {
   const [ceoPlan,setCeoPlan]=useState({fiber_count:12,tray_count:1,notes:'',fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
   const [fiberTab,setFiberTab]=useState('cabos');
   const [opticalLinks,setOpticalLinks]=useState([]);
+  const [opticalTelemetry,setOpticalTelemetry]=useState({items:[],connected:false,notice:''});
   const [opticalSites,setOpticalSites]=useState([]);
   const [opticalDevices,setOpticalDevices]=useState([]);
   const [opticalPortsA,setOpticalPortsA]=useState([]);
@@ -41,12 +42,12 @@ export default function NetworkEngineering() {
 
   async function loadData(){
     try {
-      const [a,d,fc,sb,fu,sp,cp,ol,os,od]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters'),fetch(API+'/api/v1/network/engineering/fiber/ceo-plans'),fetch(API+'/api/v1/network/engineering/fiber/optical-links'),fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/devices')]);
+      const [a,d,fc,sb,fu,sp,cp,ol,os,od,ot]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters'),fetch(API+'/api/v1/network/engineering/fiber/ceo-plans'),fetch(API+'/api/v1/network/engineering/fiber/optical-links'),fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/devices'),fetch(API+'/api/v1/integrations/zabbix/optical-items')]);
       const aj=await a.json(), dj=await d.json();
       if(!a.ok) throw new Error(aj.detail||'Falha ao carregar elementos.');
       setAssets(aj.items||[]); setDocs(dj.items||[]);
-      const [fcj,sbj,fuj,spj,cpj,olj,osj,odj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json(),cp.json(),ol.json(),os.json(),od.json()]);
-      setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setSplitters(spj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);
+      const [fcj,sbj,fuj,spj,cpj,olj,osj,odj,otj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json(),cp.json(),ol.json(),os.json(),od.json(),ot.json()]);
+      setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setSplitters(spj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);setOpticalTelemetry(otj);
       if(map.current && window.google?.maps) renderAssets(aj.items||[]);
     } catch(e){setError(e.message||'Falha ao consultar documentação.');}
   }
@@ -354,7 +355,11 @@ export default function NetworkEngineering() {
         <label>Status<select value={opticalForm.operational_status} onChange={e=>setOpticalForm({...opticalForm,operational_status:e.target.value})}><option value="PLANNED">Planejado</option><option value="UP">Ativo</option><option value="DEGRADED">Degradado</option><option value="DOWN">Inoperante</option><option value="MAINTENANCE">Manutenção</option><option value="RETIRED">Desativado</option></select></label>
       </div><label>Observações<textarea rows="2" value={opticalForm.notes} onChange={e=>setOpticalForm({...opticalForm,notes:e.target.value})}/></label>
       <button className="refresh import-button" disabled={saving} onClick={saveOpticalLink}>Cadastrar enlace SFP</button>
-      <div className="engineering-records">{opticalLinks.map(l=><div key={l.id}><b>{l.code} · {l.name}</b><span>{l.pop_a_code} → {l.switch_a_name} / {l.sfp_a_port} → fibra {l.fiber_number||'—'} → {l.switch_b_name} / {l.sfp_b_port} → {l.pop_b_code} · {l.capacity_mbps?l.capacity_mbps/1000+' Gbps':'capacidade não informada'} · {l.operational_status}</span></div>)}{!opticalLinks.length&&<p>Nenhum enlace SFP cadastrado.</p>}</div></>}
+      <div className="engineering-records">{opticalLinks.map(l=><div key={l.id}><b>{l.code} · {l.name}</b><span>{l.pop_a_code} → {l.switch_a_name} / {l.sfp_a_port} → fibra {l.fiber_number||'—'} → {l.switch_b_name} / {l.sfp_b_port} → {l.pop_b_code} · {l.capacity_mbps?l.capacity_mbps/1000+' Gbps':'capacidade não informada'} · {l.operational_status}</span></div>)}{!opticalLinks.length&&<p>Nenhum enlace SFP cadastrado.</p>}</div>
+      <h4>Telemetria óptica recebida do Zabbix</h4>
+      <p>{opticalTelemetry.connected?'Conector recebido em '+(opticalTelemetry.last_connector_seen||'horário não informado')+' · Zabbix '+(opticalTelemetry.zabbix_version||'versão não informada'):'Aguardando comunicação do conector Zabbix.'}</p>
+      {opticalTelemetry.notice&&<p>{opticalTelemetry.notice}</p>}
+      <div className="engineering-records">{(opticalTelemetry.items||[]).slice(0,100).map(item=><div key={item.itemid}><b>{item.inventory_device||item.zabbix_host} · {item.metric_direction} · {item.name}</b><span>{item.lastvalue??'Sem leitura'} {item.units||''} · chave {item.key_||'—'} · coleta {item.lastclock?new Date(Number(item.lastclock)*1000).toLocaleString('pt-BR'):'horário não informado'}</span></div>)}</div></>}
       {fiberTab==='splitters'&&<><div className="engineering-two">
         <label>Código<input value={splitterForm.code} onChange={e=>setSplitterForm({...splitterForm,code:e.target.value})}/></label><label>Nome<input value={splitterForm.name} onChange={e=>setSplitterForm({...splitterForm,name:e.target.value})}/></label>
         <label>Divisão<select value={splitterForm.ratio} onChange={e=>setSplitterForm({...splitterForm,ratio:e.target.value,output_count:Number(e.target.value.split(':')[1])})}>{['1:2','1:4','1:8','1:16','1:32','1:64'].map(v=><option key={v}>{v}</option>)}</select></label>
