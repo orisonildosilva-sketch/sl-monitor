@@ -15,6 +15,8 @@ export default function NetworkEngineering() {
   const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), drawListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null);
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState('');
   const [assets,setAssets]=useState([]), [docs,setDocs]=useState([]);
+  const [visibleLayers,setVisibleLayers]=useState({POP:true,OLT:true,CTO:true,SPLITTER:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:true,CUSTOMER:true,MANHOLE:true,OTHER:true});
+  const [projectSearch,setProjectSearch]=useState(''), [favoriteView,setFavoriteView]=useState('all'), [filtersOpen,setFiltersOpen]=useState(true), [drawCount,setDrawCount]=useState(0);
   const [kind,setKind]=useState('FIBER_CABLE'), [code,setCode]=useState(''), [name,setName]=useState('');
   const [tech,setTech]=useState(emptyTech), [geometry,setGeometry]=useState(null), [file,setFile]=useState(null);
   const [saving,setSaving]=useState(false), [docType,setDocType]=useState('FTTX');
@@ -32,7 +34,7 @@ export default function NetworkEngineering() {
     overlays.current.forEach(o=>o.setMap(null)); overlays.current=[];
     (items||[]).forEach(item=>{
       const g=item.geometry, props=item.properties||{};
-      if(!g) return;
+      if(!g || visibleLayers[item.asset_type]===false) return;
       const color=item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65';
       if(g.type==='Point'){
         const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,label:{text:item.asset_type==='CTO'?'C':item.asset_type==='OLT'?'O':item.asset_type==='SPLITTER'?'S':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:8,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
@@ -62,7 +64,7 @@ export default function NetworkEngineering() {
     };
     start(); return()=>{cancelled=true;};
   },[]);
-  useEffect(()=>{if(ready&&window.google?.maps)renderAssets(assets);},[assets,ready]);
+  useEffect(()=>{if(ready&&window.google?.maps)renderAssets(assets);},[assets,ready,visibleLayers]);
 
   function stopDraw(){
     if(drawListener.current){window.google.maps.event.removeListener(drawListener.current);drawListener.current=null;}
@@ -71,19 +73,19 @@ export default function NetworkEngineering() {
   function finishLine(){
     if(drawPath.current.length<2){setMessage('Marque pelo menos dois pontos para formar o traçado.');return;}
     const coordinates=drawPath.current.map(p=>[p.lng(),p.lat()]);
-    setGeometry({type:'LineString',coordinates});stopDraw();drawPath.current=[];
+    setGeometry({type:'LineString',coordinates});stopDraw();drawPath.current=[];setDrawCount(0);
     setMessage('Traçado capturado. Preencha os dados técnicos e clique em Salvar elemento.');
   }
   function startDraw(){
     if(!ready||!map.current)return;
-    stopDraw();drawPath.current=[];setGeometry(null);
+    stopDraw();drawPath.current=[];setDrawCount(0);setGeometry(null);
     const shape=TYPES.find(t=>t[0]===kind)?.[2];
     drawListener.current=map.current.addListener('click',ev=>{
       if(shape==='point'){
         setGeometry({type:'Point',coordinates:[ev.latLng.lng(),ev.latLng.lat()]});
         stopDraw();setMessage('Ponto capturado. Preencha os dados técnicos e clique em Salvar elemento.');
       }else{
-        drawPath.current.push(ev.latLng);
+        drawPath.current.push(ev.latLng);setDrawCount(drawPath.current.length);
         if(previewLine.current)previewLine.current.setPath(drawPath.current);
         else previewLine.current=new window.google.maps.Polyline({map:map.current,path:drawPath.current,strokeColor:kind==='PTP_LINK'?'#a855f7':'#ff8a24',strokeWeight:4,strokeOpacity:1});
         setMessage('Pontos marcados: '+drawPath.current.length+'. Continue clicando no mapa e depois clique em Concluir traçado.');
@@ -122,16 +124,19 @@ export default function NetworkEngineering() {
   const set=(key,value)=>setTech(old=>({...old,[key]:value}));
   const line=TYPES.find(t=>t[0]===kind)?.[2]==='line';
   const ptp=kind==='PTP_LINK'||docType==='PTP';
+  const layerItems=[['Caixa de atendimento','CTO','▣'],['Caixa de emenda','OTHER','♟'],['Cabos','FIBER_CABLE','◎'],['Logins','CUSTOMER','⌂'],['Prédios','CUSTOMER','▦'],['ONUs','CUSTOMER','⌁'],['Postes','OTHER','⚑'],['Caixas subterrâneas','MANHOLE','▤'],['POPs','POP','▤'],['Regiões de cobertura','OTHER','⌘'],['Equipe técnica e frota','OTHER','♙'],['OLTs','OLT','▥'],['Splitters','SPLITTER','◉'],['Rádios / enlaces PTP','PTP_LINK','⌁']];
+  const toggleLayer=(type)=>setVisibleLayers(old=>({...old,[type]:!old[type]}));
+  const applyFavorite=(v)=>{setFavoriteView(v);const all={POP:true,OLT:true,CTO:true,SPLITTER:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:true,CUSTOMER:true,MANHOLE:true,OTHER:true};const next=v==='fttx'?{...all,PTP_LINK:false,RADIO:false}:v==='ptp'?{...all,FIBER_CABLE:false,CTO:false,SPLITTER:false,OLT:false}:v==='sites'?{...all,FIBER_CABLE:false,PTP_LINK:false}:all;setVisibleLayers(next);};
   return <div className="panel module-view engineering">
     <div className="panel-head"><div><h2>Engenharia e documentação geográfica</h2><p>Desenhe, cadastre e documente rede FTTx, backbone e enlaces ponto a ponto</p></div><span className="tag">FTTx • PTP • KMZ</span></div>
-    <div className="engineering-map" ref={mapRef}/>
+    <div className="engineering-workspace"><aside className="engineering-filter-rail"><button title="Filtros" onClick={()=>setFiltersOpen(v=>!v)}>☷</button><button title="Mapa">◎</button><button title="Inventário" onClick={()=>document.getElementById('engineering-records')?.scrollIntoView({behavior:'smooth'})}>▦</button><button title="Ferramentas" onClick={()=>document.getElementById('engineering-tools')?.scrollIntoView({behavior:'smooth'})}>⚒</button></aside>{filtersOpen&&<aside className="engineering-filters"><header><b>Filtros</b><button onClick={()=>setFiltersOpen(false)}>‹</button></header><label>Projetos<input value={projectSearch} onChange={e=>setProjectSearch(e.target.value)} placeholder="Buscar projeto..."/></label><label>Visões favoritas<select value={favoriteView} onChange={e=>applyFavorite(e.target.value)}><option value="all">Visão geral</option><option value="fttx">Rede FTTx</option><option value="ptp">Ponto a ponto</option><option value="sites">Sites e POPs</option></select></label><div className="engineering-layer-list">{layerItems.map(([label,type,icon])=><label className="engineering-layer" key={label}><span className="engineering-layer-icon">{icon}</span><span>{label}</span><input aria-label={'Exibir '+label} type="checkbox" checked={visibleLayers[type]!==false} onChange={()=>toggleLayer(type)}/></label>)}</div></aside>}<div className="engineering-map-area"><div className="engineering-map" ref={mapRef}/><div className="engineering-map-actions"><button onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?'Ocultar filtros':'Mostrar filtros'}</button><button onClick={()=>{map.current?.setZoom(11);map.current?.setCenter({lat:-23.4543,lng:-46.5337});}}>Centralizar mapa</button></div></div></div>
     <div className="map-legend"><span><i className="map-line"/> Fibra / FTTx</span><span style={{color:'#a855f7'}}>━ Enlace PTP</span><span>● CTO / OLT / POP / splitter</span><small>{assets.length} elementos cadastrados</small></div>
     <div className="engineering-grid">
       <section className="engineering-card">
         <h3><MapPin size={17}/> Desenhar e cadastrar no mapa</h3>
         <label>Tipo de elemento<select value={kind} onChange={e=>{setKind(e.target.value);setGeometry(null);}}>{TYPES.map(t=><option key={t[0]} value={t[0]}>{t[1]}</option>)}</select></label>
         <div className="engineering-two"><label>Código<input value={code} onChange={e=>setCode(e.target.value)} placeholder="Ex.: CTO-001 / PTP-001"/></label><label>Nome<input value={name} onChange={e=>setName(e.target.value)} placeholder="Nome do elemento"/></label></div>
-        <button className="refresh import-button" type="button" disabled={!ready} onClick={startDraw}> {line?'Iniciar desenho do traçado':'Marcar ponto no mapa'}</button>{line&&<button className="refresh" type="button" onClick={finishLine} disabled={!drawPath.current.length}>Concluir traçado</button>}
+        <button className="refresh import-button" type="button" disabled={!ready} onClick={startDraw}> {line?'Iniciar desenho do traçado':'Marcar ponto no mapa'}</button>{line&&<button className="refresh" type="button" onClick={finishLine} disabled={drawCount<2}>Concluir traçado</button>}
         {kind==='FIBER_CABLE'&&<div className="engineering-two"><label>Fibras<select value={tech.fiber_count} onChange={e=>set('fiber_count',e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n}>{n}</option>)}</select></label><label>Tipo de cabo<input value={tech.cable_type} onChange={e=>set('cable_type',e.target.value)}/></label></div>}
         {kind==='PTP_LINK'&&<div className="engineering-two"><label>Frequência GHz<input value={tech.frequency_ghz} onChange={e=>set('frequency_ghz',e.target.value)} placeholder="Ex.: 6 / 11 / 18"/></label><label>Canal MHz<input value={tech.channel_mhz} onChange={e=>set('channel_mhz',e.target.value)}/></label><label>Capacidade Mbps<input value={tech.capacity_mbps} onChange={e=>set('capacity_mbps',e.target.value)}/></label><label>Distância km<input value={tech.distance_km} onChange={e=>set('distance_km',e.target.value)}/></label><label>Polarização<input value={tech.polarization} onChange={e=>set('polarization',e.target.value)}/></label><label>Potência TX dBm<input value={tech.tx_power_dbm} onChange={e=>set('tx_power_dbm',e.target.value)}/></label></div>}
         {kind==='CTO'&&<div className="engineering-two"><label>Capacidade de portas<input value={tech.cto_capacity} onChange={e=>set('cto_capacity',e.target.value)}/></label><label>Portas ocupadas<input value={tech.cto_used} onChange={e=>set('cto_used',e.target.value)}/></label></div>}
@@ -169,7 +174,7 @@ export default function NetworkEngineering() {
       <div className="engineering-two"><label>Arquivo KML ou KMZ<input type="file" accept=".kml,.kmz" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><label>Fibras padrão na importação<select value={tech.fiber_count} onChange={e=>set('fiber_count',e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n}>{n}</option>)}</select></label></div>
       <div className="map-tools"><button className="refresh import-button" type="button" disabled={!file||saving} onClick={importKmz}>Importar para inventário</button><a className="refresh" href={API+'/api/v1/network/engineering/export/google-earth.kmz'}><Download size={15}/> Exportar KMZ engenharia</a><a className="refresh" href={API+'/api/v1/network/export/google-earth.kmz'}>Exportar KMZ backbone</a></div>
     </section>
-    <section className="engineering-card"><h3>Elementos geográficos cadastrados ({assets.length})</h3><div className="engineering-records">{assets.slice(0,30).map(a=><div key={a.id}><b>{a.name}</b><span>{a.code} · {a.asset_type}</span></div>)}{!assets.length&&<p>Nenhum elemento técnico desenhado ainda.</p>}</div></section>
+    <section className="engineering-card" id="engineering-records"><h3>Elementos geográficos cadastrados ({assets.length})</h3><div className="engineering-records">{assets.filter(a=>(a.name+' '+a.code+' '+a.asset_type).toLowerCase().includes(projectSearch.toLowerCase())).slice(0,30).map(a=><div key={a.id}><b>{a.name}</b><span>{a.code} · {a.asset_type}</span></div>)}{!assets.length&&<p>Nenhum elemento técnico desenhado ainda.</p>}</div></section>
     <section className="engineering-card"><h3>Fichas técnicas salvas ({docs.length})</h3><div className="engineering-records">{docs.slice(0,20).map(d=><div key={d.id}><b>{d.title}</b><span>{d.document_type} · {new Date(d.updated_at).toLocaleString('pt-BR')}</span></div>)}{!docs.length&&<p>Nenhuma ficha técnica cadastrada.</p>}</div></section>
     {message&&<div className="import-result">{message}</div>}{error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}
   </div>;
