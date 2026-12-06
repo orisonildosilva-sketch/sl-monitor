@@ -14,3 +14,22 @@
 .map-panel .network-map{display:block;width:100%;height:min(68vh,680px);min-height:420px;background:#dbe5ed;border:1px solid rgba(255,255,255,.12);border-radius:12px}
 .map-panel .import-tool{margin-top:12px}
 @media(max-width:700px){.map-tools{align-items:stretch}.map-tools .refresh{width:100%}.map-panel .network-map{min-height:360px}}
+
+/* Engenharia de rede FTTx / ponto a ponto */
+.engineering-map{width:100%;height:min(62vh,620px);min-height:380px;border:1px solid #dce5ed;border-radius:10px;background:#e8edf2;overflow:hidden}
+.engineering-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.engineering-card{border:1px solid #e4eaf0;border-radius:10px;padding:18px;margin-top:16px;background:#fff;min-width:0}
+.engineering-grid .engineering-card{margin-top:0}
+.engineering-card h3{display:flex;align-items:center;gap:8px;margin:0 0 15px;color:#203a54;font-size:14px}
+.engineering-card label{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;color:#5d7187;font-size:11px;font-weight:700;min-width:0}
+.engineering-card input,.engineering-card select,.engineering-card textarea{width:100%;min-width:0;border:1px solid #dce5ed;border-radius:7px;padding:10px;background:#fff;color:#243b53;font:inherit;font-weight:400;outline-color:#2784bd}
+.engineering-card textarea{resize:vertical}
+.engineering-two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.engineering-hint{display:block;color:#168456;margin-top:9px}
+.engineering-records{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.engineering-records>div{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid #edf1f5;border-radius:7px;min-width:0}
+.engineering-records b{font-size:11px;color:#30465e;overflow-wrap:anywhere}
+.engineering-records span,.engineering-records p{font-size:10px;color:#8190a2;overflow-wrap:anywhere}
+.engineering-import .map-tools{margin-bottom:0}
+@media(max-width:850px){.engineering-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.engineering-map{height:50vh;min-height:330px}.engineering-two,.engineering-records{grid-template-columns:1fr}.engineering-card{padding:13px}}
