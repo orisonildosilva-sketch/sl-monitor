@@ -58,6 +58,42 @@ def update_asset(asset_id: str, data: AssetUpdate):
         raise HTTPException(404, "Elemento do mapa não encontrado.")
     return dict(row)
 
+class AssetGeometryUpdate(BaseModel):
+    geometry: dict[str, Any]
+
+@router.put("/assets/{asset_id}/geometry")
+def update_asset_geometry(asset_id: str, data: AssetGeometryUpdate):
+    guard()
+    geometry = data.geometry
+    if geometry.get("type") != "LineString":
+        raise HTTPException(422, "A geometria editável precisa ser uma linha (LineString).")
+    coordinates = geometry.get("coordinates")
+    if not isinstance(coordinates, list) or len(coordinates) < 2:
+        raise HTTPException(422, "O traçado precisa ter pelo menos dois vértices.")
+    try:
+        for point in coordinates:
+            if not isinstance(point, (list, tuple)) or len(point) < 2:
+                raise ValueError("invalid coordinate")
+            lon, lat = float(point[0]), float(point[1])
+            if not (-180 <= lon <= 180 and -90 <= lat <= 90):
+                raise ValueError("out of range")
+    except (TypeError, ValueError, IndexError):
+        raise HTTPException(422, "Coordenadas inválidas no traçado.")
+    with connection() as conn:
+        row = conn.execute("SELECT id,asset_type FROM network_map_assets WHERE id=%s", (asset_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Elemento não encontrado.")
+        if row["asset_type"] not in {"FIBER_CABLE", "PTP_LINK"}:
+            raise HTTPException(422, "A edição de geometria está disponível somente para cabos e enlaces lineares.")
+        updated = conn.execute("""
+            UPDATE network_map_assets
+            SET geom=ST_SetSRID(ST_GeomFromGeoJSON(%s),4326), updated_at=now()
+            WHERE id=%s
+            RETURNING id,code,name,asset_type,properties,
+              ST_AsGeoJSON(geom)::json AS geometry,created_at,updated_at
+        """, (json.dumps(geometry), asset_id)).fetchone()
+    return dict(updated)
+
 class FiberRuptureIn(BaseModel):
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
