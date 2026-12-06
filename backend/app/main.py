@@ -70,7 +70,9 @@ def zabbix_optical_items():
     report = _latest_connector_report or {}
     items = report.get("items", [])
     optical_words = ("sfp", "optical", "transceiver", "rx power", "tx power",
-                     "receive power", "transmit power", "laser", "wavelength", "dBm")
+                     "receive power", "transmit power", "laser", "wavelength", "dbm",
+                     "temperature", "voltage", "bias current", "tx bias", "module current",
+                     "supply voltage")
     candidates = []
     host_names = {str(h.get("hostid")): str(h.get("name") or h.get("host") or h.get("hostid"))
                   for h in report.get("hosts", [])}
@@ -86,7 +88,10 @@ def zabbix_optical_items():
                 "zabbix_host": host_names.get(str(item.get("hostid")), str(item.get("hostid", ""))),
                 "inventory_device": device_names.get(str(item.get("hostid"))),
                 "metric_direction": ("RX" if any(x in label for x in ("rx", "receive", "received")) else
-                                     "TX" if any(x in label for x in ("tx", "transmit", "transmitted")) else "OTHER")})
+                                     "TX" if any(x in label for x in ("tx", "transmit", "transmitted")) else
+                                     "TEMPERATURA" if "temp" in label else
+                                     "TENSÃO" if "voltage" in label else
+                                     "CORRENTE" if any(x in label for x in ("current", "bias")) else "OUTRO")})
     return {"connected": bool(report), "zabbix_version": report.get("zabbix_version", "unknown"),
             "last_connector_seen": report.get("received_at"), "items_total": len(candidates),
             "items": candidates[:5000],
