@@ -163,13 +163,20 @@ function BackboneP2PDashboard() {
   const [optics,setOptics]=useState([]);
   const [devices,setDevices]=useState([]);
   const [history,setHistory]=useState([]);
+  const [selected,setSelected]=useState('');
   const [historyMetric,setHistoryMetric]=useState('');
+  const [term,setTerm]=useState('');
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
   const [updated,setUpdated]=useState(null);
   async function load(){
     try{
-      const [lr,or,dr,hr]=await Promise.all([fetch(API+'/api/v1/network/fiber/optical-links'),fetch(API+'/api/v1/integrations/zabbix/optical-items'),fetch(API+'/api/v1/network/devices'),fetch(API+'/api/v1/network/monitoring/history?hours=24&limit=5000')]);
+      const [lr,or,dr,hr]=await Promise.all([
+        fetch(API+'/api/v1/network/links'),
+        fetch(API+'/api/v1/integrations/zabbix/optical-items'),
+        fetch(API+'/api/v1/network/devices'),
+        fetch(API+'/api/v1/network/monitoring/history?hours=24&limit=5000')
+      ]);
       const [ld,od,dd,hd]=await Promise.all([lr.json(),or.json(),dr.json(),hr.json()]);
       if(!lr.ok) throw new Error(ld.detail||'Falha ao consultar enlaces do backbone.');
       setLinks(ld.items||[]);setOptics(od.items||[]);setDevices(dd.items||[]);setHistory(hd.items||[]);setUpdated(new Date());setError('');
@@ -178,30 +185,57 @@ function BackboneP2PDashboard() {
   }
   useEffect(()=>{load();const t=window.setInterval(load,30000);return()=>window.clearInterval(t);},[]);
   const up=links.filter(x=>String(x.operational_status||'').toUpperCase()==='UP');
-  const protectedLinks=links.filter(x=>x.is_protected);
-  const backboneDevices=devices.filter(d=>links.some(l=>l.device_a_id===d.id||l.device_b_id===d.id));
-  const backboneOptics=optics.filter(m=>backboneDevices.some(d=>d.display_name===m.inventory_device));
+  const down=links.filter(x=>String(x.operational_status||'').toUpperCase()==='DOWN');
+  const alertLinks=links.filter(x=>!['UP','DOWN'].includes(String(x.operational_status||'').toUpperCase()));
+  const filtered=links.filter(l=>[l.name,l.code,l.site_a,l.site_b].join(' ').toLocaleLowerCase('pt-BR').includes(term.toLocaleLowerCase('pt-BR')));
+  const activeLink=links.find(l=>l.id===selected)||filtered[0]||links[0]||null;
+  const endpointDevices=activeLink?devices.filter(d=>d.site_id===activeLink.site_a_id||d.site_id===activeLink.site_b_id):[];
+  const endpointHostIds=new Set(endpointDevices.map(d=>String(d.zabbix_hostid||'')));
+  const endpointOptics=optics.filter(m=>endpointHostIds.has(String(m.hostid||'')));
+  const selectedDevice=endpointDevices[0]||null;
+  const historyForLink=history.filter(x=>endpointDevices.some(d=>d.id===x.device_id));
+  const metricKeys=[...new Set(historyForLink.map(x=>x.metric_key))];
+  const activeMetric=metricKeys.includes(historyMetric)?historyMetric:(metricKeys[0]||'');
+  const points=historyForLink.filter(x=>x.metric_key===activeMetric).sort((a,b)=>new Date(a.observed_at)-new Date(b.observed_at));
+  const values=points.map(x=>Number(x.metric_value)).filter(Number.isFinite);
+  const min=values.length?Math.min(...values):0,max=values.length?Math.max(...values):1;
+  const polyline=points.map((x,i)=>{const v=Number(x.metric_value);const y=104-((v-min)/(max-min||1))*88;const xx=24+(i/Math.max(1,points.length-1))*752;return xx+','+y;}).join(' ');
   const fmt=(v,u)=>v===undefined||v===null||v===''?'—':String(v)+(u?' '+u:'');
-  const historyKeys=[...new Set(history.map(x=>x.metric_key))];
-  const activeHistoryKey=historyKeys.includes(historyMetric)?historyMetric:(historyKeys[0]||'');
-  const historyPoints=history.filter(x=>x.metric_key===activeHistoryKey).sort((a,b)=>new Date(a.observed_at)-new Date(b.observed_at));
-  const historyValues=historyPoints.map(x=>Number(x.metric_value)).filter(Number.isFinite);
-  const minValue=historyValues.length?Math.min(...historyValues):0,maxValue=historyValues.length?Math.max(...historyValues):1;
-  const chartPoints=historyPoints.map((x,i)=>{const v=Number(x.metric_value);const y=104-((v-minValue)/(maxValue-minValue||1))*88;const xx=24+(i/Math.max(1,historyPoints.length-1))*752;return xx+','+y;}).join(' ');
+  const capacity=l=>{const b=Number(l.capacity_bps||0);return b>=1e9?(b/1e9)+' Gbps':b>=1e6?(b/1e6)+' Mbps':'Não informada';};
+  const statusLabel=l=>{const s=String(l.operational_status||'').toUpperCase();return s==='UP'?'OPERACIONAL':s==='DOWN'?'INDISPONÍVEL':'SEM CONFIRMAÇÃO';};
   return <section className="panel module-view backbone-dashboard">
-    <div className="backbone-heading"><div><div className="eyebrow">NOC • BACKBONE ÓPTICO</div><h2>Backbone fibra direta POP a POP</h2><p>Visão exclusiva dos enlaces físicos entre pontos de presença. Atualização automática a cada 30 segundos.</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={15} className={loading?'spin':''}/> Atualizar</button></div>
+    <div className="backbone-heading"><div><div className="eyebrow">CENTRAL DE OPERAÇÕES • NOC</div><h2>Backbone P2P</h2><p>Monitoramento dedicado dos enlaces de fibra entre POPs. Atualização automática a cada 30 segundos.</p></div><button className="refresh" onClick={load} disabled={loading}><RefreshCw size={15} className={loading?'spin':''}/> Atualizar</button></div>
     {error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}
-    <div className="backbone-kpis"><article><span>ENLACES P2P</span><b>{links.length}</b><small>POP a POP cadastrados</small></article><article><span>OPERACIONAIS</span><b className="bb-green">{up.length}</b><small>Status cadastrado como UP</small></article><article><span>PROTEGIDOS</span><b>{protectedLinks.length}</b><small>Com proteção cadastrada</small></article><article><span>LEITURAS SFP</span><b>{backboneOptics.length}</b><small>Itens dos equipamentos dos POPs do backbone</small></article></div>
-    <div className="backbone-grid"><section className="bb-panel bb-wide"><div className="bb-panel-head"><div><h3>Mapa lógico dos enlaces diretos</h3><p>Conexões físicas POP A → POP B com as portas SFP cadastradas</p></div><span className="bb-live"><i/> LIVE</span></div>
-      {loading&&!links.length?<p className="module-message">Carregando enlaces...</p>:links.length?<div className="bb-link-list">{links.map(l=>{const status=String(l.operational_status||'').toUpperCase();const ok=status==='UP';const down=status==='DOWN';return <article className="bb-link-row" key={l.id}><span className={'bb-status '+(ok?'is-up':down?'is-down':'is-unknown')}></span><div className="bb-pop"><small>POP A</small><b>{l.pop_a_name||l.pop_a_code}</b><small>{l.switch_a_name||'Equipamento A'} • {l.sfp_a_port||'Porta não informada'}</small></div><div className="bb-fiber-line"><span/><small>FIBRA ÓPTICA • {l.capacity_mbps?((Number(l.capacity_mbps)/1000)>=1?(Number(l.capacity_mbps)/1000)+' Gbps':l.capacity_mbps+' Mbps'):'Capacidade não informada'}</small><span/></div><div className="bb-pop"><small>POP B</small><b>{l.pop_b_name||l.pop_b_code}</b><small>{l.switch_b_name||'Equipamento B'} • {l.sfp_b_port||'Porta não informada'}</small></div><strong className={'bb-pill '+(ok?'bb-green':down?'bb-red':'')}>{status||'SEM STATUS'}</strong></article>})}</div>:<p className="module-message">Nenhum enlace óptico P2P cadastrado. Cadastre as duas pontas e as portas SFP em Fibras e enlaces.</p>}
-    </section>
-    <section className="bb-panel"><div className="bb-panel-head"><div><h3>Telemetria óptica SFP</h3><p>Último valor recebido por item no Zabbix</p></div></div>
-      {backboneOptics.length?<div className="bb-optic-list">{backboneOptics.slice(0,30).map((m,i)=><div className="bb-optic-row" key={m.itemid||i}><span className="bb-optic-kind">{m.metric_direction||'SFP'}</span><div><b>{m.zabbix_host||'Host sem nome'}</b><small>{m.name||m.key_}</small></div><strong>{fmt(m.lastvalue,m.units)}</strong></div>)}</div>:<p className="module-message">Nenhuma leitura SFP vinculada às pontas A/B deste backbone. Confira os hosts Zabbix dos equipamentos cadastrados nas duas pontas.</p>}
-    </section>
-    <section className="bb-panel bb-wide"><div className="bb-panel-head"><div><h3>Histórico de telemetria • últimas 24 horas</h3><p>Curva formada pelas amostras armazenadas do Zabbix</p></div>{historyKeys.length>0&&<select value={activeHistoryKey} onChange={e=>setHistoryMetric(e.target.value)}>{historyKeys.map(k=><option key={k} value={k}>{k}</option>)}</select>}</div>
-      {historyPoints.length>1?<><div className="bb-chart-meta"><b>{historyPoints[historyPoints.length-1].display_name||historyPoints[historyPoints.length-1].hostname||'Equipamento'}</b><span>{historyPoints.length} amostras • {historyPoints[0].unit||'unidade não informada'}</span></div><svg className="bb-history-chart" viewBox="0 0 800 120" role="img" aria-label="Histórico das leituras do Zabbix"><line x1="24" y1="16" x2="776" y2="16"/><line x1="24" y1="60" x2="776" y2="60"/><line x1="24" y1="104" x2="776" y2="104"/><polyline points={chartPoints}/></svg><div className="bb-chart-values"><span>Mín. {minValue}</span><b>Atual {historyValues[historyValues.length-1]}</b><span>Máx. {maxValue}</span></div></>:<p className="module-message">Aguardando amostras históricas. A coleta começa após esta atualização e exige equipamento vinculado ao hostid do Zabbix. O gráfico não será preenchido com dados anteriores inexistentes.</p>}
-    </section>
-    <section className="bb-panel"><div className="bb-panel-head"><div><h3>Integridade do backbone</h3><p>Dados de cadastro e coleta</p></div></div><div className="bb-health-row"><span>Enlaces com rota geográfica</span><b>{links.filter(l=>l.route_geom).length} / {links.length}</b></div><div className="bb-health-row"><span>Enlaces marcados como UP</span><b>{links.filter(l=>l.operational_status==='UP').length} / {links.length}</b></div><div className="bb-health-row"><span>Última atualização</span><b>{updated?updated.toLocaleTimeString('pt-BR'):'—'}</b></div><div className="bb-note">Os valores SFP exibidos são leituras atuais, não histórico. Gráficos temporais e disponibilidade real por enlace dependem da associação das portas A/B e da coleta histórica do Zabbix.</div></section></div>
+    <div className="backbone-kpis">
+      <article><span>ENLACES CADASTRADOS</span><b>{links.length}</b><small>Conexões POP a POP</small></article>
+      <article><span>OPERACIONAIS</span><b className="bb-green">{up.length}</b><small>Status informado no inventário</small></article>
+      <article><span>INDISPONÍVEIS</span><b className="bb-red">{down.length}</b><small>Marcados como DOWN</small></article>
+      <article><span>SEM CONFIRMAÇÃO</span><b>{alertLinks.length}</b><small>Sem estado UP/DOWN confirmado</small></article>
+      <article><span>ITENS ÓPTICOS</span><b>{optics.length}</b><small>Detectados no Zabbix</small></article>
+      <article><span>EQUIPAMENTOS NAS PONTAS</span><b>{endpointDevices.length}</b><small>Para o enlace selecionado</small></article>
+    </div>
+    <div className="backbone-grid">
+      <section className="bb-panel bb-wide"><div className="bb-panel-head"><div><h3>Topologia do backbone • POP a POP</h3><p>Representação dos enlaces cadastrados, sem inventar rotas ou estados de sinal</p></div><span className="bb-live"><i/> ATUALIZAÇÃO 30S</span></div>
+        {loading&&!links.length?<p className="module-message">Carregando enlaces...</p>:links.length?<div className="bb-topology">{links.map((l,i)=>{const s=String(l.operational_status||'').toUpperCase();return <button key={l.id} className={'bb-topology-link '+(l.id===activeLink?.id?'selected':'')} onClick={()=>setSelected(l.id)}><span className={'bb-status '+(s==='UP'?'is-up':s==='DOWN'?'is-down':'is-unknown')}></span><span className="bb-topology-pop"><small>POP A</small><b>{l.site_a}</b></span><span className="bb-topology-fiber"><i/><small>{l.name||l.code} • {capacity(l)}</small><i/></span><span className="bb-topology-pop"><small>POP B</small><b>{l.site_b}</b></span><strong className={'bb-pill '+(s==='UP'?'bb-green':s==='DOWN'?'bb-red':'')}>{statusLabel(l)}</strong></button>})}</div>:<p className="module-message">Nenhum enlace cadastrado. Cadastre os enlaces em Fibras e enlaces.</p>}
+      </section>
+      <section className="bb-panel"><div className="bb-panel-head"><div><h3>Alertas e estado</h3><p>Conforme status cadastrado</p></div></div>
+        {down.length?down.map(l=><div className="bb-alert bb-alert-red" key={l.id}><AlertTriangle size={17}/><div><b>Enlace marcado como DOWN</b><small>{l.site_a} ↔ {l.site_b}</small></div></div>):<p className="module-message">Nenhum enlace marcado como DOWN no inventário.</p>}
+        {alertLinks.length>0&&<div className="bb-alert bb-alert-amber"><AlertTriangle size={17}/><div><b>{alertLinks.length} enlace(s) sem confirmação</b><small>Configure a verificação de disponibilidade para distinguir falha de ausência de dados.</small></div></div>}
+      </section>
+      <section className="bb-panel bb-wide"><div className="bb-panel-head"><div><h3>Enlaces do backbone</h3><p>Selecione um enlace para abrir os detalhes das duas pontas</p></div><input className="bb-search" value={term} onChange={e=>setTerm(e.target.value)} placeholder="Buscar enlace, POP ou código..."/></div>
+        <div className="bb-table-wrap"><table className="bb-table"><thead><tr><th>Enlace (POP A ↔ POP B)</th><th>Meio</th><th>Capacidade</th><th>Proteção</th><th>Status</th><th>Ação</th></tr></thead><tbody>{filtered.map(l=><tr key={l.id} className={activeLink?.id===l.id?'selected':''}><td><b>{l.site_a} ↔ {l.site_b}</b><small>{l.name} • {l.code}</small></td><td>{l.medium||'—'}</td><td>{capacity(l)}</td><td>{l.is_protected?'Sim':'Não'}</td><td><span className={'bb-pill '+(l.operational_status==='UP'?'bb-green':l.operational_status==='DOWN'?'bb-red':'')}>{statusLabel(l)}</span></td><td><button className="bb-select-link" onClick={()=>setSelected(l.id)}>Detalhes</button></td></tr>)}</tbody></table></div>
+        {!filtered.length&&<p className="module-message">Nenhum enlace corresponde à busca.</p>}
+      </section>
+      <section className="bb-panel bb-wide"><div className="bb-panel-head"><div><h3>Detalhes do enlace: {activeLink?activeLink.site_a+' ↔ '+activeLink.site_b:'selecione um enlace'}</h3><p>Equipamentos e telemetria vinculados aos POPs de origem e destino</p></div></div>
+        {activeLink?<><div className="bb-endpoints"><article><small>POP DE ORIGEM</small><b>{activeLink.site_a}</b><span>{endpointDevices.filter(d=>d.site_id===activeLink.site_a_id).map(d=>d.display_name+' • '+(d.management_ip||'IP não cadastrado')).join(' | ')||'Nenhum equipamento cadastrado neste POP'}</span></article><div className="bb-fiber-center"><Cable size={24}/><b>FIBRA ÓPTICA</b><span>{capacity(activeLink)}</span></div><article><small>POP DE DESTINO</small><b>{activeLink.site_b}</b><span>{endpointDevices.filter(d=>d.site_id===activeLink.site_b_id).map(d=>d.display_name+' • '+(d.management_ip||'IP não cadastrado')).join(' | ')||'Nenhum equipamento cadastrado neste POP'}</span></article></div>
+        <div className="bb-panel-head"><div><h3>Sinal óptico SFP nas pontas</h3><p>Valores atuais recebidos dos hosts associados aos equipamentos desses POPs</p></div></div>
+        {endpointOptics.length?<div className="bb-optic-list">{endpointOptics.slice(0,40).map((m,i)=><div className="bb-optic-row" key={m.itemid||i}><span className="bb-optic-kind">{m.metric_direction||'SFP'}</span><div><b>{m.zabbix_host||'Host sem nome'}</b><small>{m.name||m.key_}</small></div><strong>{fmt(m.lastvalue,m.units)}</strong></div>)}</div>:<p className="module-message">Ainda não há itens ópticos identificados nos hosts dos equipamentos destas pontas.</p>}</>:<p className="module-message">Selecione um enlace na tabela.</p>}
+      </section>
+      <section className="bb-panel bb-wide"><div className="bb-panel-head"><div><h3>Tráfego e histórico • últimas 24 horas</h3><p>Curva baseada nas amostras históricas já armazenadas</p></div>{metricKeys.length>0&&<select value={activeMetric} onChange={e=>setHistoryMetric(e.target.value)}>{metricKeys.map(k=><option key={k} value={k}>{k}</option>)}</select>}</div>
+        {points.length>1?<><div className="bb-chart-meta"><b>{points[points.length-1].display_name||points[points.length-1].hostname||'Equipamento'}</b><span>{points.length} amostras • {points[0].unit||'unidade não informada'}</span></div><svg className="bb-history-chart" viewBox="0 0 800 120" role="img" aria-label="Histórico de telemetria"><line x1="24" y1="16" x2="776" y2="16"/><line x1="24" y1="60" x2="776" y2="60"/><line x1="24" y1="104" x2="776" y2="104"/><polyline points={polyline}/></svg><div className="bb-chart-values"><span>Mín. {min}</span><b>Último {values[values.length-1]}</b><span>Máx. {max}</span></div></>:<p className="module-message">Aguardando amostras históricas dos equipamentos vinculados aos POPs selecionados. O gráfico só aparecerá quando houver leituras armazenadas.</p>}
+      </section>
+      <section className="bb-panel"><div className="bb-panel-head"><div><h3>Integridade do backbone</h3><p>Dados reais do inventário</p></div></div><div className="bb-health-row"><span>Enlaces com rota geográfica</span><b>{links.filter(l=>l.route_geojson).length} / {links.length}</b></div><div className="bb-health-row"><span>Enlaces protegidos</span><b>{protectedLinks.length} / {links.length}</b></div><div className="bb-health-row"><span>Última atualização</span><b>{updated?updated.toLocaleTimeString('pt-BR'):'—'}</b></div><div className="bb-note">O status do enlace é o estado cadastrado no inventário. A confirmação automática de queda exige coleta ICMP/porta e associação explícita das portas SFP nas duas pontas.</div></section>
+    </div>
   </section>;
 }
 
