@@ -163,3 +163,65 @@ def list_rings():
           FROM backbone_rings r LEFT JOIN backbone_links l ON l.ring_id=r.id
           GROUP BY r.id ORDER BY r.name""").fetchall()
     return {"items":[dict(r) for r in rows]}
+
+
+@router.get("/export/google-earth.kmz")
+def export_google_earth_kmz():
+    """Exporta POPs e traçados físicos cadastrados; nunca cria rotas fictícias."""
+    db_guard()
+    import io, zipfile
+    from xml.sax.saxutils import escape
+    from fastapi.responses import StreamingResponse
+
+    try:
+        with connection() as conn:
+            sites=conn.execute("""SELECT code,name,site_type,address,notes,
+                ST_X(geom::geometry) AS lon, ST_Y(geom::geometry) AS lat
+                FROM sites WHERE geom IS NOT NULL ORDER BY name""").fetchall()
+            links=conn.execute("""SELECT l.code,l.name,l.medium,l.operational_status,
+                l.validated_on_site,a.name AS site_a,b.name AS site_b,
+                ST_AsText(l.route_geom) AS route_wkt
+                FROM backbone_links l
+                JOIN sites a ON a.id=l.site_a_id JOIN sites b ON b.id=l.site_b_id
+                WHERE l.route_geom IS NOT NULL ORDER BY l.name""").fetchall()
+            cables=conn.execute("""SELECT code,name,fiber_count,status,validated_on_site,
+                ST_AsText(route_geom) AS route_wkt
+                FROM fiber_cables WHERE route_geom IS NOT NULL ORDER BY name""").fetchall()
+
+        def coordinates_from_wkt(wkt):
+            if not wkt:
+                return ""
+            import re
+            match=re.search(r"LINESTRING\\s*\\((.*)\\)",wkt,re.I)
+            if not match:
+                return ""
+            return " ".join(",".join(part.strip().split()[:2]) for part in match.group(1).split(","))
+
+        marks=[]
+        for s in sites:
+            desc=" | ".join(str(v) for v in [s["code"],s["site_type"],s["address"],s["notes"]] if v)
+            marks.append(f'<Placemark><name>{escape(str(s["name"]))}</name><description>{escape(desc)}</description><Point><coordinates>{s["lon"]},{s["lat"]},0</coordinates></Point></Placemark>')
+        for l in links:
+            coords=coordinates_from_wkt(l["route_wkt"])
+            if not coords:
+                continue
+            desc=f'{l["site_a"]} → {l["site_b"]} | {l["medium"]} | Estado: {l["operational_status"]} | Validado em campo: {"Sim" if l["validated_on_site"] else "Não"}'
+            marks.append(f'<Placemark><name>{escape(str(l["name"]))}</name><description>{escape(desc)}</description><LineString><tessellate>1</tessellate><coordinates>{coords}</coordinates></LineString></Placemark>')
+        for c in cables:
+            coords=coordinates_from_wkt(c["route_wkt"])
+            if not coords:
+                continue
+            desc=f'{c["fiber_count"]} fibras | Estado: {c["status"]} | Validado em campo: {"Sim" if c["validated_on_site"] else "Não"}'
+            marks.append(f'<Placemark><name>{escape(str(c["name"]))}</name><description>{escape(desc)}</description><LineString><tessellate>1</tessellate><coordinates>{coords}</coordinates></LineString></Placemark>')
+
+        kml='<?xml version="1.0" encoding="UTF-8"?>' + '<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>Sem Limite Telecom - Backbone</name>' + "".join(marks) + '</Document></kml>'
+        buffer=io.BytesIO()
+        with zipfile.ZipFile(buffer,"w",zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("doc.kml",kml)
+        buffer.seek(0)
+        return StreamingResponse(buffer,media_type="application/vnd.google-earth.kmz",
+            headers={"Content-Disposition":'attachment; filename="sem-limite-backbone.kmz"'})
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(503,f"Não foi possível gerar KMZ. Confira a migração do banco e PostGIS. ({type(exc).__name__})")
