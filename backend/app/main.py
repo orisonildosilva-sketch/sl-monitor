@@ -130,12 +130,17 @@ def import_zabbix_device_manual(data: ManualZabbixDeviceImport):
 
 
 def _mpls_pe_host(host: dict) -> bool:
+    """Identifica PE do grupo MPLS sem descartar hosts quando o conector omite grupos."""
     import re
     names = [str(host.get("host") or ""), str(host.get("name") or "")]
     is_pe = any(re.search(r"(^|[^A-Z0-9])PE[0-9]+([^A-Z0-9]|$)", name.upper()) for name in names)
-    groups = host.get("groups") if isinstance(host.get("groups"), list) else []
+    raw_groups = host.get("groups")
+    # Se o conector enviou os grupos, exige MPLS. Se não enviou esse campo,
+    # usa o padrão PE<n> como fallback para a lista não ficar vazia.
+    if not isinstance(raw_groups, list) or not raw_groups:
+        return is_pe
     in_mpls = any(str(group.get("name", "") if isinstance(group, dict) else group).strip().casefold() == "mpls"
-                  for group in groups)
+                  for group in raw_groups)
     return is_pe and in_mpls
 
 
@@ -164,8 +169,11 @@ def zabbix_mpls_pe_candidates():
                                  for g in (host.get("groups") or [])],
                       "registered": hostid in registered,
                       "inventory": registered.get(hostid)})
+    group_metadata_available = any(isinstance(h.get("groups"), list) and h.get("groups")
+                                   for h in report.get("hosts", []))
     return {"items": items, "count": len(items), "group": "MPLS",
-            "filter": "PE", "source_connected": bool(report),
+            "filter": "PE", "group_metadata_available": group_metadata_available,
+            "source_connected": bool(report),
             "last_connector_seen": report.get("received_at")}
 
 
