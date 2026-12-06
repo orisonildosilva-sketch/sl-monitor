@@ -18,7 +18,7 @@ export default function NetworkEngineering() {
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
   const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
   const [assets,setAssets]=useState([]), [docs,setDocs]=useState([]);
-  const [fiberCables,setFiberCables]=useState([]), [spliceBoxes,setSpliceBoxes]=useState([]), [fusions,setFusions]=useState([]), [splitters,setSplitters]=useState([]);
+  const [fiberCables,setFiberCables]=useState([]), [spliceBoxes,setSpliceBoxes]=useState([]), [fusions,setFusions]=useState([]), [splitters,setSplitters]=useState([]), [ceoPlans,setCeoPlans]=useState([]);\n  const [selectedCeoId,setSelectedCeoId]=useState('');\n  const [ceoPlan,setCeoPlan]=useState({fiber_count:12,tray_count:1,notes:'',fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
   const [fiberTab,setFiberTab]=useState('cabos');
   const [cableForm,setCableForm]=useState({code:'',name:'',cable_type:'ASU/ADSS',fiber_count:24,origin:'',destination:'',status:'INSTALLED',length_m:'',notes:''});
   const [boxForm,setBoxForm]=useState({code:'',name:'',box_type:'EMENDA',capacity:24,location_description:'',notes:''});
@@ -32,7 +32,7 @@ export default function NetworkEngineering() {
 
   async function loadData(){
     try {
-      const [a,d,fc,sb,fu,sp]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters')]);
+      const [a,d,fc,sb,fu,sp,cp]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters'),fetch(API+'/api/v1/network/engineering/fiber/ceo-plans')]);
       const aj=await a.json(), dj=await d.json();
       if(!a.ok) throw new Error(aj.detail||'Falha ao carregar elementos.');
       setAssets(aj.items||[]); setDocs(dj.items||[]);
@@ -131,7 +131,31 @@ export default function NetworkEngineering() {
     }catch(e){setError(e.message||'Falha na importação KMZ.');}finally{setSaving(false);}
   }
 
-  async function submitFiber(path,form,reset,required){
+
+  const ceoAssets=assets.filter(a=>a.asset_type==='OTHER' && (/CEO/i.test(String(a.code)+' '+String(a.name)+' '+JSON.stringify(a.properties||{}))));
+  const fiberColors=['#168447','#f0d51b','#f4f4f4','#1769d2','#e53935','#7b3fb4','#8b5a2b','#ed8ac7','#252525','#858585','#f28c28','#25b9c5'];
+  const fiberColorNames=['Verde','Amarelo','Branco','Azul','Vermelho','Violeta','Marrom','Rosa','Preto','Cinza','Laranja','Aqua'];
+  const ceoStatuses=[['CONNECTED','Conectada','#159957'],['BROKEN','Rompida','#dc3545'],['SUSPECT','Suspeita','#e4aa18'],['SPARE','Reserva','#8b929a'],['UNKNOWN','Não verificada','#a0a0a0']];
+  function selectCeo(id){
+    setSelectedCeoId(id);
+    const saved=ceoPlans.find(p=>p.asset_id===id);
+    if(saved?.data){const d=saved.data;setCeoPlan({fiber_count:d.fiber_count||12,tray_count:d.tray_count||1,notes:d.notes||'',fibers:d.fibers||Array.from({length:d.fiber_count||12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});}
+    else setCeoPlan({fiber_count:12,tray_count:1,notes:'',fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
+  }
+  function changeCeoFiberCount(count){
+    setCeoPlan(old=>({ ...old, fiber_count:count, fibers:Array.from({length:count},(_,i)=>old.fibers?.[i]||({number:i+1,status:'UNKNOWN'})) }));
+  }
+  async function saveCeoPlan(){
+    const ceo=ceoAssets.find(a=>a.id===selectedCeoId);
+    if(!ceo){setError('Selecione uma CEO importada do KMZ.');return;}
+    setSaving(true);setError('');
+    try{
+      const response=await fetch(API+'/api/v1/network/engineering/fiber/ceo-plans',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({asset_id:ceo.id,title:'Plano de fusão - '+ceo.code+' - '+ceo.name,data:ceoPlan})});
+      const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar plano da CEO.');
+      setMessage('Plano individual da CEO salvo no banco de dados.');await loadData();
+    }catch(e){setError(e.message||'Falha ao salvar plano da CEO.');}finally{setSaving(false);}
+  }
+\n  async function submitFiber(path,form,reset,required){
     if(required.some(k=>!String(form[k]??'').trim())){setError('Preencha os campos obrigatórios.');return;}
     setSaving(true);setError('');
     try{const r=await fetch(API+'/api/v1/network/engineering/fiber/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});
@@ -188,6 +212,48 @@ export default function NetworkEngineering() {
       </section>
     </div>
 
+
+    <section className="engineering-card fiber-tools" id="ceo-fusion-plans">
+      <h3><Cable size={17}/> Plano de fusão individual das CEOs</h3>
+      <p>Diagrama técnico por caixa. A cor identifica a fibra; o indicador de estado é independente e não altera essa identificação.</p>
+      <div className="engineering-two">
+        <label>Selecionar CEO do KMZ
+          <select value={selectedCeoId} onChange={e=>selectCeo(e.target.value)}>
+            <option value="">Selecione uma CEO</option>
+            {ceoAssets.map(c=><option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}
+          </select>
+        </label>
+        <label>Quantidade de fibras
+          <select value={ceoPlan.fiber_count} onChange={e=>changeCeoFiberCount(Number(e.target.value))}>
+            <option value={6}>6 fibras</option><option value={12}>12 fibras</option>
+          </select>
+        </label>
+        <label>Bandejas
+          <select value={ceoPlan.tray_count} onChange={e=>setCeoPlan(old=>({...old,tray_count:Number(e.target.value)}))}>
+            {[1,2,3,4,5,6,8,12].map(n=><option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+      </div>
+      {selectedCeoId&&<div className="ceo-fusion-diagram">
+        <div className="ceo-diagram-head"><b>{ceoAssets.find(c=>c.id===selectedCeoId)?.code} — {ceoAssets.find(c=>c.id===selectedCeoId)?.name}</b><span>{ceoPlan.fiber_count} FO · {ceoPlan.tray_count} bandeja(s)</span></div>
+        {Array.from({length:ceoPlan.tray_count},(_,tray)=><div className="ceo-tray" key={tray}>
+          <div className="ceo-tray-title">BANDEJA {String(tray+1).padStart(2,'0')}</div>
+          <div className="ceo-fiber-grid">
+            {ceoPlan.fibers.slice(Math.floor(tray*ceoPlan.fiber_count/ceoPlan.tray_count),Math.ceil((tray+1)*ceoPlan.fiber_count/ceoPlan.tray_count)).map(f=>{
+              const color=fiberColors[(f.number-1)%12], status=ceoStatuses.find(x=>x[0]===f.status)||ceoStatuses[4];
+              return <div className="ceo-fiber-cell" key={f.number}>
+                <div className="ceo-fiber-identity"><i style={{background:color,border:color==='#f4f4f4'?'1px solid #777':'1px solid rgba(0,0,0,.15)'}}/><b>FO {f.number}</b><small>{fiberColorNames[(f.number-1)%12]}</small></div>
+                <label className="ceo-fiber-state"><i style={{background:status[2]}}/><select aria-label={'Estado da fibra '+f.number} value={f.status} onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,status:e.target.value}:x)}))}>{ceoStatuses.map(st=><option key={st[0]} value={st[0]}>{st[1]}</option>)}</select></label>
+              </div>;
+            })}
+          </div>
+        </div>)}
+        <label>Observações técnicas<textarea rows="2" value={ceoPlan.notes} onChange={e=>setCeoPlan(old=>({...old,notes:e.target.value}))} placeholder="Identificação de cabos, bandejas, posições e observações de campo"/></label>
+        <button className="refresh import-button" disabled={saving} onClick={saveCeoPlan}><Save size={15}/> Salvar plano da CEO</button>
+      </div>}
+      {!ceoAssets.length&&<p>Nenhuma CEO identificada entre os elementos importados. Confira a importação do KMZ e a classificação dos pontos.</p>}
+      <div className="engineering-records">{ceoPlans.map(p=><div key={p.id}><b>{p.title}</b><span>{p.data?.fiber_count||12} fibras · {p.data?.tray_count||1} bandeja(s) · atualizado em {new Date(p.updated_at).toLocaleString('pt-BR')}</span></div>)}</div>
+    </section>
     <section className="engineering-card fiber-tools" id="fiber-inventory">
       <h3><Cable size={17}/> Ferramentas de rede de fibra óptica</h3>
       <p>Inventário de cabos, caixas de emenda, fusões e splitters — registros persistidos no banco de dados.</p>
