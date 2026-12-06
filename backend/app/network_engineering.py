@@ -97,13 +97,11 @@ def update_document(document_id: str, data: DocumentIn):
         with connection() as conn:
             row = conn.execute("""UPDATE network_engineering_documents
                 SET document_type=%s,title=%s,asset_id=%s,data=%s::jsonb,updated_at=now()
-                WHERE id=%s
+                WHERE id=%s AND data->>'kind'='DIO_INVENTORY'
                 RETURNING id,document_type,title,asset_id,data,created_at,updated_at""",
                 (data.document_type,data.title,data.asset_id,json.dumps(data.data),document_id)).fetchone()
         if not row:
-            raise HTTPException(404, "Documento não encontrado.")
-        if data.data.get("kind") != "DIO_INVENTORY":
-            raise HTTPException(422, "Este endpoint de edição é reservado ao inventário de portas do DIO.")
+            raise HTTPException(404, "Inventário de DIO não encontrado.")
         return dict(row)
     except HTTPException:
         raise
