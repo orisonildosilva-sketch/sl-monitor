@@ -124,7 +124,26 @@ export default function NetworkEngineering({ onBack }) {
         }else if(g.type==='LineString'){
           const path=g.coordinates.map(coord=>({lat:coord[1],lng:coord[0]}));
           const broken=props.operational_status==='BROKEN';
-          const line=new window.google.maps.Polyline({map:map.current,path,strokeColor:broken?'#dc2626':color,strokeWeight:broken?5:4,strokeOpacity:.98,clickable:item.asset_type==='FIBER_CABLE'});
+          const line=new window.google.maps.Polyline({map:map.current,path,strokeColor:broken?'#dc2626':color,strokeWeight:broken?5:4,strokeOpacity:.98,clickable:['FIBER_CABLE','PTP_LINK'].includes(item.asset_type)});
+          if(item.asset_type==='PTP_LINK'){
+            line.addListener('rightclick',(event)=>{
+              const removePtpId='remove-ptp-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
+              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<b>'+safe(item.name)+'</b><br>'+safe(item.code)+'<br><span style="color:#7c3aed;font-weight:700">Enlace PTP</span><br><button id="'+removePtpId+'" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer;color:#b91c1c;font-weight:700">Remover enlace PTP</button>'});
+              info.open({map:map.current});
+              window.google.maps.event.addListenerOnce(info,'domready',()=>{
+                const button=document.getElementById(removePtpId);
+                if(button)button.onclick=async()=>{
+                  if(!window.confirm('Excluir definitivamente o enlace PTP '+(item.code||item.name)+'? Esta ação não pode ser desfeita.'))return;
+                  button.disabled=true;button.textContent='Removendo...';
+                  try{
+                    const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'DELETE'});
+                    const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao remover enlace PTP.');
+                    info.close();setMessage('Enlace PTP '+(item.code||item.name)+' removido com sucesso.');await loadData();
+                  }catch(error){button.disabled=false;button.textContent='Remover enlace PTP';setError(error.message||'Falha ao remover enlace PTP.');}
+                };
+              });
+            });
+          }
           if(item.asset_type==='FIBER_CABLE'){
             const openFiberActions=async(event)=>{
               const ruptureId='rupture-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
