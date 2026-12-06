@@ -354,3 +354,9 @@ A edição do traçado passa a oferecer controles mais diretos no painel sobre o
 - **Cancelar / fechar:** descarta alterações não salvas e encerra o modo de edição.
 
 O painel continua compacto no topo do mapa. A operação altera somente a geometria do ativo; não modifica código, nome, propriedades, rompimentos, conexões físicas ou configuração do Zabbix. Build, testes funcionais e publicação DEV precisam ser confirmados antes de considerar a melhoria validada.
+
+## Exportação KMZ organizada como no Google Earth — 06/12/2026
+
+O endpoint \`/api/v1/network/engineering/export/google-earth.kmz\` exporta o inventário em um KMZ com \`doc.kml\`, pastas por categoria e estilos KML por tipo de ativo. As pastas incluem POPs/datacenters, equipamentos MPLS, DIOs, CEOs, caixas subterrâneas, cabos de fibra, enlaces PTP, rádios e outros elementos. Linhas recebem cores e espessuras próprias; pontos recebem ícones e cores. Cada Placemark leva nome, código, tipo e propriedades em ExtendedData, permitindo consultar os dados no Google Earth.
+
+A exportação representa os ativos existentes no inventário geográfico; não cria associações físicas nem inventa trechos ausentes. A publicação e a abertura do KMZ no Google Earth ainda precisam ser verificadas após o deploy DEV.
