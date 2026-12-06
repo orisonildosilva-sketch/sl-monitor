@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import NetworkEngineering from './NetworkEngineering.jsx';
 import { loadGoogleMaps } from './googleMapsLoader.js';
-import { Activity, Cable, Server, ShieldCheck, AlertTriangle, RadioTower, RefreshCw, Wifi, Search, ChevronDown, Router, Network, Clock3 } from 'lucide-react';
+import { Activity, Cable, Server, ShieldCheck, AlertTriangle, RadioTower, RefreshCw, Wifi, Search, ChevronDown, Router, Network, Clock3, Menu, X } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_URL || 'https://sl-monitor-development.up.railway.app').replace(/\/$/, '');
 
@@ -167,6 +167,7 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
   const [activePage, setActivePage] = useState('overview');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [moduleItems, setModuleItems] = useState([]);
   const [moduleError, setModuleError] = useState('');
   const [moduleLoading, setModuleLoading] = useState(false);
@@ -194,6 +195,7 @@ export default function App() {
 
   async function openPage(page) {
     setActivePage(page);
+    setMobileNavOpen(false);
     setModuleItems([]);
     setModuleError('');
     const endpoints = { sites: '/api/v1/network/sites', devices: '/api/v1/network/devices', links: '/api/v1/network/links', integrations: '/api/v1/integrations/zabbix/status' };
