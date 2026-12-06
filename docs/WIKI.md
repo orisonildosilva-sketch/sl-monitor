@@ -290,3 +290,15 @@ Após adicionar o evento `rightclick` na Polyline do cabo óptico, o build do fr
 
 - **06/12/2026 — Validação do status Zabbix:** o endpoint sem credenciais diretas informa `mode: local-connector`, pois a operação aguarda snapshots enviados pelo conector local. O teste automatizado foi alinhado a esse contrato: `configured=false`, `connected=false` e `mode=local-connector` quando ainda não há relatório recebido.
 - **06/12/2026 — CI:** corrigido o caminho de importação dos testes backend com `PYTHONPATH=.`; a execução passou a alcançar os testes. O build do frontend já estava passando. A suíte backend ainda precisa de nova execução após o ajuste da expectativa do status Zabbix.
+
+## Topologia física do backbone — 06/12/2026
+
+Foi criada a tabela `backbone_physical_connections` para registrar conexões físicas entre ativos existentes no inventário geográfico. Cada registro guarda código, descrição, tipo de conexão, ativo de origem/destino, porta/posição em cada ponta, identificação opcional do cabo do mapa ou do inventário, estado de validação e observações. Os estados são `PENDING`, `FIELD_VALIDATED` e `INFERRED`; somente `FIELD_VALIDATED` representa conferência em campo. A topologia não inventa caminhos entre equipamentos e não altera a configuração do Zabbix.
+
+API:
+- `GET /api/v1/network/engineering/topology/connections`: lista conexões e identifica os ativos/cabos associados.
+- `POST /api/v1/network/engineering/topology/connections`: registra conexão, valida origem/destino e referências de cabo.
+- `DELETE /api/v1/network/engineering/topology/connections/{connection_id}`: remove somente o vínculo topológico.
+
+A aba **Topologia** foi adicionada ao inventário físico do backbone. O formulário permite selecionar origem, destino, portas, cabo geográfico e estado de validação. Próxima evolução: incluir fibra por ponta, integração automática com portas do inventário de DIO/switch e visualização do caminho físico no mapa. A migration é idempotente e aplicada pelo schema do backend na inicialização em DEV.
+
