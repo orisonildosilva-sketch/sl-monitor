@@ -133,3 +133,22 @@
  .header-actions{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
  .header-actions .refresh{white-space:normal}
 }
+
+
+/* Navegacao principal em smartphones: menu global visivel em todas as telas */
+.global-mobile-menu,.mobile-nav-backdrop{display:none}
+@media(max-width:700px){
+  .global-mobile-menu{display:flex;position:fixed;z-index:1002;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid #d5e0e8;border-radius:10px;background:#10213a;color:#fff;font-size:14px;font-weight:800;box-shadow:0 3px 12px #0003}
+  .mobile-nav-backdrop{display:block;position:fixed;inset:0;z-index:1000;border:0;background:#07142688}
+  .shell:not(.fiberdocs-shell)>.sidebar{display:none}
+  .shell:not(.fiberdocs-shell)>.sidebar.mobile-nav-open{display:flex;position:fixed;z-index:1001;top:0;left:0;bottom:0;width:min(84vw,320px);height:100dvh;overflow-y:auto;padding:18px 14px;background:#10213a;box-shadow:8px 0 28px #0003}
+  .shell:not(.fiberdocs-shell)>.sidebar.mobile-nav-open .nav-label,.shell:not(.fiberdocs-shell)>.sidebar.mobile-nav-open .nav,.shell:not(.fiberdocs-shell)>.sidebar.mobile-nav-open .sidebar-bottom{display:flex}
+  .shell:not(.fiberdocs-shell)>.sidebar.mobile-nav-open .nav{min-height:48px;padding:10px 12px;color:#e8f0f8;border-radius:8px;font-size:14px;gap:10px}
+  .shell:not(.fiberdocs-shell)>.sidebar.mobile-nav-open .nav.active{background:#24517c;color:#fff}
+  .shell:not(.fiberdocs-shell)>.sidebar.mobile-nav-open .nav-label{margin:22px 10px 8px;color:#9bb1c9;font-size:11px;font-weight:800;letter-spacing:1.5px}
+  .shell:not(.fiberdocs-shell)>.sidebar.mobile-nav-open .brand{padding:46px 8px 18px}
+  .shell:not(.fiberdocs-shell)>.sidebar.mobile-nav-open .sidebar-bottom{margin-top:auto;padding:18px 8px;color:#b9c9d9;gap:10px}
+  .shell:not(.fiberdocs-shell)>.main{padding-top:68px}
+  .shell:not(.fiberdocs-shell)>.main>header{padding-top:4px}
+  .shell.fiberdocs-shell .global-mobile-menu{display:none}
+}
