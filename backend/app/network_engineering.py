@@ -9,7 +9,7 @@ from app.db import connection, database_configured
 
 router = APIRouter(prefix="/api/v1/network/engineering", tags=["network-engineering"])
 
-ASSET_TYPES = {"POP", "MPLS_DEVICE", "DIO", "SPLICE_BOX", "CEO", "SUB", "FIBER_CABLE", "PTP_LINK", "RADIO", "MANHOLE", "OTHER"}
+ASSET_TYPES = {"POP", "MPLS_DEVICE", "DIO", "CEO", "SUB", "FIBER_CABLE", "PTP_LINK", "RADIO", "OTHER"}
 
 class AssetIn(BaseModel):
     code: str = Field(min_length=1, max_length=60)
@@ -43,7 +43,7 @@ def create_asset(data: AssetIn):
     if data.asset_type not in ASSET_TYPES:
         raise HTTPException(422, "Tipo de elemento não permitido.")
     geom_type = data.geometry.get("type")
-    allowed = {"Point"} if data.asset_type in {"POP","MPLS_DEVICE","DIO","SPLICE_BOX","CEO","SUB","RADIO","MANHOLE","OTHER"} else {"LineString"}
+    allowed = {"Point"} if data.asset_type in {"POP","MPLS_DEVICE","DIO","CEO","SUB","RADIO","OTHER"} else {"LineString"}
     if geom_type not in allowed:
         raise HTTPException(422, "Este elemento exige uma geometria " + ("de ponto." if "Point" in allowed else "de linha."))
     try:
@@ -147,7 +147,7 @@ class FiberCableIn(BaseModel):
 class SpliceBoxIn(BaseModel):
     code: str = Field(min_length=1, max_length=60)
     name: str = Field(min_length=1, max_length=180)
-    box_type: str = "EMENDA"
+    box_type: Literal["CEO","SUB"] = "CEO"
     capacity: int = Field(default=24, gt=0)
     location_description: str = ""
     notes: str = ""
