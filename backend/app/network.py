@@ -1,5 +1,5 @@
 """Read/write API for backbone and switch inventory. No fabricated telemetry."""
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, UploadFile, File
 from pydantic import BaseModel, Field, IPvAnyAddress
 from typing import Literal
 from app.db import connection, database_configured
@@ -163,6 +163,111 @@ def list_rings():
           FROM backbone_rings r LEFT JOIN backbone_links l ON l.ring_id=r.id
           GROUP BY r.id ORDER BY r.name""").fetchall()
     return {"items":[dict(r) for r in rows]}
+
+
+@router.post("/import/google-earth")
+async def import_google_earth(file: UploadFile = File(...), fiber_count: int = Query(default=24, description="Quantidade de fibras para cada linha importada")):
+    """Importa pontos KML como POPs e LineStrings como cabos, sem criar geometrias artificiais."""
+    import io, re, zipfile, xml.etree.ElementTree as ET
+    from fastapi import File, UploadFile
+    from fastapi.responses import JSONResponse
+
+    if fiber_count not in (12,24,36,48,60,72):
+        raise HTTPException(422, "Quantidade de fibras deve ser 12, 24, 36, 48, 60 ou 72.")
+    uploaded = await file.read()
+    if not uploaded or len(uploaded) > 20 * 1024 * 1024:
+        raise HTTPException(413, "Arquivo vazio ou maior que 20 MB.")
+    filename = (file.filename or "").lower()
+    try:
+        if filename.endswith(".kmz"):
+            with zipfile.ZipFile(io.BytesIO(uploaded)) as archive:
+                kml_names = [n for n in archive.namelist() if n.lower().endswith(".kml")]
+                if not kml_names:
+                    raise ValueError("KMZ não contém arquivo KML.")
+                raw = archive.read(kml_names[0])
+        elif filename.endswith(".kml"):
+            raw = uploaded
+        else:
+            raise HTTPException(415, "Envie um arquivo .kml ou .kmz.")
+        root = ET.fromstring(raw)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(400, "Não foi possível ler o KML/KMZ. Verifique se o arquivo está íntegro.")
+
+    def local(tag):
+        return tag.rsplit("}", 1)[-1]
+    def child_text(node, name):
+        for el in node.iter():
+            if local(el.tag) == name and el.text:
+                return el.text.strip()
+        return ""
+    def coords_from_text(value):
+        result=[]
+        for token in (value or "").replace("\n"," ").split():
+            parts=token.split(",")
+            if len(parts) >= 2:
+                lon=float(parts[0]); lat=float(parts[1])
+                if -180 <= lon <= 180 and -90 <= lat <= 90:
+                    result.append((lon,lat))
+        return result
+    def safe_code(value, fallback):
+        value = re.sub(r"[^A-Za-z0-9]+", "-", value).strip("-").upper()[:45]
+        return value or fallback
+
+    points=[]; lines=[]; skipped=0
+    for pm in (el for el in root.iter() if local(el.tag) == "Placemark"):
+        name=child_text(pm,"name") or "Elemento importado"
+        description=child_text(pm,"description")
+        for geom in list(pm):
+            kind=local(geom.tag)
+            if kind == "Point":
+                coords=coords_from_text(child_text(geom,"coordinates"))
+                if coords: points.append((name,description,coords[0]))
+                else: skipped += 1
+            elif kind == "LineString":
+                coords=coords_from_text(child_text(geom,"coordinates"))
+                if len(coords) >= 2: lines.append((name,description,coords))
+                else: skipped += 1
+            elif kind in ("Polygon","MultiGeometry","Model"):
+                for sub in geom.iter():
+                    subkind=local(sub.tag)
+                    if subkind == "Point":
+                        coords=coords_from_text(child_text(sub,"coordinates"))
+                        if coords: points.append((name,description,coords[0]))
+                    elif subkind == "LineString":
+                        coords=coords_from_text(child_text(sub,"coordinates"))
+                        if len(coords) >= 2: lines.append((name,description,coords))
+                if kind == "Polygon": skipped += 1
+
+    imported_sites=[]; imported_cables=[]; duplicate_sites=0; duplicate_cables=0
+    try:
+        with connection() as conn:
+            for index,(name,description,(lon,lat)) in enumerate(points,1):
+                base=safe_code(name,f"POP-IMPORT-{index}")
+                code=base; suffix=1
+                while conn.execute("SELECT 1 FROM sites WHERE code=%s",(code,)).fetchone():
+                    code=(base[:38] + f"-{suffix}")[:40]; suffix+=1
+                conn.execute("""INSERT INTO sites(code,name,site_type,geom,notes)
+                    VALUES(%s,%s,'POP',ST_SetSRID(ST_MakePoint(%s,%s),4326)::geography,%s)""",
+                    (code,name[:160],lon,lat,("Importado de Google Earth. "+description)[:4000]))
+                imported_sites.append(name)
+            for index,(name,description,coords) in enumerate(lines,1):
+                base=safe_code(name,f"CABO-IMPORT-{index}")
+                code=base; suffix=1
+                while conn.execute("SELECT 1 FROM fiber_cables WHERE code=%s",(code,)).fetchone():
+                    code=(base[:53] + f"-{suffix}")[:60]; suffix+=1
+                wkt="LINESTRING("+", ".join(f"{lon} {lat}" for lon,lat in coords)+")"
+                conn.execute("""INSERT INTO fiber_cables(code,name,fiber_count,route_geom,status,notes)
+                    VALUES(%s,%s,%s,ST_GeomFromText(%s,4326),'PLANNED',%s)""",
+                    (code,name[:180],fiber_count,wkt,("Importado de Google Earth. "+description)[:4000]))
+                imported_cables.append(name)
+    except Exception as exc:
+        raise HTTPException(503,f"Falha ao gravar importação. Confira banco e PostGIS. ({type(exc).__name__})")
+    return {"ok":True,"arquivo":file.filename,"pontos_importados":len(imported_sites),
+        "linhas_importadas":len(imported_cables),"elementos_ignorados":skipped,
+        "quantidade_fibras_por_linha":fiber_count,"pops":imported_sites,"cabos":imported_cables,
+        "aviso":"As linhas foram importadas como cabos planejados; associe origem/destino e valide em campo antes de tratá-las como enlaces operacionais."}
 
 
 @router.get("/export/google-earth.kmz")
