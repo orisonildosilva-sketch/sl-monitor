@@ -23,6 +23,29 @@ function interfaceState(host) {
 }
 
 
+async function loadLeafletMap(container) {
+  if (!window.L) {
+    if (!document.querySelector('link[data-sl-leaflet]')) {
+      const css=document.createElement('link'); css.rel='stylesheet'; css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; css.dataset.slLeaflet='1'; document.head.appendChild(css);
+    }
+    await new Promise((resolve,reject)=>{
+      if (window.L) return resolve();
+      const existing=document.querySelector('script[data-sl-leaflet]');
+      if(existing){existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});return;}
+      const script=document.createElement('script');script.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';script.dataset.slLeaflet='1';script.onload=resolve;script.onerror=reject;document.head.appendChild(script);
+    });
+  }
+  return window.L.map(container).setView([-23.4543,-46.5337],10);
+}
+async function drawLeafletNetwork(map, sites, links, assets) {
+  const L=window.L, bounds=[];
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+  (sites||[]).forEach(site=>{const lat=Number(site.latitude),lng=Number(site.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lng))return;L.marker([lat,lng]).addTo(map).bindPopup('<b>'+String(site.name||'POP').replace(/[&<>"]/g,'')+'</b>');bounds.push([lat,lng]);});
+  (links||[]).forEach(link=>{const g=link.route_geojson;if(!g?.coordinates)return;const lines=g.type==='MultiLineString'?g.coordinates:[g.coordinates];lines.forEach(line=>{const pts=line.map(([lng,lat])=>[Number(lat),Number(lng)]).filter(p=>p.every(Number.isFinite));if(pts.length>1){L.polyline(pts,{color:'#ff8a24',weight:4}).addTo(map);bounds.push(...pts);}});});
+  const colors={FIBER_CABLE:'#ff8a24',PTP_LINK:'#a855f7',POP:'#0e8a65',OLT:'#2563eb',CTO:'#0e8a65',SPLITTER:'#0891b2',RADIO:'#7c3aed'};
+  (assets||[]).forEach(asset=>{const g=asset.geometry;if(!g?.coordinates)return;const color=colors[asset.asset_type]||'#64748b';if(g.type==='Point'){const [lng,lat]=g.coordinates;const p=[Number(lat),Number(lng)];if(!p.every(Number.isFinite))return;L.circleMarker(p,{radius:6,color:'#fff',weight:2,fillColor:color,fillOpacity:1}).addTo(map).bindPopup(String(asset.name||asset.asset_type||'Elemento'));bounds.push(p);}else if(g.type==='LineString'||g.type==='MultiLineString'){const lines=g.type==='MultiLineString'?g.coordinates:[g.coordinates];lines.forEach(line=>{const pts=line.map(([lng,lat])=>[Number(lat),Number(lng)]).filter(p=>p.every(Number.isFinite));if(pts.length>1){L.polyline(pts,{color,weight:4}).addTo(map);bounds.push(...pts);}});}});
+  if(bounds.length)map.fitBounds(bounds,{padding:[25,25],maxZoom:15});
+}
 function GoogleNetworkMap() {
   const mapRef = React.useRef(null);
   const mapInstance = React.useRef(null);
@@ -43,7 +66,23 @@ function GoogleNetworkMap() {
       return;
     }
     let cancelled = false;
-    const authFailure = () => { if (!cancelled) setMapError('Google recusou a autenticação do mapa. Verifique faturamento ativo, Maps JavaScript API habilitada e restrição HTTP referrer para este domínio.'); };
+    let fallbackStarted=false;
+    const activateFallback = async (reason) => {
+      if(cancelled||fallbackStarted||!mapRef.current)return;
+      fallbackStarted=true;
+      setMapError('Google Maps indisponível ('+reason+'). Exibindo mapa alternativo OpenStreetMap; os dados da rede continuam disponíveis.');
+      try {
+        const [sr,lr,ar]=await Promise.all([fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/links'),fetch(API+'/api/v1/network/engineering/assets')]);
+        const [sd,ld,ad]=await Promise.all([sr.json(),lr.json(),ar.json()]);
+        if(!sr.ok||!lr.ok||!ar.ok)throw new Error('A API da rede não respondeu corretamente.');
+        const Lmap=await loadLeafletMap(mapRef.current);
+        mapInstance.current=Lmap;
+        await drawLeafletNetwork(Lmap,sd.items||[],ld.items||[],ad.items||[]);
+        setMapCounts({pops:(sd.items||[]).length,links:(ld.items||[]).length,cables:(ad.items||[]).filter(x=>['LineString','MultiLineString'].includes(x.geometry?.type)).length,assetPoints:(ad.items||[]).filter(x=>x.geometry?.type==='Point').length});
+        setMapReady(true);
+      } catch(e){setMapError('Google Maps e mapa alternativo indisponíveis: '+(e.message||'falha ao carregar mapa')+'. Verifique a conexão com a internet.');}
+    };
+    const authFailure = () => { if (!cancelled) activateFallback('falha de autenticação da chave'); };
     window.gm_authFailure = authFailure;
     const load = async () => {
       try {
@@ -111,7 +150,7 @@ function GoogleNetworkMap() {
         setMapCounts({pops:points,links:routes,cables:assetLines,assetPoints});
         if (points || routes) map.fitBounds(bounds);
         setMapReady(true);
-      } catch (err) { if (!cancelled) setMapError(err.message || 'Falha ao carregar Google Maps.'); }
+      } catch (err) { if (!cancelled) await activateFallback(err.message || 'erro ao carregar Google Maps'); }
     };
     load();
     return () => { cancelled = true; if (window.gm_authFailure === authFailure) delete window.gm_authFailure; };
@@ -167,7 +206,7 @@ function GoogleNetworkMap() {
   }
 
   return <section className="panel module-view map-panel">
-    <div className="panel-head"><div><h2>Mapa geográfico da rede</h2><p>Satélite • POPs • enlaces • cabos e pontos importados do KML/KMZ • desenho de rotas</p></div><span className="tag">GOOGLE MAPS</span></div>
+    <div className="panel-head"><div><h2>Mapa geográfico da rede</h2><p>Satélite • POPs • enlaces • cabos e pontos importados do KML/KMZ • desenho de rotas</p></div><span className="tag">MAPA DA REDE • GOOGLE / OPENSTREETMAP</span></div>
     {mapError && <div className="error-banner"><AlertTriangle size={16}/>{mapError}</div>}
     <div ref={mapRef} className="network-map" />
     <div className="map-tools">
