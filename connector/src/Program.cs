@@ -41,7 +41,7 @@ sealed class ConnectorWorker : BackgroundService
                 var auth = await Rpc("user.login", new { user = zabbixUser, password = zabbixPassword }, null, zabbixUrl, stoppingToken);
                 var hosts = await Rpc("host.get", new {
                     output = new[] { "hostid", "host", "name", "status", "description" },
-                    selectInterfaces = new[] { "interfaceid", "ip", "dns", "available", "type" },
+                    selectInterfaces = new[] { "interfaceid", "ip", "dns", "available", "type", "main", "useip", "port" },
                     selectGroups = new[] { "groupid", "name" },
                     sortfield = "name"
                 }, auth?.GetString(), zabbixUrl, stoppingToken);
@@ -55,7 +55,7 @@ sealed class ConnectorWorker : BackgroundService
                 if (hostIds.Count > 0)
                 {
                     var itemResult = await Rpc("item.get", new {
-                        output = new[] { "itemid", "hostid", "name", "key_", "lastvalue", "units", "lastclock", "value_type", "status" },
+                        output = new[] { "itemid", "hostid", "interfaceid", "name", "key_", "lastvalue", "units", "lastclock", "value_type", "status" },
                         hostids = hostIds,
                         monitored = true,
                         sortfield = "name",
