@@ -4,6 +4,7 @@ from xml.sax.saxutils import escape
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from typing import Any, Literal
+from datetime import datetime, timezone
 from app.db import connection, database_configured
 
 router = APIRouter(prefix="/api/v1/network/engineering", tags=["network-engineering"])
@@ -292,6 +293,103 @@ def export_engineering_kmz():
     from fastapi.responses import StreamingResponse
     return StreamingResponse(buffer, media_type="application/vnd.google-earth.kmz",
         headers={"Content-Disposition": 'attachment; filename="sem-limite-engenharia.kmz"'})
+
+
+class OpticalLinkMonitoringIn(BaseModel):
+    asset_id: str
+    rx_itemid_a: str = Field(min_length=1, max_length=100)
+    rx_itemid_b: str = Field(min_length=1, max_length=100)
+    degraded_threshold_a: float
+    critical_threshold_a: float
+    degraded_threshold_b: float
+    critical_threshold_b: float
+
+@router.put("/fiber/optical-links/{link_id}/monitoring")
+def configure_optical_link_monitoring(link_id: str, data: OpticalLinkMonitoringIn):
+    guard()
+    if data.critical_threshold_a >= data.degraded_threshold_a or data.critical_threshold_b >= data.degraded_threshold_b:
+        raise HTTPException(422, "O limite crítico deve ser menor (mais negativo) que o limite de degradação.")
+    try:
+        with connection() as conn:
+            asset = conn.execute("""SELECT id FROM network_map_assets
+                WHERE id=%s AND asset_type IN ('FIBER_CABLE','PTP_LINK')""", (data.asset_id,)).fetchone()
+            if not asset:
+                raise HTTPException(404, "Selecione um traçado de cabo ou enlace existente no mapa.")
+            updated = conn.execute("""UPDATE fiber_optical_links SET
+                asset_id=%s, rx_itemid_a=%s, rx_itemid_b=%s,
+                degraded_threshold_a=%s, critical_threshold_a=%s,
+                degraded_threshold_b=%s, critical_threshold_b=%s, updated_at=now()
+                WHERE id=%s RETURNING id,code,name,asset_id,rx_itemid_a,rx_itemid_b,
+                degraded_threshold_a,critical_threshold_a,degraded_threshold_b,critical_threshold_b""",
+                (data.asset_id,data.rx_itemid_a,data.rx_itemid_b,data.degraded_threshold_a,
+                 data.critical_threshold_a,data.degraded_threshold_b,data.critical_threshold_b,link_id)).fetchone()
+            if not updated:
+                raise HTTPException(404, "Enlace óptico não encontrado.")
+        return dict(updated)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(409, f"Não foi possível configurar o monitoramento. ({type(exc).__name__})")
+
+@router.get("/fiber/monitoring/status")
+def optical_monitoring_status():
+    guard()
+    from app import main as main_module
+    report = main_module._latest_connector_report or {}
+    received_at = report.get("received_at")
+    try:
+        heartbeat_age = (datetime.now(timezone.utc) - datetime.fromisoformat(received_at.replace("Z","+00:00"))).total_seconds() if received_at else None
+    except (TypeError, ValueError):
+        heartbeat_age = None
+    items = {str(item.get("itemid")): item for item in report.get("items", []) if item.get("itemid") is not None}
+    results = []
+    with connection() as conn:
+        rows = conn.execute("""SELECT l.id AS link_id,l.code,l.name,l.operational_status,
+            l.asset_id,l.rx_itemid_a,l.rx_itemid_b,l.degraded_threshold_a,l.critical_threshold_a,
+            l.degraded_threshold_b,l.critical_threshold_b,a.code AS asset_code
+            FROM fiber_optical_links l LEFT JOIN network_map_assets a ON a.id=l.asset_id
+            WHERE l.operational_status <> 'RETIRED' ORDER BY l.code""").fetchall()
+    for row in rows:
+        result = dict(row)
+        result.update({"status":"UNKNOWN","reason":"Monitoramento não configurado para este traçado.",
+                       "rx_a":None,"rx_b":None,"last_sample_at":None})
+        if row["operational_status"] == "MAINTENANCE":
+            result.update({"status":"MAINTENANCE","reason":"Enlace em manutenção."})
+        elif row["operational_status"] == "PLANNED":
+            result.update({"status":"UNKNOWN","reason":"Enlace ainda está planejado."})
+        elif not row["asset_id"] or not row["rx_itemid_a"] or not row["rx_itemid_b"]:
+            pass
+        elif heartbeat_age is None or heartbeat_age > 300:
+            result["reason"] = "Conector Zabbix sem atualização recente; estado não confirmado."
+        else:
+            selected = [items.get(str(row["rx_itemid_a"])), items.get(str(row["rx_itemid_b"]))]
+            if any(item is None for item in selected):
+                result["reason"] = "Uma ou ambas as leituras RX não chegaram no último snapshot."
+            else:
+                values=[]; clocks=[]
+                for item in selected:
+                    try: values.append(float(str(item.get("lastvalue","")).replace(",",".")))
+                    except (TypeError,ValueError): values.append(None)
+                    try: clocks.append(int(item.get("lastclock") or 0))
+                    except (TypeError,ValueError): clocks.append(0)
+                if any(value is None for value in values):
+                    result["reason"] = "O Zabbix não forneceu valores RX numéricos válidos."
+                elif any(clock and datetime.now(timezone.utc).timestamp()-clock > 300 for clock in clocks):
+                    result["reason"] = "Amostra RX desatualizada; estado não confirmado."
+                else:
+                    result["rx_a"],result["rx_b"] = values
+                    result["last_sample_at"] = max(clocks) if clocks else None
+                    if values[0] <= row["critical_threshold_a"] or values[1] <= row["critical_threshold_b"]:
+                        result.update({"status":"DOWN","reason":"RX atingiu o limite crítico configurado em uma das pontas."})
+                    elif values[0] <= row["degraded_threshold_a"] or values[1] <= row["degraded_threshold_b"]:
+                        result.update({"status":"DEGRADED","reason":"RX abaixo do limite de degradação configurado."})
+                    else:
+                        result.update({"status":"UP","reason":"RX dentro dos limites configurados nas duas pontas."})
+        results.append(result)
+    return {"items":results,"connector_seen":received_at,"connector_age_seconds":heartbeat_age,
+            "connected":heartbeat_age is not None and heartbeat_age <= 300,
+            "note":"Estados calculados exclusivamente com leituras RX SFP selecionadas e limites configurados. Sem dados recentes, o estado é UNKNOWN."}
+
 
 class OpticalLinkIn(BaseModel):
     code: str = Field(min_length=1, max_length=60)
