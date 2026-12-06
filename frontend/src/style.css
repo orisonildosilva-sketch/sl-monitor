@@ -622,3 +622,7 @@ tbody tr:hover{background:#f6f9fc}
 .ceo-power-button{min-height:39px;padding:9px 12px;border:0;border-radius:8px;background:#145d91;color:#fff;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
 .ceo-power-button:disabled{opacity:.6;cursor:wait}
 @media(max-width:700px){.ceo-sfp-reading{grid-template-columns:1fr}.ceo-power-button{width:100%}}
+
+
+.ceo-power-button:disabled{background:#aab8c4;color:#f5f7f9;opacity:1;cursor:not-allowed}
+.ceo-power-button:not(:disabled){background:#087a55;box-shadow:0 2px 5px rgba(8,122,85,.2)}
