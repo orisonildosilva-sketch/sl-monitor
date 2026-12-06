@@ -312,7 +312,7 @@ export default function App() {
         const monitorPayload = await monitorResponse.json();
         if (monitorResponse.ok) setHosts(Array.isArray(monitorPayload.hosts) ? monitorPayload.hosts : []);
       }
-      if (page === 'devices') {
+      if (page === 'sites' || page === 'devices') {
         const candidateResponse = await fetch(API + '/api/v1/integrations/zabbix/mpls-pe-candidates');
         const candidatePayload = await candidateResponse.json();
         if (!candidateResponse.ok) throw new Error(candidatePayload.detail || 'Não foi possível buscar os PE do grupo MPLS.');
@@ -406,7 +406,7 @@ export default function App() {
               <span style={{flex:1}}><b>{host.name || host.host}</b><small style={{display:'block',opacity:.7}}>{host.host} • {host.management_ips?.join(', ') || 'IP não informado'} • {host.registered?'Já cadastrado':'Pendente de importação'}</small></span>
               <span>{String(host.status)==='0'?'Habilitado':'Desabilitado'}</span>
             </label>)}
-            {!mplsCandidates.length && <p className="module-message">Nenhum host PE do grupo MPLS foi recebido pelo conector. Confira se o conector está enviando os grupos de hosts.</p>}
+            {!mplsCandidates.length && <p className="module-message">Nenhum host PE foi recebido pelo conector. Confira se os equipamentos estão identificados como PE1, PE2 etc. no Zabbix e atualize o relatório do conector.</p>}
           </div>
           <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',marginTop:14}}>
             <button className="refresh" type="button" disabled={!selectedMpls.length || mplsImporting} onClick={async()=>{
