@@ -227,4 +227,4 @@ Sempre que uma alteração for feita no projeto:
 |---|---|---|
 | 06/12/2026 | Inicial | Criação da Wiki técnica consolidando arquitetura, inventário backbone, DIO, plano de fusão, Zabbix, APIs e fluxo de desenvolvimento. |
 | 06/12/2026 | Em desenvolvimento | Adicionada edição do nome do elemento diretamente pela janela aberta ao clicar no marcador do mapa; atualização restrita ao campo nome. |
-| 06/12/2026 | `89ccb9eff423fbae2b6e83aa1ed3931f715a49c1` | Barra superior do mapa reorganizada com botões nomeados, ícones legíveis, quebra automática de linha e instruções de uso para pontos e traçados. |
+| 06/12/2026 | `89ccb9eff423fbae2b6e83aa1ed3931f715a49c1` | Barra superior do mapa reorganizada com botões nomeados, ícones legíveis, quebra automática de linha e instruções de uso para pontos e traçados. |\n| 06/12/2026 | `c640558`, `cc7d72a`, `0a38ce2` | Wiki técnica integrada ao frontend do SL Monitor, com entrada própria no menu lateral, busca por conteúdo, navegação por tópicos e layout responsivo. |
