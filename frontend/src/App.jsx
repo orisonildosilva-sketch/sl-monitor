@@ -60,30 +60,97 @@ function GoogleNetworkMap() {
   const [drawMode, setDrawMode] = useState(false);
 
   useEffect(() => {
+    const key = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
     let cancelled = false;
-    const loadNetworkMap = async () => {
+    let fallbackStarted=false;
+    const activateFallback = async (reason) => {
+      if(cancelled||fallbackStarted||!mapRef.current)return;
+      fallbackStarted=true;
+      setMapError('Google Maps indisponível ('+reason+'). Exibindo mapa alternativo OpenStreetMap; os dados da rede continuam disponíveis.');
       try {
-        setMapError('Mapa em OpenStreetMap para evitar falhas de autenticação do Google Maps.');
-        const [sr,lr,ar]=await Promise.all([
-          fetch(API+'/api/v1/network/sites'),
-          fetch(API+'/api/v1/network/links'),
-          fetch(API+'/api/v1/network/engineering/assets')
-        ]);
+        const [sr,lr,ar]=await Promise.all([fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/links'),fetch(API+'/api/v1/network/engineering/assets')]);
         const [sd,ld,ad]=await Promise.all([sr.json(),lr.json(),ar.json()]);
-        if(!sr.ok||!lr.ok||!ar.ok) throw new Error('A API da rede não respondeu corretamente.');
-        if(cancelled||!mapRef.current)return;
+        if(!sr.ok||!lr.ok||!ar.ok)throw new Error('A API da rede não respondeu corretamente.');
         const Lmap=await loadLeafletMap(mapRef.current);
-        if(cancelled){Lmap.remove();return;}
         mapInstance.current=Lmap;
         await drawLeafletNetwork(Lmap,sd.items||[],ld.items||[],ad.items||[]);
-        setMapCounts({pops:(sd.items||[]).filter(x=>x.latitude!=null&&x.longitude!=null).length,links:(ld.items||[]).filter(x=>x.route_geojson?.coordinates).length,cables:(ad.items||[]).filter(x=>['LineString','MultiLineString'].includes(x.geometry?.type)).length,assetPoints:(ad.items||[]).filter(x=>x.geometry?.type==='Point').length});
+        setMapCounts({pops:(sd.items||[]).length,links:(ld.items||[]).length,cables:(ad.items||[]).filter(x=>['LineString','MultiLineString'].includes(x.geometry?.type)).length,assetPoints:(ad.items||[]).filter(x=>x.geometry?.type==='Point').length});
         setMapReady(true);
-      } catch(e) {
-        if(!cancelled)setMapError('Não foi possível carregar o mapa: '+(e.message||'falha desconhecida')+'. Verifique a conexão com a internet.');
-      }
+      } catch(e){setMapError('Google Maps e mapa alternativo indisponíveis: '+(e.message||'falha ao carregar mapa')+'. Verifique a conexão com a internet.');}
     };
-    loadNetworkMap();
-    return()=>{cancelled=true;if(mapInstance.current?.remove)mapInstance.current.remove();};
+    const authFailure = () => { if (!cancelled) activateFallback('falha de autenticação da chave'); };
+    window.gm_authFailure = authFailure;
+    const load = async () => {
+      try {
+        await loadGoogleMaps(key);
+        if (cancelled || !mapRef.current) return;
+        const map = new window.google.maps.Map(mapRef.current, {
+          center: {lat:-23.4543,lng:-46.5337}, zoom: 10, mapTypeId: 'satellite',
+          streetViewControl:false, mapTypeControl:true, fullscreenControl:true,
+          mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid','terrain']}
+        });
+        mapInstance.current = map;
+        const [sitesRes, linksRes, assetsRes] = await Promise.all([
+          fetch(API + '/api/v1/network/sites'),
+          fetch(API + '/api/v1/network/links'),
+          fetch(API + '/api/v1/network/engineering/assets')
+        ]);
+        const [sitesData, linksData, assetsData] = await Promise.all([sitesRes.json(),linksRes.json(),assetsRes.json()]);
+        if (!sitesRes.ok || !linksRes.ok || !assetsRes.ok) throw new Error('Não foi possível carregar POPs, enlaces e elementos geográficos. Verifique a API e o banco.');
+        const sites = sitesData.items || [], links = linksData.items || [], assets = assetsData.items || [];
+        const bounds = new window.google.maps.LatLngBounds();
+        let points = 0, routes = 0, assetPoints = 0, assetLines = 0;
+        const safe = value => String(value ?? '').replace(/[&<>"]/g,'');
+        sites.forEach(site => {
+          if (site.latitude == null || site.longitude == null) return;
+          const position = {lat:Number(site.latitude),lng:Number(site.longitude)};
+          if (!Number.isFinite(position.lat) || !Number.isFinite(position.lng)) return;
+          const marker = new window.google.maps.Marker({position,map,title:site.name,label:{text:'P',color:'#fff'}});
+          const info = new window.google.maps.InfoWindow({content:'<strong>'+safe(site.name)+'</strong><br>'+safe(site.code || '')});
+          marker.addListener('click',()=>info.open({anchor:marker,map}));
+          bounds.extend(position); points++;
+        });
+        links.forEach(link => {
+          const geometry = link.route_geojson;
+          if (!geometry?.coordinates) return;
+          const coords = geometry.type === 'MultiLineString' ? geometry.coordinates.flat() : geometry.coordinates;
+          const path = coords.map(([lng,lat])=>({lat:Number(lat),lng:Number(lng)})).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng));
+          if (path.length < 2) return;
+          new window.google.maps.Polyline({path,map,geodesic:true,strokeColor:'#ff8a24',strokeOpacity:.95,strokeWeight:4});
+          path.forEach(p=>bounds.extend(p)); routes++;
+        });
+        const assetColors={FIBER_CABLE:'#ff8a24',PTP_LINK:'#a855f7',POP:'#0e8a65',OLT:'#2563eb',CTO:'#0e8a65',SPLITTER:'#0891b2',RADIO:'#7c3aed',CUSTOMER:'#64748b',MANHOLE:'#a16207',OTHER:'#64748b'};
+        assets.forEach(asset=>{
+          const geometry=asset.geometry, type=asset.asset_type||'OTHER', color=assetColors[type]||'#64748b';
+          if(!geometry?.coordinates) return;
+          if(geometry.type==='Point'){
+            const [lng,lat]=geometry.coordinates;
+            const position={lat:Number(lat),lng:Number(lng)};
+            if(!Number.isFinite(position.lat)||!Number.isFinite(position.lng)) return;
+            const marker=new window.google.maps.Marker({position,map,title:asset.name||type,icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:7,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
+            const props=asset.properties||{};
+            const details=Object.entries(props).slice(0,12).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>');
+            const info=new window.google.maps.InfoWindow({content:'<strong>'+safe(asset.name||type)+'</strong><br>'+safe(asset.code||'')+'<br>'+safe(type)+(details?'<br>'+details:'')});
+            marker.addListener('click',()=>info.open({anchor:marker,map}));
+            bounds.extend(position); assetPoints++;
+          } else if(geometry.type==='LineString'||geometry.type==='MultiLineString'){
+            const segments=geometry.type==='MultiLineString'?geometry.coordinates:[geometry.coordinates];
+            segments.forEach(segment=>{
+              const path=segment.map(([lng,lat])=>({lat:Number(lat),lng:Number(lng)})).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng));
+              if(path.length<2)return;
+              new window.google.maps.Polyline({path,map,geodesic:true,strokeColor:color,strokeOpacity:.95,strokeWeight:type==='PTP_LINK'?5:4});
+              path.forEach(p=>bounds.extend(p));assetLines++;
+            });
+          }
+        });
+        setMapCounts({pops:points,links:routes,cables:assetLines,assetPoints});
+        if (points || routes) map.fitBounds(bounds);
+        setMapReady(true);
+      } catch (err) { if (!cancelled) await activateFallback(err.message || 'erro ao carregar Google Maps'); }
+    };
+    if (key) load();
+    else activateFallback('chave Google Maps não configurada');
+    return () => { cancelled = true; if (window.gm_authFailure === authFailure) delete window.gm_authFailure; };
   }, []);
 
   async function importKml() {
@@ -102,38 +169,41 @@ function GoogleNetworkMap() {
   }
 
   function toggleDrawing() {
-    if(!mapReady||!mapInstance.current)return;
-    const map=mapInstance.current;
-    if(!drawMode){
-      const points=[];
-      const line=window.L.polyline([],{color:'#ff8a24',weight:5,dashArray:'8 5'}).addTo(map);
-      const handler=event=>{points.push([event.latlng.lat,event.latlng.lng]);line.setLatLngs(points);};
-      map.on('click',handler);
-      drawing.current.push({line,points,handler,map});
-      setMessage('Modo desenho ativo: clique no mapa para marcar os pontos da rota. Clique em Finalizar desenho ao terminar.');
+    if (!mapReady || !mapInstance.current || !window.google?.maps?.drawing) return;
+    if (!drawMode) {
+      const manager = new window.google.maps.drawing.DrawingManager({
+        drawingMode: window.google.maps.drawing.OverlayType.POLYLINE,
+        drawingControl: false,
+        polylineOptions: {strokeColor:'#ff8a24',strokeOpacity:1,strokeWeight:4,editable:true}
+      });
+      manager.setMap(mapInstance.current);
+      manager.addListener('overlaycomplete', event => {
+        if (event.type === 'polyline') drawing.current.push(event.overlay);
+        manager.setDrawingMode(window.google.maps.drawing.OverlayType.POLYLINE);
+      });
+      drawing.current.push(manager);
       setDrawMode(true);
-    }else{
-      const item=drawing.current[drawing.current.length-1];
-      if(item?.map&&item?.handler)item.map.off('click',item.handler);
-      setDrawMode(false);setMessage('Desenho finalizado. Você pode exportar o KML.');
+    } else {
+      const manager = drawing.current.find(item => item?.setDrawingMode);
+      if (manager) manager.setDrawingMode(null);
+      setDrawMode(false);
     }
   }
 
   function exportDrawnKml() {
-    const placemarks=drawing.current.map((item,index)=>{
-      const pts=item?.points||[];if(pts.length<2)return '';
-      const coords=pts.map(([lat,lng])=>lng+','+lat+',0').join(' ');
+    const placemarks = drawing.current.filter(item => item?.getPath).map((line,index) => {
+      const coords = line.getPath().getArray().map(p => p.lng()+','+p.lat()+',0').join(' ');
       return '<Placemark><name>Traçado desenhado '+(index+1)+'</name><LineString><tessellate>1</tessellate><coordinates>'+coords+'</coordinates></LineString></Placemark>';
-    }).filter(Boolean);
-    if(!placemarks.length){setMessage('Marque pelo menos dois pontos no mapa antes de exportar.');return;}
-    const kml='<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+placemarks.join('')+'</Document></kml>';
-    const url=URL.createObjectURL(new Blob([kml],{type:'application/vnd.google-earth.kml+xml'}));
-    const a=document.createElement('a');a.href=url;a.download='sem-limite-tracados.kml';a.click();URL.revokeObjectURL(url);
-    setMessage('KML dos traçados desenhados exportado. Para gravar no inventário, importe o arquivo pelo painel abaixo.');
+    });
+    if (!placemarks.length) { setMessage('Desenhe pelo menos uma linha antes de exportar.'); return; }
+    const kml = '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+placemarks.join('')+'</Document></kml>';
+    const url = URL.createObjectURL(new Blob([kml],{type:'application/vnd.google-earth.kml+xml'}));
+    const a = document.createElement('a'); a.href=url; a.download='sem-limite-tracados.kml'; a.click(); URL.revokeObjectURL(url);
+    setMessage('KML dos traçados desenhados exportado. Para gravar no inventário, importe o KML pelo painel abaixo.');
   }
 
   return <section className="panel module-view map-panel">
-    <div className="panel-head"><div><h2>Mapa geográfico da rede</h2><p>OpenStreetMap • POPs • enlaces • cabos e pontos KML/KMZ • desenho e exportação de rotas</p></div><span className="tag">MAPA DA REDE • OPENSTREETMAP</span></div>
+    <div className="panel-head"><div><h2>Mapa geográfico da rede</h2><p>Satélite • POPs • enlaces • cabos e pontos importados do KML/KMZ • desenho de rotas</p></div><span className="tag">MAPA DA REDE • GOOGLE / OPENSTREETMAP</span></div>
     {mapError && <div className="error-banner"><AlertTriangle size={16}/>{mapError}</div>}
     <div ref={mapRef} className="network-map" />
     <div className="map-tools">
