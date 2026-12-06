@@ -17,6 +17,12 @@ export default function NetworkEngineering() {
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState('');
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
   const [assets,setAssets]=useState([]), [docs,setDocs]=useState([]);
+  const [fiberCables,setFiberCables]=useState([]), [spliceBoxes,setSpliceBoxes]=useState([]), [fusions,setFusions]=useState([]), [splitters,setSplitters]=useState([]);
+  const [fiberTab,setFiberTab]=useState('cabos');
+  const [cableForm,setCableForm]=useState({code:'',name:'',cable_type:'ASU/ADSS',fiber_count:24,origin:'',destination:'',status:'INSTALLED',length_m:'',notes:''});
+  const [boxForm,setBoxForm]=useState({code:'',name:'',box_type:'EMENDA',capacity:24,location_description:'',notes:''});
+  const [fusionForm,setFusionForm]=useState({box_id:'',cable_a_id:'',fiber_a:1,cable_b_id:'',fiber_b:1,attenuation_db:'',notes:''});
+  const [splitterForm,setSplitterForm]=useState({code:'',name:'',ratio:'1:8',input_description:'',output_count:8,notes:''});
   const [visibleLayers,setVisibleLayers]=useState({POP:true,OLT:true,CTO:true,SPLITTER:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:true,CUSTOMER:true,MANHOLE:true,OTHER:true});
   const [projectSearch,setProjectSearch]=useState(''), [favoriteView,setFavoriteView]=useState('all'), [filtersOpen,setFiltersOpen]=useState(true), [drawCount,setDrawCount]=useState(0);
   const [kind,setKind]=useState('FIBER_CABLE'), [code,setCode]=useState(''), [name,setName]=useState('');
@@ -25,10 +31,12 @@ export default function NetworkEngineering() {
 
   async function loadData(){
     try {
-      const [a,d]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents')]);
+      const [a,d,fc,sb,fu,sp]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters')]);
       const aj=await a.json(), dj=await d.json();
       if(!a.ok) throw new Error(aj.detail||'Falha ao carregar elementos.');
       setAssets(aj.items||[]); setDocs(dj.items||[]);
+      const [fcj,sbj,fuj,spj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json()]);
+      setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setSplitters(spj.items||[]);
       if(map.current && window.google?.maps) renderAssets(aj.items||[]);
     } catch(e){setError(e.message||'Falha ao consultar documentação.');}
   }
@@ -121,6 +129,15 @@ export default function NetworkEngineering() {
       setFile(null);await loadData();
     }catch(e){setError(e.message||'Falha na importação KMZ.');}finally{setSaving(false);}
   }
+
+  async function submitFiber(path,form,reset,required){
+    if(required.some(k=>!String(form[k]??'').trim())){setError('Preencha os campos obrigatórios.');return;}
+    setSaving(true);setError('');
+    try{const r=await fetch(API+'/api/v1/network/engineering/fiber/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});
+      const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha ao salvar registro.');
+      reset();setMessage('Registro de fibra salvo com sucesso.');await loadData();
+    }catch(e){setError(e.message||'Falha ao salvar.');}finally{setSaving(false);}
+  }
   const set=(key,value)=>setTech(old=>({...old,[key]:value}));
   const line=TYPES.find(t=>t[0]===kind)?.[2]==='line';
   const ptp=kind==='PTP_LINK'||docType==='PTP';
@@ -169,6 +186,51 @@ export default function NetworkEngineering() {
         <button className="refresh import-button" type="button" disabled={saving} onClick={saveDocument}><ClipboardList size={15}/> Salvar ficha técnica</button>
       </section>
     </div>
+
+    <section className="engineering-card fiber-tools" id="fiber-inventory">
+      <h3><Cable size={17}/> Ferramentas de rede de fibra óptica</h3>
+      <p>Inventário de cabos, caixas de emenda, fusões e splitters — registros persistidos no banco de dados.</p>
+      <div className="map-tools">
+        <button type="button" className={fiberTab==='cabos'?'import-button':'refresh'} onClick={()=>setFiberTab('cabos')}>Cabos e fibras ({fiberCables.length})</button>
+        <button type="button" className={fiberTab==='caixas'?'import-button':'refresh'} onClick={()=>setFiberTab('caixas')}>Caixas de emenda ({spliceBoxes.length})</button>
+        <button type="button" className={fiberTab==='fusoes'?'import-button':'refresh'} onClick={()=>setFiberTab('fusoes')}>Fusões ({fusions.length})</button>
+        <button type="button" className={fiberTab==='splitters'?'import-button':'refresh'} onClick={()=>setFiberTab('splitters')}>Splitters ({splitters.length})</button>
+      </div>
+      {fiberTab==='cabos'&&<><div className="engineering-two">
+        <label>Código do cabo<input value={cableForm.code} onChange={e=>setCableForm({...cableForm,code:e.target.value})} placeholder="CAB-001"/></label>
+        <label>Descrição<input value={cableForm.name} onChange={e=>setCableForm({...cableForm,name:e.target.value})} placeholder="Backbone POP - CTO"/></label>
+        <label>Tipo<input value={cableForm.cable_type} onChange={e=>setCableForm({...cableForm,cable_type:e.target.value})}/></label>
+        <label>Quantidade de fibras<select value={cableForm.fiber_count} onChange={e=>setCableForm({...cableForm,fiber_count:Number(e.target.value)})}>{[6,12,24,36,48,60,72,96,144,288].map(n=><option value={n} key={n}>{n} fibras</option>)}</select></label>
+        <label>Origem<input value={cableForm.origin} onChange={e=>setCableForm({...cableForm,origin:e.target.value})}/></label>
+        <label>Destino<input value={cableForm.destination} onChange={e=>setCableForm({...cableForm,destination:e.target.value})}/></label>
+        <label>Comprimento (m)<input type="number" value={cableForm.length_m} onChange={e=>setCableForm({...cableForm,length_m:e.target.value})}/></label>
+        <label>Status<select value={cableForm.status} onChange={e=>setCableForm({...cableForm,status:e.target.value})}><option value="INSTALLED">Instalado</option><option value="PLANNED">Planejado</option><option value="MAINTENANCE">Manutenção</option><option value="DAMAGED">Danificado</option><option value="RETIRED">Desativado</option></select></label>
+      </div><label>Observações<input value={cableForm.notes} onChange={e=>setCableForm({...cableForm,notes:e.target.value})}/></label>
+      <button className="refresh import-button" disabled={saving} onClick={()=>submitFiber('cables',{...cableForm,fiber_count:Number(cableForm.fiber_count),length_m:cableForm.length_m?Number(cableForm.length_m):null},()=>setCableForm({code:'',name:'',cable_type:'ASU/ADSS',fiber_count:24,origin:'',destination:'',status:'INSTALLED',length_m:'',notes:''}),['code','name'])}>Cadastrar cabo</button>
+      <div className="engineering-records">{fiberCables.map(c=><div key={c.id}><b>{c.code} · {c.name}</b><span>{c.cable_type} · {c.fiber_count} fibras · {c.status} · {c.origin||'Origem não informada'} → {c.destination||'Destino não informado'}</span></div>)}</div></>}
+      {fiberTab==='caixas'&&<><div className="engineering-two">
+        <label>Código<input value={boxForm.code} onChange={e=>setBoxForm({...boxForm,code:e.target.value})}/></label><label>Nome<input value={boxForm.name} onChange={e=>setBoxForm({...boxForm,name:e.target.value})}/></label>
+        <label>Tipo<select value={boxForm.box_type} onChange={e=>setBoxForm({...boxForm,box_type:e.target.value})}><option value="EMENDA">Caixa de emenda</option><option value="SUBTERRANEA">Subterrânea</option><option value="POSTE">Caixa em poste</option><option value="DIO">DIO</option></select></label>
+        <label>Capacidade de fusões<input type="number" value={boxForm.capacity} onChange={e=>setBoxForm({...boxForm,capacity:Number(e.target.value)})}/></label>
+        <label>Localização<input value={boxForm.location_description} onChange={e=>setBoxForm({...boxForm,location_description:e.target.value})}/></label>
+      </div><button className="refresh import-button" disabled={saving} onClick={()=>submitFiber('boxes',boxForm,()=>setBoxForm({code:'',name:'',box_type:'EMENDA',capacity:24,location_description:'',notes:''}),['code','name'])}>Cadastrar caixa</button>
+      <div className="engineering-records">{spliceBoxes.map(b=><div key={b.id}><b>{b.code} · {b.name}</b><span>{b.box_type} · capacidade {b.capacity} · {b.location_description}</span></div>)}</div></>}
+      {fiberTab==='fusoes'&&<><div className="engineering-two">
+        <label>Caixa de emenda<select value={fusionForm.box_id} onChange={e=>setFusionForm({...fusionForm,box_id:e.target.value})}><option value="">Selecione</option>{spliceBoxes.map(b=><option key={b.id} value={b.id}>{b.code} - {b.name}</option>)}</select></label>
+        <label>Cabo A<select value={fusionForm.cable_a_id} onChange={e=>setFusionForm({...fusionForm,cable_a_id:e.target.value})}><option value="">Selecione</option>{fiberCables.map(c=><option key={c.id} value={c.id}>{c.code} ({c.fiber_count}F)</option>)}</select></label>
+        <label>Fibra A<input type="number" min="1" value={fusionForm.fiber_a} onChange={e=>setFusionForm({...fusionForm,fiber_a:Number(e.target.value)})}/></label>
+        <label>Cabo B<select value={fusionForm.cable_b_id} onChange={e=>setFusionForm({...fusionForm,cable_b_id:e.target.value})}><option value="">Selecione</option>{fiberCables.map(c=><option key={c.id} value={c.id}>{c.code} ({c.fiber_count}F)</option>)}</select></label>
+        <label>Fibra B<input type="number" min="1" value={fusionForm.fiber_b} onChange={e=>setFusionForm({...fusionForm,fiber_b:Number(e.target.value)})}/></label>
+        <label>Atenuação (dB)<input type="number" step="0.001" value={fusionForm.attenuation_db} onChange={e=>setFusionForm({...fusionForm,attenuation_db:e.target.value})}/></label>
+      </div><button className="refresh import-button" disabled={saving} onClick={()=>submitFiber('fusions',{...fusionForm,attenuation_db:fusionForm.attenuation_db?Number(fusionForm.attenuation_db):null},()=>setFusionForm({box_id:'',cable_a_id:'',fiber_a:1,cable_b_id:'',fiber_b:1,attenuation_db:'',notes:''}),['box_id','cable_a_id','cable_b_id'])}>Registrar fusão</button>
+      <div className="engineering-records">{fusions.map(f=><div key={f.id}><b>{f.box_code}: {f.cable_a_code} fibra {f.fiber_a} ↔ {f.cable_b_code} fibra {f.fiber_b}</b><span>Atenuação: {f.attenuation_db??'não informada'} dB</span></div>)}</div></>}
+      {fiberTab==='splitters'&&<><div className="engineering-two">
+        <label>Código<input value={splitterForm.code} onChange={e=>setSplitterForm({...splitterForm,code:e.target.value})}/></label><label>Nome<input value={splitterForm.name} onChange={e=>setSplitterForm({...splitterForm,name:e.target.value})}/></label>
+        <label>Divisão<select value={splitterForm.ratio} onChange={e=>setSplitterForm({...splitterForm,ratio:e.target.value,output_count:Number(e.target.value.split(':')[1])})}>{['1:2','1:4','1:8','1:16','1:32','1:64'].map(v=><option key={v}>{v}</option>)}</select></label>
+        <label>Entrada / origem<input value={splitterForm.input_description} onChange={e=>setSplitterForm({...splitterForm,input_description:e.target.value})}/></label>
+      </div><button className="refresh import-button" disabled={saving} onClick={()=>submitFiber('splitters',splitterForm,()=>setSplitterForm({code:'',name:'',ratio:'1:8',input_description:'',output_count:8,notes:''}),['code','name'])}>Cadastrar splitter</button>
+      <div className="engineering-records">{splitters.map(s=><div key={s.id}><b>{s.code} · {s.name}</b><span>Divisão {s.ratio} · {s.output_count} saídas</span></div>)}</div></>}
+    </section>
     <section className="engineering-card engineering-import">
       <h3><Upload size={17}/> Importar e exportar KMZ / KML</h3>
       <div className="engineering-two"><label>Arquivo KML ou KMZ<input type="file" accept=".kml,.kmz" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><label>Fibras padrão na importação<select value={tech.fiber_count} onChange={e=>set('fiber_count',e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n}>{n}</option>)}</select></label></div>
