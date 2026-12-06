@@ -700,7 +700,7 @@ export default function NetworkEngineering({ onBack }) {
 
     <section className="engineering-card fiber-tools" id="ceo-fusion-plans" style={{scrollMarginTop:80}}>
       <h3><Cable size={17}/> Plano de fusão das caixas de emenda</h3>
-      <p>Diagrama técnico por caixa. A cor identifica a fibra; o indicador de estado é independente e não altera essa identificação.</p>
+      <p>Diagrama técnico por caixa. Cada fibra pode receber ID editável, perda de fusão em dB e leituras TX/RX do SFP em dBm. Perda de fusão (dB) e potência óptica (dBm) são medidas diferentes.</p>
       <div className="engineering-two">
         <label>Selecionar caixa CEO / SUB importada do KMZ
           <select value={selectedCeoId} onChange={e=>selectCeo(e.target.value)}>
@@ -733,6 +733,13 @@ export default function NetworkEngineering({ onBack }) {
                 <label>Fibra de entrada<input value={f.fiber_in||''} placeholder="Nº / cor" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fiber_in:e.target.value}:x)}))}/></label>
                 <label>Saída — cabo<input value={f.cable_out||''} placeholder="Identificação do cabo" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,cable_out:e.target.value}:x)}))}/></label>
                 <label>Fibra de saída<input value={f.fiber_out||''} placeholder="Nº / cor" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fiber_out:e.target.value}:x)}))}/></label>
+                <label>ID da fusão<input value={f.fusion_id||((ceoAssets.find(c=>c.id===selectedCeoId)?.code||'CEO')+'-B'+String(tray+1).padStart(2,'0')+'-FO'+String(f.number).padStart(2,'0'))} onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fusion_id:e.target.value}:x)}))} placeholder="Gerado automaticamente; editável"/></label>
+                <div style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'end'}}>
+                  <button type="button" className="refresh" onClick={()=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fusion_id:(ceoAssets.find(c=>c.id===selectedCeoId)?.code||'CEO')+'-B'+String(tray+1).padStart(2,'0')+'-FO'+String(f.number).padStart(2,'0')}:x)}))}>Gerar ID</button>
+                </div>
+                <label>Perda da fusão (dB)<input type="number" min="0" step="0.01" value={f.splice_loss_db??''} placeholder="Ex.: 0.05" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,splice_loss_db:e.target.value}:x)}))}/></label>
+                <label>Sinal RX do SFP (dBm)<input type="number" step="0.1" value={f.sfp_rx_dbm??''} placeholder="Ex.: -8.5" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,sfp_rx_dbm:e.target.value}:x)}))}/></label>
+                <label>Sinal TX do SFP (dBm)<input type="number" step="0.1" value={f.sfp_tx_dbm??''} placeholder="Ex.: -2.0" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,sfp_tx_dbm:e.target.value}:x)}))}/></label>
                 <label>Observação da emenda<input value={f.splice_notes||''} placeholder="Derivação, continuidade, reserva..." onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,splice_notes:e.target.value}:x)}))}/></label>
               </div>;
             })}
