@@ -276,7 +276,7 @@ export default function NetworkEngineering({ onBack }) {
     // A consulta automática de status óptico (30s) não pode interromper uma edição em andamento.
     const editingInProgress = mapMode !== 'visualizar' || Boolean(selectedEdit) || Boolean(geometry) || drawPath.current.length > 0;
     if(ready && window.google?.maps && !editingInProgress) renderAssets(assets);
-  },[assets,ready,visibleLayers,fiberMonitorStatuses,mapMode,selectedEdit,geometry]);
+  },[assets,ready,visibleLayers,mapMode,selectedEdit,geometry]);
   useEffect(()=>{if(ready&&window.google?.maps)renderReferenceLines();},[ready,referenceLines,showReferenceLines]);
 
   function cancelMapEdit(){
