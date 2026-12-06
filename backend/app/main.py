@@ -5,15 +5,15 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from app.zabbix import ZabbixClient, ZabbixError
 from app.network import router as network_router
+from app.network_engineering import router as engineering_router
 from app.db import apply_network_schema
 
-app = FastAPI(title="SL Monitor API", version="0.4.0",
-              description="API de inventário e monitoramento da rede Sem Limite Telecom.")
+app = FastAPI(title="SL Monitor API", version="0.5.0",
+              description="API de inventário, documentação e engenharia geográfica da rede Sem Limite Telecom.")
 app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in os.getenv("FRONTEND_ORIGIN", "").split(",") if origin.strip()], allow_credentials=True,
-                   allow_methods=["GET", "POST"],
-                   allow_headers=["Authorization", "Content-Type", "X-Connector-Key"])
+                   allow_methods=["GET", "POST"], allow_headers=["Authorization", "Content-Type", "X-Connector-Key"])
 app.include_router(network_router)
-
+app.include_router(engineering_router)
 
 @app.on_event("startup")
 def initialize_network_database():
@@ -36,21 +36,17 @@ def dashboard_summary():
     report = _latest_connector_report or {}
     hosts = report.get("hosts", [])
     return {"environment": "development", "source_connected": bool(report),
-            "source_version": report.get("zabbix_version", "unknown"),
-            "hosts_total": len(hosts),
+            "source_version": report.get("zabbix_version", "unknown"), "hosts_total": len(hosts),
             "hosts_available": sum(1 for h in hosts if str(h.get("status")) == "0"),
-            "links_total": 0, "active_alerts": 0,
-            "last_connector_seen": report.get("received_at"),
-            "notice": "Dados recebidos pelo conector local." if report else
-                      "Aguardando o primeiro envio do conector local."}
+            "links_total": 0, "active_alerts": 0, "last_connector_seen": report.get("received_at"),
+            "notice": "Dados recebidos pelo conector local." if report else "Aguardando o primeiro envio do conector local."}
 
 @app.get("/api/v1/integrations/zabbix/status", tags=["integrations"])
 async def zabbix_status():
     client = ZabbixClient()
     if not client.configured:
-        return {"configured": False, "connected": bool(_latest_connector_report),
-                "expected_version": "4.4.10", "mode": "local-connector",
-                "last_connector_seen": (_latest_connector_report or {}).get("received_at"),
+        return {"configured": False, "connected": bool(_latest_connector_report), "expected_version": "4.4.10",
+                "mode": "local-connector", "last_connector_seen": (_latest_connector_report or {}).get("received_at"),
                 "message": "Aguardando comunicação do conector instalado na rede local."}
     try:
         version = await client.version()
@@ -61,14 +57,10 @@ async def zabbix_status():
 
 @app.get("/api/v1/integrations/zabbix/hosts", tags=["integrations"])
 def zabbix_hosts():
-    # O conector pode ainda não ter enviado dados após uma reinicialização da API.
-    # Retorne lista vazia com HTTP 200 para não derrubar todo o painel.
     report = _latest_connector_report or {}
     hosts = report.get("hosts", [])
-    return {"count": len(hosts), "hosts": hosts,
-            "source": "local-connector", "connected": bool(report),
-            "zabbix_version": report.get("zabbix_version", "unknown"),
-            "last_connector_seen": report.get("received_at"),
+    return {"count": len(hosts), "hosts": hosts, "source": "local-connector", "connected": bool(report),
+            "zabbix_version": report.get("zabbix_version", "unknown"), "last_connector_seen": report.get("received_at"),
             "message": None if report else "Aguardando o próximo envio do conector local."}
 
 @app.post("/api/v1/connector/report", tags=["connector"])
