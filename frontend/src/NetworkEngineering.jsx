@@ -298,6 +298,22 @@ export default function NetworkEngineering({ onBack }) {
   function changeCeoFiberCount(count){
     setCeoPlan(old=>({ ...old, fiber_count:count, fibers:Array.from({length:count},(_,i)=>old.fibers?.[i]||({number:i+1,status:'UNKNOWN',cable_in:'',fiber_in:'',cable_out:'',fiber_out:'',splice_notes:''})) }));
   }
+  async function savePhysicalConnection(){
+    if(!topologyForm.code.trim()||!topologyForm.name.trim()||!topologyForm.from_asset_id||!topologyForm.to_asset_id){setError('Informe código, nome, origem e destino.');return;}
+    setSaving(true);setError('');
+    try{
+      const payload={...topologyForm,from_fiber:topologyForm.from_fiber?Number(topologyForm.from_fiber):null,to_fiber:topologyForm.to_fiber?Number(topologyForm.to_fiber):null,cable_asset_id:topologyForm.cable_asset_id||null,fiber_cable_id:topologyForm.fiber_cable_id||null};
+      const response=await fetch(API+'/api/v1/network/engineering/topology/connections',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar conexão física.');
+      setTopologyForm({code:'',name:'',connection_type:'FIBER',from_asset_id:'',from_port:'',from_fiber:'',to_asset_id:'',to_port:'',to_fiber:'',cable_asset_id:'',fiber_cable_id:'',validation_status:'PENDING',notes:''});
+      setMessage('Conexão física cadastrada.');await loadData();
+    }catch(e){setError(e.message||'Falha ao salvar conexão física.');}finally{setSaving(false);}
+  }
+  async function removePhysicalConnection(id){
+    if(!window.confirm('Remover esta conexão física?'))return;
+    try{const response=await fetch(API+'/api/v1/network/engineering/topology/connections/'+id,{method:'DELETE'});const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao remover conexão.');setMessage('Conexão removida.');await loadData();}
+    catch(e){setError(e.message||'Falha ao remover conexão.');}
+  }
   async function saveCeoPlan(){
     const ceo=ceoAssets.find(a=>a.id===selectedCeoId);
     if(!ceo){setError('Selecione uma caixa de emenda importada do KMZ.');return;}
