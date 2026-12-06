@@ -104,7 +104,7 @@ export default function NetworkEngineering({ onBack }) {
           const broken=props.operational_status==='BROKEN';
           const line=new window.google.maps.Polyline({map:map.current,path,strokeColor:broken?'#dc2626':color,strokeWeight:broken?5:4,strokeOpacity:.98,clickable:item.asset_type==='FIBER_CABLE'});
           if(item.asset_type==='FIBER_CABLE'){
-            line.addListener('click',async(event)=>{
+            const openFiberActions=async(event)=>{
               const ruptureId='rupture-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
               const removeId='remove-fiber-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
               const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<b>'+safe(item.name)+'</b><br>'+safe(item.code)+'<br><button id="'+ruptureId+'" type="button" style="margin:8px 4px 0 0;padding:7px 10px;cursor:pointer">Registrar rompimento aqui</button><button id="'+removeId+'" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer;color:#b91c1c">Remover fibra</button>'});
@@ -132,7 +132,9 @@ export default function NetworkEngineering({ onBack }) {
                   }catch(error){setError(error.message||'Falha ao remover fibra.');}
                 };
               });
-            });
+            };
+            line.addListener('click',openFiberActions);
+            line.addListener('rightclick',openFiberActions);
           }
           overlays.current.push(line);
           (Array.isArray(props.ruptures)?props.ruptures:[]).forEach(rupture=>{
