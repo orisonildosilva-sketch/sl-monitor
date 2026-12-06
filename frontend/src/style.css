@@ -152,3 +152,21 @@
   .shell:not(.fiberdocs-shell)>.main>header{padding-top:4px}
   .shell.fiberdocs-shell .global-mobile-menu{display:none}
 }
+
+
+/* Diagrama editavel das CEOs - identificacao da fibra separada do estado operacional */
+.ceo-fusion-diagram{margin-top:14px;padding:14px;border:1px solid #d5e0e5;border-radius:12px;background:#f7fafb;color:#20343b}
+.ceo-diagram-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 10px;margin-bottom:12px;border-radius:8px;background:#e8f0f3}
+.ceo-diagram-head span{font-size:12px;color:#52666d}
+.ceo-tray{padding:12px;margin:10px 0;border:1px solid #c8d5da;border-radius:10px;background:#fff}
+.ceo-tray-title{font-size:11px;font-weight:800;letter-spacing:1.2px;color:#52666d;margin-bottom:10px}
+.ceo-fiber-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ceo-fiber-cell{min-width:0;padding:9px;border:1px solid #e0e7e9;border-radius:8px;background:#fbfcfc}
+.ceo-fiber-identity{display:flex;align-items:center;gap:7px;min-height:22px}
+.ceo-fiber-identity i{width:14px;height:14px;flex:0 0 14px;border-radius:50%;display:inline-block}
+.ceo-fiber-identity b{font-size:12px}
+.ceo-fiber-identity small{font-size:10px;color:#65777d}
+.ceo-fiber-state{display:flex;align-items:center;gap:6px;margin-top:7px}
+.ceo-fiber-state i{width:9px;height:9px;flex:0 0 9px;border-radius:50%;display:inline-block}
+.ceo-fiber-state select{width:100%;min-width:0;padding:5px;border:1px solid #d5dfe2;border-radius:5px;background:white;font-size:11px}
+@media(max-width:600px){.ceo-fiber-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ceo-fusion-diagram{padding:9px}.ceo-tray{padding:8px}.ceo-fiber-cell{padding:7px}.ceo-fiber-identity{flex-wrap:wrap;gap:4px}}
