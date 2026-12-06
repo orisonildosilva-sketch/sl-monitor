@@ -93,7 +93,7 @@ export default function App() {
       <div className="sidebar-bottom"><ShieldCheck size={17}/><span>Ambiente de desenvolvimento<br/><small>Conector local • Zabbix</small></span></div>
     </aside>
     <main className="main">
-      <header><div><div className="eyebrow">CENTRAL DE OPERAÇÕES</div><h1>Monitoramento da rede</h1><p>Inventário de equipamentos recebido do Zabbix da Sem Limite Telecom.</p></div><button className="refresh" onClick={refresh} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''}/> Atualizar agora</button></header>
+      <header><div><div className="eyebrow">CENTRAL DE OPERAÇÕES</div><h1>Monitoramento da rede</h1><p>Inventário de equipamentos recebido do Zabbix da Sem Limite Telecom.</p></div><div className="header-actions"><a className="refresh" href={API + '/api/v1/network/export/google-earth.kmz'}>Exportar KMZ Google Earth</a><button className="refresh" onClick={refresh} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''}/> Atualizar agora</button></div></header>
       <div className="status-strip"><span className={'status-dot ' + (connected ? 'online' : 'offline')}></span><b>{connected ? 'Conector recebendo dados' : 'Aguardando conector'}</b><span className="muted">{summary?.notice || zabbix?.message || 'Consultando API do SL Monitor.'}</span><span className="spacer"/><span className="version">ZABBIX {summary?.source_version || zabbix?.expected_version || '—'}</span></div>
       {error && <div className="error-banner"><AlertTriangle size={17}/>{error}</div>}
       {activePage !== 'overview' ? <section className="panel module-view">
