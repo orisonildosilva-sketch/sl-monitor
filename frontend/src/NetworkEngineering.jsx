@@ -78,13 +78,16 @@ export default function NetworkEngineering({ onBack }) {
         const monitored=statusByAsset.get(item.id);
         const color=monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65');
         if(g.type==='Point'){
-          const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,label:{text:item.asset_type==='DIO'?'D':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:8,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
-          const info=new window.google.maps.InfoWindow({content:'<b>'+String(item.name).replace(/[&<>"]/g,'')+'</b><br>'+String(item.code).replace(/[&<>"]/g,'')+'<br>'+item.asset_type+'<br>'+Object.entries(props).map(([k,v])=>String(k)+': '+String(v)).join('<br>')});
-          const isCeo=/CEO|CAIXA.?EMENDA/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
+          const isCeo=item.asset_type==='CEO'||item.asset_type==='SPLICE_BOX'||/CEO|CAIXA.?EMENDA/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
+          const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,cursor:'pointer',clickable:true,zIndex:isCeo?1000:undefined,label:{text:item.asset_type==='DIO'?'D':isCeo?'C':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:isCeo?11:8,fillColor:isCeo?'#d97706':color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
+          const safe=(v)=>String(v??'').replace(/[&<>"]/g,'');
+          const info=new window.google.maps.InfoWindow({content:'<b>'+safe(item.name)+'</b><br>'+safe(item.code)+'<br>'+safe(item.asset_type)+'<br>'+Object.entries(props).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>')});
           marker.addListener('click',()=>{
             if(isCeo){
               selectCeo(item.id);
-              window.setTimeout(()=>document.getElementById('ceo-fusion-plans')?.scrollIntoView({behavior:'smooth',block:'start'}),120);
+              const panel=document.getElementById('ceo-fusion-plans');
+              if(panel)panel.scrollIntoView({behavior:'smooth',block:'start'});
+              setMessage('Caixa de emenda selecionada: '+(item.code||item.name)+'. Plano de fusão aberto abaixo.');
             }else info.open({anchor:marker,map:map.current});
           });
           overlays.current.push(marker);
@@ -205,7 +208,7 @@ export default function NetworkEngineering({ onBack }) {
   }
 
 
-  const ceoAssets=assets.filter(a=>a.asset_type==='CEO'||(a.asset_type==='OTHER'&&/CEO|CAIXA.?EMENDA/i.test(String(a.code)+' '+String(a.name)+' '+JSON.stringify(a.properties||{}))));
+  const ceoAssets=assets.filter(a=>a.asset_type==='CEO'||a.asset_type==='SPLICE_BOX'||((a.asset_type==='OTHER'||!a.asset_type)&&/CEO|CAIXA.?EMENDA/i.test(String(a.code)+' '+String(a.name)+' '+JSON.stringify(a.properties||{}))));
   const fiberColors=['#168447','#f0d51b','#f4f4f4','#1769d2','#e53935','#7b3fb4','#8b5a2b','#ed8ac7','#252525','#858585','#f28c28','#25b9c5'];
   const fiberColorNames=['Verde','Amarelo','Branco','Azul','Vermelho','Violeta','Marrom','Rosa','Preto','Cinza','Laranja','Aqua'];
   const ceoStatuses=[['CONNECTED','Conectada','#159957'],['BROKEN','Rompida','#dc3545'],['SUSPECT','Suspeita','#e4aa18'],['SPARE','Reserva','#8b929a'],['UNKNOWN','Não verificada','#a0a0a0']];
