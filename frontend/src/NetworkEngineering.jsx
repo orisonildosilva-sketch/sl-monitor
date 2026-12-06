@@ -72,7 +72,7 @@ export default function NetworkEngineering({ onBack }) {
       setAssets(aj.items||[]); setDocs(dj.items||[]); setDioRecords((dj.items||[]).filter(x=>x.document_type==='GENERAL'&&x.data?.kind==='DIO_INVENTORY'));
       const [fcj,sbj,fuj,cpj,olj,osj,odj,otj,zhj,fmsj,mpj]=await Promise.all([fc.json(),sb.json(),fu.json(),cp.json(),ol.json(),os.json(),od.json(),ot.json(),zh.json(),fms.json(),mp.ok?mp.json():Promise.resolve({items:[]})]);
       setMplsCandidates((mpj.items||[]).filter(x=>x.registered&&x.inventory?.id));const tr=await fetch(API+'/api/v1/network/engineering/topology/connections');if(tr.ok){const tj=await tr.json();setTopologyConnections(tj.items||[]);}setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);setOpticalTelemetry(otj);setZabbixHosts(zhj.hosts||[]);setFiberMonitorStatuses(fmsj.items||[]);
-      if(map.current && window.google?.maps) renderAssets(aj.items||[]);
+      // O redesenho do mapa fica centralizado no useEffect, que respeita os modos de edição/desenho.
     } catch(e){setError(e.message||'Falha ao consultar documentação.');}
   }
   function renderReferenceLines(){
