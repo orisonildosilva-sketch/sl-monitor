@@ -8,6 +8,7 @@ from app.zabbix import ZabbixClient, ZabbixError
 from app.network import router as network_router
 from app.network_engineering import router as engineering_router
 from app.db import apply_network_schema, connection
+from psycopg.types.json import Jsonb
 
 logger = logging.getLogger(__name__)
 
@@ -20,8 +21,16 @@ app.include_router(engineering_router)
 
 @app.on_event("startup")
 def initialize_network_database():
+    global _latest_connector_report
     if os.getenv("DATABASE_URL"):
         apply_network_schema()
+        try:
+            with connection() as conn:
+                row = conn.execute("SELECT report FROM connector_state WHERE id=1").fetchone()
+                if row and isinstance(row.get("report"), dict):
+                    _latest_connector_report = row["report"]
+        except Exception as exc:
+            logger.exception("Falha ao recuperar estado persistido do conector: %s", type(exc).__name__)
 
 _latest_connector_report: dict | None = None
 
@@ -131,6 +140,16 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
     _latest_connector_report = {"agent_version": str(payload["agent_version"])[:40],
         "zabbix_version": str(payload.get("zabbix_version", "unknown"))[:40],
         "hosts": hosts, "items": items, "received_at": received_at.isoformat()}
+    # Persist connector heartbeat and current snapshot so API restarts do not erase monitoring state.
+    if os.getenv("DATABASE_URL"):
+        try:
+            with connection() as conn:
+                conn.execute("""INSERT INTO connector_state(id, report, updated_at)
+                    VALUES (1, %s, now())
+                    ON CONFLICT (id) DO UPDATE SET report=EXCLUDED.report, updated_at=now()""",
+                    (Jsonb(_latest_connector_report),))
+        except Exception as exc:
+            logger.exception("Falha ao persistir estado do conector: %s", type(exc).__name__)
     # Persist numeric samples linked to the inventory device by Zabbix host ID.
     # The connector is the source of truth; no values are estimated or synthesized.
     if os.getenv("DATABASE_URL"):
