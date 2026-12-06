@@ -91,6 +91,23 @@ export default function Wiki() {
   },[query]);
   const current=filtered.find(section=>section.id===selected)||filtered[0];
   return <section className="panel module-view sl-wiki">
+    <style>{`
+      .sl-wiki .panel-head h2{display:flex;align-items:center;gap:10px}
+      .sl-wiki-search{display:flex;align-items:center;gap:10px;margin:16px 0;padding:10px 13px;border:1px solid var(--border,#d8dee8);border-radius:10px;background:var(--surface,#fff)}
+      .sl-wiki-search input{width:100%;border:0!important;outline:0;background:transparent!important;box-shadow:none!important}
+      .sl-wiki-layout{display:grid;grid-template-columns:minmax(210px,270px) minmax(0,1fr);gap:18px;align-items:start}
+      .sl-wiki-nav{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid var(--border,#d8dee8);border-radius:12px;background:var(--surface,#fff);position:sticky;top:16px;max-height:68vh;overflow:auto}
+      .sl-wiki-nav>b{font-size:11px;letter-spacing:.08em;color:var(--muted,#64748b);padding:5px 8px 9px}
+      .sl-wiki-nav button{display:flex;align-items:center;gap:9px;text-align:left;border:0;border-radius:8px;padding:9px 8px;background:transparent;color:inherit;cursor:pointer;font:inherit;font-size:13px}
+      .sl-wiki-nav button span{flex:1}.sl-wiki-nav button:hover,.sl-wiki-nav button.active{background:var(--surface-muted,#eef3f8);color:var(--accent,#1769aa)}
+      .sl-wiki-article{min-height:340px;padding:24px;border:1px solid var(--border,#d8dee8);border-radius:12px;background:var(--surface,#fff)}
+      .sl-wiki-kicker{font-size:11px;letter-spacing:.1em;font-weight:700;color:var(--muted,#64748b)}
+      .sl-wiki-article h3{font-size:23px;margin:9px 0 20px}
+      .sl-wiki-article p{font-size:14px;line-height:1.75;margin:0 0 14px;color:var(--text,#263445)}
+      .sl-wiki-note{display:flex;gap:10px;align-items:flex-start;margin-top:26px;padding:13px;border-radius:9px;background:var(--surface-muted,#eef3f8);font-size:12px;line-height:1.5}
+      .sl-wiki-footer{margin-top:15px;text-align:right;color:var(--muted,#64748b);font-size:11px}
+      @media(max-width:760px){.sl-wiki-layout{grid-template-columns:1fr}.sl-wiki-nav{position:static;max-height:230px}.sl-wiki-article{padding:17px}.sl-wiki-article h3{font-size:20px}}
+    `}</style>
     <div className="panel-head"><div><h2><BookOpen size={21}/> Wiki técnica do SL Monitor</h2><p>Documentação operacional integrada ao sistema • Backbone Sem Limite Telecom</p></div><span className="tag">DOCUMENTAÇÃO</span></div>
     <div className="sl-wiki-search"><Search size={17}/><input aria-label="Buscar na Wiki" value={query} onChange={e=>{setQuery(e.target.value);setSelected('');}} placeholder="Buscar assunto, equipamento, procedimento ou API..."/></div>
     <div className="sl-wiki-layout">
