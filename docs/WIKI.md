@@ -372,3 +372,14 @@ As linhas de referência aparecem em cinza, sem interação e em camada independ
 O botão **Importar para inventário** permanece separado e mantém o fluxo de importação existente. Não usar esse botão quando a intenção for apenas desenhar com base nas linhas.
 
 Validação de código e deploy DEV: pendentes. Não considerar a funcionalidade publicada até confirmar CI, build e implantação no Railway DEV.
+
+
+## Gerenciar importações KMZ/KML — 06/12/2026
+
+Na seção **Importar e exportar KMZ / KML** há a ação **Remover importações KMZ**. Ela remove somente ativos geográficos identificados pelo importador (properties.source = Google Earth KMZ), os arquivos originais registrados em network_kmz_sources e seus anexos associados. Não apaga cadastros manuais, POPs, equipamentos, documentos, configurações nem dados do Zabbix. A interface exige confirmação antes da limpeza.
+
+API: DELETE /api/v1/network/import/google-earth. A operação verifica vínculos em backbone_physical_connections; se houver conexão física ligada a ativo importado, responde HTTP 409 e não apaga nada, evitando perda de topologia documentada. A limpeza ocorre em transação no banco.
+
+Durante **Importar para inventário**, a interface exibe barra de progresso: percentual de envio do arquivo, etapa de processamento/gravacão e 100% somente após resposta de sucesso da API. Em caso de erro, a barra não é marcada como concluída e a mensagem de falha é exibida. A limpeza também remove a camada de referência carregada na sessão atual.
+
+Validação de CI, testes e deploy DEV: pendentes.
