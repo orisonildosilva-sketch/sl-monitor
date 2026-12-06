@@ -46,13 +46,33 @@ sealed class ConnectorWorker : BackgroundService
                     sortfield = "name"
                 }, auth?.GetString(), zabbixUrl, stoppingToken);
 
-                var report = new { agent_version = "0.1.0", zabbix_version = version?.GetString() ?? "unknown", hosts = hosts ?? JsonDocument.Parse("[]").RootElement };
+                var hostIds = new List<string>();
+                if (hosts is JsonElement hostArray && hostArray.ValueKind == JsonValueKind.Array)
+                    foreach (var host in hostArray.EnumerateArray())
+                        if (host.TryGetProperty("hostid", out var hostId) && hostId.ValueKind == JsonValueKind.String)
+                            hostIds.Add(hostId.GetString()!);
+                JsonElement items = JsonDocument.Parse("[]").RootElement;
+                if (hostIds.Count > 0)
+                {
+                    var itemResult = await Rpc("item.get", new {
+                        output = new[] { "itemid", "hostid", "name", "key_", "lastvalue", "units", "lastclock", "value_type", "status" },
+                        hostids = hostIds,
+                        monitored = true,
+                        sortfield = "name",
+                        limit = 20000
+                    }, auth?.GetString(), zabbixUrl, stoppingToken);
+                    if (itemResult is JsonElement itemArray && itemArray.ValueKind == JsonValueKind.Array)
+                        items = itemArray.Clone();
+                }
+
+                var report = new { agent_version = "0.2.0", zabbix_version = version?.GetString() ?? "unknown",
+                    hosts = hosts ?? JsonDocument.Parse("[]").RootElement, items };
                 using var request = new HttpRequestMessage(HttpMethod.Post, apiBase + "/api/v1/connector/report");
                 request.Headers.Add("X-Connector-Key", connectorKey);
                 request.Content = JsonContent.Create(report);
                 using var response = await _http.SendAsync(request, stoppingToken);
                 response.EnsureSuccessStatusCode();
-                _logger.LogInformation("Relatório enviado ao SL Monitor. Hosts recebidos: {Count}", hosts?.GetArrayLength() ?? 0);
+                _logger.LogInformation("Relatório enviado ao SL Monitor. Hosts recebidos: {Count}; itens monitorados: {ItemCount}", hosts?.GetArrayLength() ?? 0, items.GetArrayLength());
                 await Task.Delay(TimeSpan.FromSeconds(interval), stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
