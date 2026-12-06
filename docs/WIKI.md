@@ -325,3 +325,14 @@ Validação técnica desta alteração: aguardando execução dos workflows e co
 No mapa, ao clicar ou clicar com o botão direito em um cabo de fibra, a janela de ações oferece **Editar / mover traçado**. A linha entra em modo editável e seus vértices podem ser arrastados para ajustar o caminho lateralmente, incluir pontos intermediários ou reposicionar curvas. O usuário pode salvar ou cancelar; cancelar restaura a geometria original em memória.
 
 A persistência é feita por `PUT /api/v1/network/engineering/assets/{asset_id}/geometry`, que aceita somente `LineString` com pelo menos dois vértices e coordenadas dentro dos limites geográficos. O endpoint permite alterar geometria apenas de `FIBER_CABLE` e `PTP_LINK`; não modifica código, nome, propriedades, rupturas, inventário físico ou configuração do Zabbix. Após salvar, o mapa recarrega os dados do backend.
+
+
+## Mover uma fibra inteira sem deformar o traçado — 06/12/2026
+
+A ação **Editar / mover traçado** agora apresenta dois modos independentes:
+- **Editar pontos:** permite arrastar vértices individualmente e ajustar curvas.
+- **Mover linha inteira:** exibe um marcador azul arrastável. O deslocamento desse marcador translada todos os vértices pelo mesmo delta de latitude/longitude, preservando o formato e o espaçamento relativo do traçado.
+
+Nos dois modos, **Salvar traçado** persiste a geometria pelo endpoint `PUT /api/v1/network/engineering/assets/{asset_id}/geometry`; **Cancelar** restaura a geometria original. O marcador auxiliar de movimentação é removido ao salvar ou cancelar. A operação altera somente a geometria do ativo e não modifica inventário físico, rupturas, propriedades técnicas ou configuração do Zabbix.
+
+Validação funcional em DEV e deploy: aguardando CI e confirmação do Railway.
