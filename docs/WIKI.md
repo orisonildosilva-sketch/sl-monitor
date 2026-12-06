@@ -318,3 +318,10 @@ Foi adicionado o endpoint `GET /api/v1/network/engineering/topology/trace?from_a
 A aba **Topologia** agora permite associar também um cabo do inventário de fibras, registrar observações e selecionar origem/destino para **Traçar caminho**. Quando não há continuidade cadastrada, a API retorna `found=false`; não cria ligações ausentes, não estima rotas e não altera o Zabbix. O resultado sinaliza se todas as conexões do caminho foram validadas em campo.
 
 Validação técnica desta alteração: aguardando execução dos workflows e confirmação do deploy DEV.
+
+
+## Edição e reposicionamento de traçados de fibra — 06/12/2026
+
+No mapa, ao clicar ou clicar com o botão direito em um cabo de fibra, a janela de ações oferece **Editar / mover traçado**. A linha entra em modo editável e seus vértices podem ser arrastados para ajustar o caminho lateralmente, incluir pontos intermediários ou reposicionar curvas. O usuário pode salvar ou cancelar; cancelar restaura a geometria original em memória.
+
+A persistência é feita por `PUT /api/v1/network/engineering/assets/{asset_id}/geometry`, que aceita somente `LineString` com pelo menos dois vértices e coordenadas dentro dos limites geográficos. O endpoint permite alterar geometria apenas de `FIBER_CABLE` e `PTP_LINK`; não modifica código, nome, propriedades, rupturas, inventário físico ou configuração do Zabbix. Após salvar, o mapa recarrega os dados do backend.
