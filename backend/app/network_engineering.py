@@ -58,6 +58,59 @@ def update_asset(asset_id: str, data: AssetUpdate):
         raise HTTPException(404, "Elemento do mapa não encontrado.")
     return dict(row)
 
+class FiberRuptureIn(BaseModel):
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    description: str = Field(default="Rompimento registrado em campo.", max_length=500)
+    affected_fibers: str | None = Field(default=None, max_length=120)
+
+@router.post("/assets/{asset_id}/ruptures")
+def register_fiber_rupture(asset_id: str, data: FiberRuptureIn):
+    guard()
+    with connection() as conn:
+        row = conn.execute("""
+            SELECT id, code, name, asset_type, properties
+            FROM network_map_assets WHERE id=%s
+        """, (asset_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Fibra não encontrada.")
+        if row["asset_type"] != "FIBER_CABLE":
+            raise HTTPException(422, "O registro de rompimento está disponível somente para cabos de fibra.")
+        properties = row.get("properties") or {}
+        if not isinstance(properties, dict):
+            properties = {}
+        ruptures = properties.get("ruptures", [])
+        if not isinstance(ruptures, list):
+            ruptures = []
+        rupture = {
+            "latitude": data.latitude,
+            "longitude": data.longitude,
+            "description": data.description.strip(),
+            "affected_fibers": data.affected_fibers,
+            "status": "OPEN",
+            "reported_at": datetime.now(timezone.utc).isoformat()
+        }
+        ruptures.append(rupture)
+        properties.update({"ruptures": ruptures, "operational_status": "BROKEN"})
+        updated = conn.execute("""
+            UPDATE network_map_assets SET properties=%s::jsonb, updated_at=now()
+            WHERE id=%s
+            RETURNING id,code,name,asset_type,properties,updated_at
+        """, (json.dumps(properties), asset_id)).fetchone()
+    return dict(updated)
+
+@router.delete("/assets/{asset_id}")
+def delete_fiber_asset(asset_id: str):
+    guard()
+    with connection() as conn:
+        row = conn.execute("SELECT id, asset_type FROM network_map_assets WHERE id=%s", (asset_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Elemento não encontrado.")
+        if row["asset_type"] != "FIBER_CABLE":
+            raise HTTPException(422, "A remoção por esta opção é permitida somente para cabos de fibra.")
+        conn.execute("DELETE FROM network_map_assets WHERE id=%s", (asset_id,))
+    return {"deleted": True, "id": asset_id}
+
 @router.post("/assets", status_code=201)
 def create_asset(data: AssetIn):
     guard()
