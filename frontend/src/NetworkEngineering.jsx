@@ -22,6 +22,13 @@ export default function NetworkEngineering() {
   const [selectedCeoId,setSelectedCeoId]=useState('');
   const [ceoPlan,setCeoPlan]=useState({fiber_count:12,tray_count:1,notes:'',fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
   const [fiberTab,setFiberTab]=useState('cabos');
+  const [opticalLinks,setOpticalLinks]=useState([]);
+  const [opticalSites,setOpticalSites]=useState([]);
+  const [opticalDevices,setOpticalDevices]=useState([]);
+  const [opticalPortsA,setOpticalPortsA]=useState([]);
+  const [opticalPortsB,setOpticalPortsB]=useState([]);
+  const [opticalForm,setOpticalForm]=useState({code:'',name:'',site_a_id:'',site_b_id:'',device_a_id:'',port_a_id:'',device_b_id:'',port_b_id:'',capacity_mbps:10000,fiber_number:'',fiber_color:'',module_type_a:'SFP+',module_type_b:'SFP+',module_speed_a:'10G',module_speed_b:'10G',module_vendor_a:'',module_vendor_b:'',wavelength_nm_a:1310,wavelength_nm_b:1310,operational_status:'PLANNED',notes:''});
+
   const [cableForm,setCableForm]=useState({code:'',name:'',cable_type:'ASU/ADSS',fiber_count:24,origin:'',destination:'',status:'INSTALLED',length_m:'',notes:''});
   const [boxForm,setBoxForm]=useState({code:'',name:'',box_type:'EMENDA',capacity:24,location_description:'',notes:''});
   const [fusionForm,setFusionForm]=useState({box_id:'',cable_a_id:'',fiber_a:1,cable_b_id:'',fiber_b:1,attenuation_db:'',notes:''});
@@ -34,12 +41,12 @@ export default function NetworkEngineering() {
 
   async function loadData(){
     try {
-      const [a,d,fc,sb,fu,sp,cp]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters'),fetch(API+'/api/v1/network/engineering/fiber/ceo-plans')]);
+      const [a,d,fc,sb,fu,sp,cp,ol,os,od]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/splitters'),fetch(API+'/api/v1/network/engineering/fiber/ceo-plans'),fetch(API+'/api/v1/network/engineering/fiber/optical-links'),fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/devices')]);
       const aj=await a.json(), dj=await d.json();
       if(!a.ok) throw new Error(aj.detail||'Falha ao carregar elementos.');
       setAssets(aj.items||[]); setDocs(dj.items||[]);
-      const [fcj,sbj,fuj,spj,cpj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json(),cp.json()]);
-      setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setSplitters(spj.items||[]);setCeoPlans(cpj.items||[]);
+      const [fcj,sbj,fuj,spj,cpj,olj,osj,odj]=await Promise.all([fc.json(),sb.json(),fu.json(),sp.json(),cp.json(),ol.json(),os.json(),od.json()]);
+      setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setSplitters(spj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);
       if(map.current && window.google?.maps) renderAssets(aj.items||[]);
     } catch(e){setError(e.message||'Falha ao consultar documentação.');}
   }
@@ -158,6 +165,33 @@ export default function NetworkEngineering() {
     }catch(e){setError(e.message||'Falha ao salvar plano da CEO.');}finally{setSaving(false);}
   }
 
+
+  async function loadOpticalPorts(side,deviceId){
+    if(!deviceId){if(side==='a')setOpticalPortsA([]);else setOpticalPortsB([]);return;}
+    try{
+      const r=await fetch(API+'/api/v1/network/devices/'+deviceId+'/ports');
+      const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha ao carregar portas.');
+      const ports=(out.items||[]).filter(p=>/SFP|FIBER|OPTICAL|ETHERNET|10G|25G|100G/i.test((p.port_type||'')+' '+(p.port_name||'')+' '+(p.description||'')));
+      if(side==='a')setOpticalPortsA(ports);else setOpticalPortsB(ports);
+    }catch(e){setError(e.message||'Falha ao carregar portas do switch.');}
+  }
+  async function saveOpticalLink(){
+    const required=['code','name','site_a_id','site_b_id','device_a_id','port_a_id','device_b_id','port_b_id'];
+    if(required.some(k=>!String(opticalForm[k]||'').trim())){setError('Preencha código, nome, POPs, switches e portas SFP das duas pontas.');return;}
+    setSaving(true);setError('');
+    const payload={...opticalForm,capacity_mbps:opticalForm.capacity_mbps?Number(opticalForm.capacity_mbps):null,
+      fiber_number:opticalForm.fiber_number?Number(opticalForm.fiber_number):null,
+      wavelength_nm_a:opticalForm.wavelength_nm_a?Number(opticalForm.wavelength_nm_a):null,
+      wavelength_nm_b:opticalForm.wavelength_nm_b?Number(opticalForm.wavelength_nm_b):null};
+    try{
+      const r=await fetch(API+'/api/v1/network/engineering/fiber/optical-links',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha ao cadastrar enlace óptico.');
+      setMessage('Enlace óptico cadastrado. As portas SFP ficaram reservadas para este enlace.');
+      setOpticalForm({code:'',name:'',site_a_id:'',site_b_id:'',device_a_id:'',port_a_id:'',device_b_id:'',port_b_id:'',capacity_mbps:10000,fiber_number:'',fiber_color:'',module_type_a:'SFP+',module_type_b:'SFP+',module_speed_a:'10G',module_speed_b:'10G',module_vendor_a:'',module_vendor_b:'',wavelength_nm_a:1310,wavelength_nm_b:1310,operational_status:'PLANNED',notes:''});
+      setOpticalPortsA([]);setOpticalPortsB([]);await loadData();
+    }catch(e){setError(e.message||'Falha ao cadastrar enlace.');}finally{setSaving(false);}
+  }
+
   async function submitFiber(path,form,reset,required){
     if(required.some(k=>!String(form[k]??'').trim())){setError('Preencha os campos obrigatórios.');return;}
     setSaving(true);setError('');
@@ -265,6 +299,7 @@ export default function NetworkEngineering() {
         <button type="button" className={fiberTab==='caixas'?'import-button':'refresh'} onClick={()=>setFiberTab('caixas')}>Caixas de emenda ({spliceBoxes.length})</button>
         <button type="button" className={fiberTab==='fusoes'?'import-button':'refresh'} onClick={()=>setFiberTab('fusoes')}>Fusões ({fusions.length})</button>
         <button type="button" className={fiberTab==='splitters'?'import-button':'refresh'} onClick={()=>setFiberTab('splitters')}>Splitters ({splitters.length})</button>
+        <button type="button" className={fiberTab==='enlaces'?'import-button':'refresh'} onClick={()=>setFiberTab('enlaces')}>Enlaces SFP ({opticalLinks.length})</button>
       </div>
       {fiberTab==='cabos'&&<><div className="engineering-two">
         <label>Código do cabo<input value={cableForm.code} onChange={e=>setCableForm({...cableForm,code:e.target.value})} placeholder="CAB-001"/></label>
@@ -294,6 +329,32 @@ export default function NetworkEngineering() {
         <label>Atenuação (dB)<input type="number" step="0.001" value={fusionForm.attenuation_db} onChange={e=>setFusionForm({...fusionForm,attenuation_db:e.target.value})}/></label>
       </div><button className="refresh import-button" disabled={saving} onClick={()=>submitFiber('fusions',{...fusionForm,attenuation_db:fusionForm.attenuation_db?Number(fusionForm.attenuation_db):null},()=>setFusionForm({box_id:'',cable_a_id:'',fiber_a:1,cable_b_id:'',fiber_b:1,attenuation_db:'',notes:''}),['box_id','cable_a_id','cable_b_id'])}>Registrar fusão</button>
       <div className="engineering-records">{fusions.map(f=><div key={f.id}><b>{f.box_code}: {f.cable_a_code} fibra {f.fiber_a} ↔ {f.cable_b_code} fibra {f.fiber_b}</b><span>Atenuação: {f.attenuation_db??'não informada'} dB</span></div>)}</div></>}
+
+      {fiberTab==='enlaces'&&<><p><b>Topologia:</b> POP A → Switch A → SFP A → Fibra → SFP B → Switch B → POP B</p>
+      <div className="engineering-two">
+        <label>Código do enlace<input value={opticalForm.code} onChange={e=>setOpticalForm({...opticalForm,code:e.target.value})} placeholder="ENL-POP-001"/></label>
+        <label>Nome / identificação<input value={opticalForm.name} onChange={e=>setOpticalForm({...opticalForm,name:e.target.value})} placeholder="POP Centro ↔ POP Norte"/></label>
+        <label>POP A<select value={opticalForm.site_a_id} onChange={e=>setOpticalForm({...opticalForm,site_a_id:e.target.value})}><option value="">Selecione POP A</option>{opticalSites.map(s=><option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}</select></label>
+        <label>Switch A<select value={opticalForm.device_a_id} onChange={e=>{setOpticalForm({...opticalForm,device_a_id:e.target.value,port_a_id:''});loadOpticalPorts('a',e.target.value);}}><option value="">Selecione switch A</option>{opticalDevices.filter(d=>!opticalForm.site_a_id||d.site_id===opticalForm.site_a_id).map(d=><option key={d.id} value={d.id}>{d.display_name} · {d.vendor||'Fabricante não informado'}</option>)}</select></label>
+        <label>Porta SFP A<select value={opticalForm.port_a_id} onChange={e=>setOpticalForm({...opticalForm,port_a_id:e.target.value})}><option value="">Selecione porta A</option>{opticalPortsA.map(p=><option key={p.id} value={p.id}>{p.port_name} · {p.port_type}</option>)}</select></label>
+        <label>POP B<select value={opticalForm.site_b_id} onChange={e=>setOpticalForm({...opticalForm,site_b_id:e.target.value})}><option value="">Selecione POP B</option>{opticalSites.filter(s=>s.id!==opticalForm.site_a_id).map(s=><option key={s.id} value={s.id}>{s.code} · {s.name}</option>)}</select></label>
+        <label>Switch B<select value={opticalForm.device_b_id} onChange={e=>{setOpticalForm({...opticalForm,device_b_id:e.target.value,port_b_id:''});loadOpticalPorts('b',e.target.value);}}><option value="">Selecione switch B</option>{opticalDevices.filter(d=>!opticalForm.site_b_id||d.site_id===opticalForm.site_b_id).map(d=><option key={d.id} value={d.id}>{d.display_name} · {d.vendor||'Fabricante não informado'}</option>)}</select></label>
+        <label>Porta SFP B<select value={opticalForm.port_b_id} onChange={e=>setOpticalForm({...opticalForm,port_b_id:e.target.value})}><option value="">Selecione porta B</option>{opticalPortsB.map(p=><option key={p.id} value={p.id}>{p.port_name} · {p.port_type}</option>)}</select></label>
+        <label>Capacidade (Mbps)<select value={opticalForm.capacity_mbps} onChange={e=>setOpticalForm({...opticalForm,capacity_mbps:Number(e.target.value)})}>{[1000,2500,10000,25000,40000,100000].map(v=><option key={v} value={v}>{v>=1000?v/1000+' Gbps':v+' Mbps'}</option>)}</select></label>
+        <label>Fibra nº<input type="number" min="1" value={opticalForm.fiber_number} onChange={e=>setOpticalForm({...opticalForm,fiber_number:e.target.value})}/></label>
+        <label>Cor da fibra<input value={opticalForm.fiber_color} onChange={e=>setOpticalForm({...opticalForm,fiber_color:e.target.value})} placeholder="Azul"/></label>
+        <label>Tipo módulo A<select value={opticalForm.module_type_a} onChange={e=>setOpticalForm({...opticalForm,module_type_a:e.target.value})}>{['SFP','SFP+','SFP28','QSFP+','QSFP28','GBIC','Outro'].map(v=><option key={v}>{v}</option>)}</select></label>
+        <label>Velocidade módulo A<select value={opticalForm.module_speed_a} onChange={e=>setOpticalForm({...opticalForm,module_speed_a:e.target.value})}>{['1G','10G','25G','40G','100G','Outro'].map(v=><option key={v}>{v}</option>)}</select></label>
+        <label>Fabricante módulo A<input value={opticalForm.module_vendor_a} onChange={e=>setOpticalForm({...opticalForm,module_vendor_a:e.target.value})} placeholder="MikroTik / Huawei / ZTE"/></label>
+        <label>Comprimento de onda A (nm)<input type="number" value={opticalForm.wavelength_nm_a} onChange={e=>setOpticalForm({...opticalForm,wavelength_nm_a:e.target.value})}/></label>
+        <label>Tipo módulo B<select value={opticalForm.module_type_b} onChange={e=>setOpticalForm({...opticalForm,module_type_b:e.target.value})}>{['SFP','SFP+','SFP28','QSFP+','QSFP28','GBIC','Outro'].map(v=><option key={v}>{v}</option>)}</select></label>
+        <label>Velocidade módulo B<select value={opticalForm.module_speed_b} onChange={e=>setOpticalForm({...opticalForm,module_speed_b:e.target.value})}>{['1G','10G','25G','40G','100G','Outro'].map(v=><option key={v}>{v}</option>)}</select></label>
+        <label>Fabricante módulo B<input value={opticalForm.module_vendor_b} onChange={e=>setOpticalForm({...opticalForm,module_vendor_b:e.target.value})} placeholder="MikroTik / Huawei / ZTE"/></label>
+        <label>Comprimento de onda B (nm)<input type="number" value={opticalForm.wavelength_nm_b} onChange={e=>setOpticalForm({...opticalForm,wavelength_nm_b:e.target.value})}/></label>
+        <label>Status<select value={opticalForm.operational_status} onChange={e=>setOpticalForm({...opticalForm,operational_status:e.target.value})}><option value="PLANNED">Planejado</option><option value="UP">Ativo</option><option value="DEGRADED">Degradado</option><option value="DOWN">Inoperante</option><option value="MAINTENANCE">Manutenção</option><option value="RETIRED">Desativado</option></select></label>
+      </div><label>Observações<textarea rows="2" value={opticalForm.notes} onChange={e=>setOpticalForm({...opticalForm,notes:e.target.value})}/></label>
+      <button className="refresh import-button" disabled={saving} onClick={saveOpticalLink}>Cadastrar enlace SFP</button>
+      <div className="engineering-records">{opticalLinks.map(l=><div key={l.id}><b>{l.code} · {l.name}</b><span>{l.pop_a_code} → {l.switch_a_name} / {l.sfp_a_port} → fibra {l.fiber_number||'—'} → {l.switch_b_name} / {l.sfp_b_port} → {l.pop_b_code} · {l.capacity_mbps?l.capacity_mbps/1000+' Gbps':'capacidade não informada'} · {l.operational_status}</span></div>)}{!opticalLinks.length&&<p>Nenhum enlace SFP cadastrado.</p>}</div></>}
       {fiberTab==='splitters'&&<><div className="engineering-two">
         <label>Código<input value={splitterForm.code} onChange={e=>setSplitterForm({...splitterForm,code:e.target.value})}/></label><label>Nome<input value={splitterForm.name} onChange={e=>setSplitterForm({...splitterForm,name:e.target.value})}/></label>
         <label>Divisão<select value={splitterForm.ratio} onChange={e=>setSplitterForm({...splitterForm,ratio:e.target.value,output_count:Number(e.target.value.split(':')[1])})}>{['1:2','1:4','1:8','1:16','1:32','1:64'].map(v=><option key={v}>{v}</option>)}</select></label>
