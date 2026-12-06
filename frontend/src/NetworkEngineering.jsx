@@ -71,8 +71,12 @@ export default function NetworkEngineering() {
       }
     });
   }
+  // O inventário e os formulários não podem depender do Google Maps.
+  // Carrega os dados da engenharia mesmo quando a chave do mapa não está configurada.
+  useEffect(()=>{loadData();},[]);
+
   useEffect(()=>{
-    if(!KEY){setError('Configure VITE_GOOGLE_MAPS_API_KEY no frontend DEV para ativar o mapa.');return;}
+    if(!KEY){setError('Mapa indisponível: configure VITE_GOOGLE_MAPS_API_KEY. Os cadastros e consultas continuam funcionando.');return;}
     let cancelled=false;
     const authFailure=()=>{if(!cancelled)setError('Google recusou a autenticação do mapa. Verifique faturamento ativo, Maps JavaScript API habilitada e restrição HTTP referrer para este domínio.');};
     window.gm_authFailure=authFailure;
@@ -81,7 +85,7 @@ export default function NetworkEngineering() {
         await loadGoogleMaps(KEY);
         if(cancelled||!mapRef.current)return;
         map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'satellite',streetViewControl:false,mapTypeControl:true,fullscreenControl:true});
-        setReady(true); await loadData();
+        setReady(true);
       }catch(e){if(!cancelled)setError('Google Maps não carregou. Confira chave, faturamento e restrições.');}
     };
     start(); return()=>{cancelled=true;if(window.gm_authFailure===authFailure)delete window.gm_authFailure;};
