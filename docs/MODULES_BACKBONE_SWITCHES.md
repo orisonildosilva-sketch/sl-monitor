@@ -49,3 +49,18 @@ Entidades: sites, network_devices, device_ports, backbone_rings, backbone_links,
 5. Descoberta LLDP/SNMP com revisão humana.
 6. Telas de backbone, switches, portas e topologia.
 7. Testes de aceitação em DEV antes de qualquer promoção para main.
+
+## Módulo de enlaces ópticos SFP — primeira etapa
+- Modelo físico: POP A → switch A → porta/SFP A → fibra → porta/SFP B → switch B → POP B.
+- Cadastro de capacidade, número/cor da fibra, tipo/velocidade/fabricante e comprimento de onda do módulo em cada ponta.
+- A API disponibiliza `GET/POST /api/v1/network/engineering/fiber/optical-links`.
+- Valida que cada porta pertence ao switch informado e impede reutilizar uma porta em outro enlace não encerrado.
+- Portas são liberadas quando o enlace passa para `RETIRED`.
+- Esta etapa registra a topologia física. A leitura automática de TX/RX dBm, temperatura, tensão, corrente do laser e estado via Zabbix depende da ampliação do conector para enviar itens/valores e do mapeamento desses itens às portas físicas.
+- Não exibir valores ópticos estimados: sem item correspondente no Zabbix, a leitura deve permanecer como indisponível.
+
+## Próximas entregas
+1. Tela do módulo SFP no frontend consumindo a API de enlaces ópticos.
+2. Ampliar o conector local para coletar itens de interface e telemetria óptica disponíveis no Zabbix existente.
+3. Associar item/host/interface do Zabbix à porta cadastrada e mostrar TX/RX com horário da última coleta.
+4. Validar os dados em DEV com MikroTik, Huawei e ZTE antes de habilitar alertas.
