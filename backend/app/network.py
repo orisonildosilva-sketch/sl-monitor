@@ -192,7 +192,7 @@ def export_google_earth_kmz():
             if not wkt:
                 return ""
             import re
-            match=re.search(r"LINESTRING\\s*\\((.*)\\)",wkt,re.I)
+            match=re.search(r"LINESTRING\s*\((.*)\)",wkt,re.I)
             if not match:
                 return ""
             return " ".join(",".join(part.strip().split()[:2]) for part in match.group(1).split(","))
