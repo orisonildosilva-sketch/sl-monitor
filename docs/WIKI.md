@@ -336,3 +336,10 @@ A ação **Editar / mover traçado** agora apresenta dois modos independentes:
 Nos dois modos, **Salvar traçado** persiste a geometria pelo endpoint `PUT /api/v1/network/engineering/assets/{asset_id}/geometry`; **Cancelar** restaura a geometria original. O marcador auxiliar de movimentação é removido ao salvar ou cancelar. A operação altera somente a geometria do ativo e não modifica inventário físico, rupturas, propriedades técnicas ou configuração do Zabbix.
 
 Validação funcional em DEV e deploy: aguardando CI e confirmação do Railway.
+
+
+## Ajuste da interface de edição no mapa — 06/12/2026
+
+As opções de edição da fibra e os comandos **Salvar traçado**/**Cancelar** deixam de abrir janelas InfoWindow sobre a linha. Os controles passam a aparecer em um painel compacto fixo na parte superior central do mapa, reduzindo a obstrução da visualização do traçado durante o ajuste. Os modos **Editar pontos** e **Mover linha inteira** mantêm o mesmo comportamento de geometria e persistência. A alteração é somente de interface; não modifica dados físicos nem integração Zabbix.
+
+Validação e publicação em DEV: aguardando CI e confirmação do Railway.
