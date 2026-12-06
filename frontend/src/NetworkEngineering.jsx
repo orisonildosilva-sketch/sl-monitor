@@ -160,7 +160,12 @@ export default function NetworkEngineering({ onBack }) {
     if(drawPath.current.length<2){setMessage('Marque pelo menos dois pontos para formar o traçado.');return;}
     const coordinates=drawPath.current.map(p=>[p.lng(),p.lat()]);
     setGeometry({type:'LineString',coordinates});stopDraw();drawPath.current=[];setDrawCount(0);
-    setMessage('Traçado capturado. Preencha os dados técnicos e clique em Salvar elemento.');
+    setMessage('Traçado capturado. Agora informe o código e o nome do cabo/enlace e clique em Salvar elemento no mapa.');
+    window.setTimeout(()=>{
+      const form=document.getElementById('engineering-grid');
+      form?.scrollIntoView({behavior:'smooth',block:'start'});
+      document.getElementById('engineering-asset-code')?.focus({preventScroll:true});
+    },120);
   }
   function startDraw(targetKind=kind){
     if(!ready||!map.current){setMapNotice('O mapa ainda não está pronto para receber desenhos.');return;}
@@ -338,7 +343,7 @@ export default function NetworkEngineering({ onBack }) {
       <section className="engineering-card">
         <h3><MapPin size={17}/> Desenhar e cadastrar no mapa</h3>
         <label>Tipo de elemento<select value={kind} onChange={e=>{setKind(e.target.value);setGeometry(null);}}>{TYPES.map(t=><option key={t[0]} value={t[0]}>{t[1]}</option>)}</select></label>
-        <div className="engineering-two"><label>Código<input value={code} onChange={e=>setCode(e.target.value)} placeholder="Ex.: CX-EMENDA-001 / CX-SUB-001 / PTP-001"/></label><label>Nome<input value={name} onChange={e=>setName(e.target.value)} placeholder="Nome do elemento"/></label></div>
+        <div className="engineering-two"><label>Código<input id="engineering-asset-code" value={code} onChange={e=>setCode(e.target.value)} placeholder="Ex.: FO-GRU-001 / PTP-001"/></label><label>Nome<input value={name} onChange={e=>setName(e.target.value)} placeholder="Nome do elemento"/></label></div>
         <button className="refresh import-button" type="button" disabled={!ready} onClick={startDraw}> {line?'Iniciar desenho do traçado':'Marcar ponto no mapa'}</button>{line&&<button className="refresh" type="button" onClick={finishLine} disabled={drawCount<2}>Concluir traçado</button>}
         {kind==='FIBER_CABLE'&&<div className="engineering-two"><label>Fibras<select value={tech.fiber_count} onChange={e=>set('fiber_count',e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n}>{n}</option>)}</select></label><label>Tipo de cabo<input value={tech.cable_type} onChange={e=>set('cable_type',e.target.value)}/></label></div>}
         {kind==='PTP_LINK'&&<div className="engineering-two"><label>Frequência GHz<input value={tech.frequency_ghz} onChange={e=>set('frequency_ghz',e.target.value)} placeholder="Ex.: 6 / 11 / 18"/></label><label>Canal MHz<input value={tech.channel_mhz} onChange={e=>set('channel_mhz',e.target.value)}/></label><label>Capacidade Mbps<input value={tech.capacity_mbps} onChange={e=>set('capacity_mbps',e.target.value)}/></label><label>Distância km<input value={tech.distance_km} onChange={e=>set('distance_km',e.target.value)}/></label><label>Polarização<input value={tech.polarization} onChange={e=>set('polarization',e.target.value)}/></label><label>Potência TX dBm<input value={tech.tx_power_dbm} onChange={e=>set('tx_power_dbm',e.target.value)}/></label></div>}
