@@ -239,3 +239,8 @@ Sempre que uma alteração for feita no projeto:
 ## Identidade visual do sistema
 
 O cabeçalho lateral utiliza uma identidade genérica própria do produto: ícone de rede em azul e identificação **SL MONITOR — NETWORK OPERATIONS**. A logomarca Sem Limite Telecom não é exibida no menu.
+
+
+## Barra de ferramentas de desenho do mapa — 06/12/2026
+
+As ferramentas de seleção, desenho de cabo, enlace PTP, CEO, SUB, DIO, POP, equipamento MPLS e busca ficam em uma coluna compacta sobre o lado esquerdo do mapa. Os botões usam ícones com dicas de identificação (tooltip), sem ocupar uma faixa horizontal nem reduzir a altura útil do mapa. A ação de desenho informa quando o mapa ainda não está pronto; traçados lineares exibem o comando de concluir após os pontos serem marcados. A barra deve permanecer sobre o mapa e não alterar o tamanho do canvas geográfico.
