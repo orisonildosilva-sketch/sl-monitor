@@ -54,6 +54,7 @@ export default function NetworkEngineering({ onBack }) {
   const [kind,setKind]=useState('FIBER_CABLE'), [code,setCode]=useState(''), [name,setName]=useState('');
   const [tech,setTech]=useState(emptyTech), [geometry,setGeometry]=useState(null), [file,setFile]=useState(null);
   const [saving,setSaving]=useState(false), [docType,setDocType]=useState('BACKBONE');
+  const [importProgress,setImportProgress]=useState(0), [importStatus,setImportStatus]=useState('');
   const [routeName,setRouteName]=useState('Backbone Equinix SP1 – Dutra – Guarulhos');
   const [routeStops,setRouteStops]=useState([]);
   const [mplsCandidates,setMplsCandidates]=useState([]);
@@ -350,14 +351,49 @@ export default function NetworkEngineering({ onBack }) {
   }
 
   async function importKmz(){
-    if(!file)return;setSaving(true);setError('');
+    if(!file)return;
+    setSaving(true);setError('');setImportProgress(0);setImportStatus('Preparando arquivo...');
+    const body=new FormData();body.append('file',file);
     try{
-      const body=new FormData();body.append('file',file);
-      const r=await fetch(API+'/api/v1/network/import/google-earth?fiber_count='+tech.fiber_count,{method:'POST',body});
-      const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha na importação.');
-      setMessage('Importação concluída: '+out.pontos_importados+' pontos e '+out.linhas_importadas+' linhas. Os elementos foram importados para o inventário básico; use o desenho técnico para registrar metadados de engenharia.');
+      const out=await new Promise((resolve,reject)=>{
+        const xhr=new XMLHttpRequest();
+        xhr.open('POST',API+'/api/v1/network/import/google-earth?fiber_count='+tech.fiber_count);
+        xhr.upload.onprogress=(event)=>{
+          if(event.lengthComputable){
+            const percent=Math.min(90,Math.round((event.loaded/event.total)*90));
+            setImportProgress(percent);
+            setImportStatus(percent>=90?'Arquivo enviado. Processando e gravando no banco...':'Enviando KMZ: '+percent+'%');
+          }
+        };
+        xhr.upload.onload=()=>{setImportProgress(92);setImportStatus('Arquivo recebido. Validando e importando os elementos...');};
+        xhr.onerror=()=>reject(new Error('Falha de comunicação durante o envio do KMZ.'));
+        xhr.onload=()=>{
+          let result={};try{result=JSON.parse(xhr.responseText||'{}');}catch(_){}
+          if(xhr.status<200||xhr.status>=300)reject(new Error(result.detail||'Falha na importação KMZ.'));
+          else resolve(result);
+        };
+        xhr.send(body);
+      });
+      setImportProgress(100);setImportStatus('Importação concluída com sucesso · 100%');
+      setMessage('Importação concluída: '+out.pontos_importados+' pontos e '+out.linhas_importadas+' linhas. '+(out.elementos_atualizados||0)+' elementos atualizados.');
       setFile(null);await loadData();
-    }catch(e){setError(e.message||'Falha na importação KMZ.');}finally{setSaving(false);}
+    }catch(e){setImportStatus('Falha na importação');setError(e.message||'Falha na importação KMZ.');}
+    finally{setSaving(false);}
+  }
+
+  async function removeImportedKmz(){
+    if(!window.confirm('Remover todos os elementos importados por KMZ/KML e os arquivos KMZ armazenados? Isso NÃO apaga os demais cadastros manuais, POPs, equipamentos ou configurações do SL Monitor.'))return;
+    setSaving(true);setError('');
+    try{
+      const response=await fetch(API+'/api/v1/network/import/google-earth',{method:'DELETE'});
+      const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao remover importações KMZ.');
+      setReferenceLines([]);setShowReferenceLines(false);
+      referenceOverlays.current.forEach(line=>line.setMap(null));referenceOverlays.current=[];
+      setImportProgress(0);setImportStatus('');
+      setMessage('Importações removidas: '+(result.assets_deleted||0)+' elementos e '+(result.sources_deleted||0)+' arquivos KMZ/KML. Os demais dados do SL Monitor foram preservados.');
+      await loadData();
+    }catch(e){setError(e.message||'Falha ao remover importações KMZ.');}
+    finally{setSaving(false);}
   }
 
 
@@ -820,7 +856,11 @@ export default function NetworkEngineering({ onBack }) {
     <section className="engineering-card engineering-import" id="engineering-import" style={{scrollMarginTop:80}}>
       <h3><Upload size={17}/> Importar e exportar KMZ / KML</h3>
       <div className="engineering-two"><label>Arquivo KML ou KMZ<input type="file" accept=".kml,.kmz" onChange={e=>setFile(e.target.files?.[0]||null)}/></label><label>Fibras padrão na importação<select value={tech.fiber_count} onChange={e=>set('fiber_count',e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n}>{n}</option>)}</select></label></div>
-      <div className="map-tools"><button className="refresh import-button" type="button" disabled={!file||saving} onClick={loadKmzAsReference}>Usar somente linhas como referência</button><button className="refresh" type="button" disabled={!file||saving} onClick={importKmz}>Importar para inventário</button><a className="refresh" href={API+'/api/v1/network/engineering/export/google-earth.kmz'}><Download size={15}/> Exportar KMZ engenharia</a><a className="refresh" href={API+'/api/v1/network/export/google-earth.kmz'}>Exportar KMZ backbone</a></div>
+      <div className="map-tools"><button className="refresh import-button" type="button" disabled={!file||saving} onClick={loadKmzAsReference}>Usar somente linhas como referência</button><button className="refresh" type="button" disabled={!file||saving} onClick={importKmz}>Importar para inventário</button><button className="refresh" type="button" disabled={saving} onClick={removeImportedKmz} style={{color:'#b91c1c',borderColor:'#ef4444'}}>Remover importações KMZ</button><a className="refresh" href={API+'/api/v1/network/engineering/export/google-earth.kmz'}><Download size={15}/> Exportar KMZ engenharia</a><a className="refresh" href={API+'/api/v1/network/export/google-earth.kmz'}>Exportar KMZ backbone</a></div>
+      {importStatus&&<div role="status" aria-live="polite" style={{marginTop:12,padding:12,border:'1px solid #cbd5e1',borderRadius:8,background:'#f8fafc'}}>
+        <div style={{display:'flex',justifyContent:'space-between',gap:12,marginBottom:7,fontWeight:700}}><span>{importStatus}</span><span>{importProgress}%</span></div>
+        <div style={{height:12,background:'#e2e8f0',borderRadius:99,overflow:'hidden'}}><div style={{height:'100%',width:importProgress+'%',background:importProgress===100?'#16a34a':'#2563eb',transition:'width .2s ease'}}/></div>
+      </div>}
     </section>
     <section className="engineering-card" id="engineering-records" style={{scrollMarginTop:80}}><h3>Elementos geográficos cadastrados ({assets.length})</h3><div className="engineering-records">{assets.filter(a=>(a.name+' '+a.code+' '+a.asset_type).toLowerCase().includes(projectSearch.toLowerCase())).slice(0,100).map(a=><div key={a.id}><b>{a.name}</b><span>{a.code} · {a.asset_type}</span><button type="button" className="refresh" onClick={()=>editAsset(a)}>Editar</button></div>)}{!assets.length&&<p>Nenhum elemento técnico desenhado ainda.</p>}</div></section>
     <section className="engineering-card"><h3>Fichas técnicas salvas ({docs.length})</h3><div className="engineering-records">{docs.slice(0,20).map(d=><div key={d.id}><b>{d.title}</b><span>{d.document_type} · {new Date(d.updated_at).toLocaleString('pt-BR')}</span></div>)}{!docs.length&&<p>Nenhuma ficha técnica cadastrada.</p>}</div></section>
