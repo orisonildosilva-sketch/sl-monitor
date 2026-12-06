@@ -29,6 +29,10 @@ export default function App() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
+  const [activePage, setActivePage] = useState('overview');
+  const [moduleItems, setModuleItems] = useState([]);
+  const [moduleError, setModuleError] = useState('');
+  const [moduleLoading, setModuleLoading] = useState(false);
 
   async function refresh() {
     setLoading(true);
@@ -44,6 +48,22 @@ export default function App() {
       setUpdated(new Date()); setError('');
     } catch (err) { setError(err.message || 'Falha ao consultar o SL Monitor.'); }
     finally { setLoading(false); }
+  }
+
+  async function openPage(page) {
+    setActivePage(page);
+    setModuleItems([]);
+    setModuleError('');
+    const endpoints = { sites: '/api/v1/network/sites', devices: '/api/v1/network/devices', links: '/api/v1/network/links', integrations: '/api/v1/integrations/zabbix/status' };
+    if (!endpoints[page]) return;
+    setModuleLoading(true);
+    try {
+      const response = await fetch(API + endpoints[page]);
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.detail || 'Não foi possível carregar este módulo.');
+      setModuleItems(page === 'integrations' ? [payload] : (payload.items || []));
+    } catch (err) { setModuleError(err.message || 'Falha ao carregar módulo.'); }
+    finally { setModuleLoading(false); }
   }
 
   useEffect(() => {
@@ -69,13 +89,21 @@ export default function App() {
     <aside className="sidebar">
       <div className="brand"><div className="brand-mark"><Activity size={24}/></div><div><b>SEM LIMITE</b><span>TELECOM</span></div></div>
       <div className="nav-label">OPERAÇÃO</div>
-      <a className="nav active"><Activity size={18}/> Visão geral</a><a className="nav"><RadioTower size={18}/> POPs e equipamentos</a><a className="nav"><Cable size={18}/> Fibras e enlaces</a><a className="nav"><AlertTriangle size={18}/> Alarmes e eventos</a><a className="nav"><Server size={18}/> Integrações</a>
+      <button type="button" className={'nav ' + (activePage === 'overview' ? 'active' : '')} onClick={() => openPage('overview')}><Activity size={18}/> Visão geral</button><button type="button" className={'nav ' + (activePage === 'sites' || activePage === 'devices' ? 'active' : '')} onClick={() => openPage('sites')}><RadioTower size={18}/> POPs e equipamentos</button><button type="button" className={'nav ' + (activePage === 'links' ? 'active' : '')} onClick={() => openPage('links')}><Cable size={18}/> Fibras e enlaces</button><button type="button" className={'nav ' + (activePage === 'events' ? 'active' : '')} onClick={() => openPage('events')}><AlertTriangle size={18}/> Alarmes e eventos</button><button type="button" className={'nav ' + (activePage === 'integrations' ? 'active' : '')} onClick={() => openPage('integrations')}><Server size={18}/> Integrações</button>
       <div className="sidebar-bottom"><ShieldCheck size={17}/><span>Ambiente de desenvolvimento<br/><small>Conector local • Zabbix</small></span></div>
     </aside>
     <main className="main">
       <header><div><div className="eyebrow">CENTRAL DE OPERAÇÕES</div><h1>Monitoramento da rede</h1><p>Inventário de equipamentos recebido do Zabbix da Sem Limite Telecom.</p></div><button className="refresh" onClick={refresh} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''}/> Atualizar agora</button></header>
       <div className="status-strip"><span className={'status-dot ' + (connected ? 'online' : 'offline')}></span><b>{connected ? 'Conector recebendo dados' : 'Aguardando conector'}</b><span className="muted">{summary?.notice || zabbix?.message || 'Consultando API do SL Monitor.'}</span><span className="spacer"/><span className="version">ZABBIX {summary?.source_version || zabbix?.expected_version || '—'}</span></div>
       {error && <div className="error-banner"><AlertTriangle size={17}/>{error}</div>}
+      {activePage !== 'overview' ? <section className="panel module-view">
+        <div className="panel-head"><div><h2>{({sites:'POPs e equipamentos',devices:'Equipamentos',links:'Fibras e enlaces',events:'Alarmes e eventos',integrations:'Integrações'})[activePage]}</h2><p>{({sites:'Cadastro e consulta dos pontos de presença da rede.',devices:'Inventário de switches, roteadores, OLTs e demais equipamentos.',links:'Consulta dos enlaces cadastrados entre POPs.',events:'Central de alarmes e ocorrências da rede.',integrations:'Estado da comunicação com o Zabbix e o conector local.'})[activePage]}</p></div><button className="refresh" type="button" onClick={() => openPage(activePage)} disabled={moduleLoading}><RefreshCw size={15} className={moduleLoading ? 'spin' : ''}/> Recarregar</button></div>
+        {moduleLoading && <p className="module-message">Carregando informações...</p>}
+        {moduleError && <div className="error-banner"><AlertTriangle size={16}/>{moduleError}</div>}
+        {!moduleLoading && !moduleError && activePage === 'events' && <p className="module-message">O módulo de eventos ainda está em desenvolvimento. A tela já está acessível; a próxima etapa é integrar alarmes e histórico.</p>}
+        {!moduleLoading && !moduleError && activePage === 'integrations' && <div className="module-list"><div className="module-row"><b>Integração Zabbix</b><span>{moduleItems[0]?.connected ? 'Conectado' : 'Aguardando / indisponível'}</span></div><div className="module-row"><b>Modo de operação</b><span>{moduleItems[0]?.mode || '—'}</span></div><div className="module-row"><b>Versão</b><span>{moduleItems[0]?.version || moduleItems[0]?.expected_version || '—'}</span></div><div className="module-row"><b>Mensagem</b><span>{moduleItems[0]?.message || 'Status recebido da API.'}</span></div></div>}
+        {!moduleLoading && !moduleError && (activePage === 'sites' || activePage === 'devices' || activePage === 'links') && <div className="module-list">{moduleItems.length ? moduleItems.map((item,index) => <div className="module-row" key={item.id || item.code || item.hostname || index}><b>{item.name || item.display_name || item.hostname || item.code || 'Registro'}</b><span>{item.site_name || item.site_a && item.site_b && (item.site_a + ' → ' + item.site_b) || item.site_type || item.device_type || item.operational_status || 'Cadastrado'}</span></div>) : <p className="module-message">Nenhum registro cadastrado neste módulo.</p>}</div>}
+      </section> : <>
       <section className="metrics">
         <Metric icon={Server} label="Equipamentos" value={hosts.length || summary?.hosts_total || 0} detail="Hosts recebidos do Zabbix"/>
         <Metric icon={Wifi} label="Monitoramento habilitado" value={enabled} detail="Status cadastral ativo no Zabbix"/>
@@ -105,6 +133,7 @@ export default function App() {
         <div className="panel info"><h2>Estado da integração</h2><p>O conector instalado na rede interna consulta o Zabbix e envia os dados para esta API.</p><div className="info-row"><span>Conexão do conector</span><b className={connected ? 'good' : 'warn'}>{connected ? 'Recebendo dados' : 'Aguardando'}</b></div><div className="info-row"><span>Versão do Zabbix</span><b>{summary?.source_version || '—'}</b></div><div className="info-row"><span>Última atualização da tela</span><b>{updated ? updated.toLocaleTimeString('pt-BR') : '—'}</b></div><div className="info-row"><span>Próxima consulta</span><b>Em até 60 segundos</b></div></div>
         <div className="panel info"><h2>Recursos em desenvolvimento</h2><ul className="steps"><li><span>1</span> Inventário de equipamentos conectado</li><li><span>2</span> Pesquisa e filtros do inventário</li><li><span>3</span> Mapa de POPs e enlaces de fibra</li><li><span>4</span> Alarmes, histórico e gráficos de tráfego</li></ul></div>
       </section>
+      </>}
       <footer><Clock3 size={13}/> SL MONITOR <span>•</span> SEM LIMITE TELECOM <span>•</span> {summary?.environment?.toUpperCase() || 'DESENVOLVIMENTO'} <span className="spacer"/> Inventário sincronizado pelo conector local</footer>
     </main>
   </div>;
