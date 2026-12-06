@@ -61,12 +61,15 @@ async def zabbix_status():
 
 @app.get("/api/v1/integrations/zabbix/hosts", tags=["integrations"])
 def zabbix_hosts():
-    report = _latest_connector_report
-    if not report:
-        raise HTTPException(status_code=503, detail="Aguardando o primeiro relatório do conector local.")
-    return {"count": len(report.get("hosts", [])), "hosts": report.get("hosts", []),
-            "source": "local-connector", "zabbix_version": report.get("zabbix_version", "unknown"),
-            "last_connector_seen": report.get("received_at")}
+    # O conector pode ainda não ter enviado dados após uma reinicialização da API.
+    # Retorne lista vazia com HTTP 200 para não derrubar todo o painel.
+    report = _latest_connector_report or {}
+    hosts = report.get("hosts", [])
+    return {"count": len(hosts), "hosts": hosts,
+            "source": "local-connector", "connected": bool(report),
+            "zabbix_version": report.get("zabbix_version", "unknown"),
+            "last_connector_seen": report.get("received_at"),
+            "message": None if report else "Aguardando o próximo envio do conector local."}
 
 @app.post("/api/v1/connector/report", tags=["connector"])
 def connector_report(payload: dict, x_connector_key: str | None = Header(default=None)):
