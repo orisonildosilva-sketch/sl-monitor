@@ -248,6 +248,83 @@ function BackboneP2PDashboard() {
   </section>;
 }
 
+
+function DeviceResourcePanel() {
+  const [devices,setDevices]=useState([]);
+  const [selected,setSelected]=useState('');
+  const [data,setData]=useState(null);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState('');
+  async function loadDevices(){
+    const response=await fetch(API+'/api/v1/network/devices');
+    const payload=await response.json();
+    if(!response.ok) throw new Error(payload.detail||'Falha ao carregar equipamentos cadastrados.');
+    const list=payload.items||[];
+    setDevices(list);
+    setSelected(current=>list.some(d=>d.id===current)?current:(list[0]?.id||''));
+    return list;
+  }
+  async function loadResources(deviceId){
+    if(!deviceId){setData(null);return;}
+    const response=await fetch(API+'/api/v1/network/devices/'+deviceId+'/resources?hours=24');
+    const payload=await response.json();
+    if(!response.ok) throw new Error(payload.detail||'Falha ao consultar recursos do equipamento.');
+    setData(payload);
+  }
+  async function refresh(){
+    try{
+      const list=devices.length?devices:await loadDevices();
+      const id=selected||list[0]?.id;
+      if(id) await loadResources(id);
+      setError('');
+    }catch(e){setError(e.message||'Falha ao consultar recursos.');}
+    finally{setLoading(false);}
+  }
+  useEffect(()=>{refresh();const timer=window.setInterval(refresh,30000);return()=>window.clearInterval(timer);},[]);
+  useEffect(()=>{if(selected){setLoading(true);loadResources(selected).catch(e=>setError(e.message||'Falha ao consultar recursos.')).finally(()=>setLoading(false));}},[selected]);
+  const groups=data?.current||{};
+  const cards=[
+    {key:'CPU',label:'CPU',items:groups.CPU||[]},
+    {key:'MEMORY',label:'Memória',items:groups.MEMORY||[]},
+    {key:'TEMPERATURE',label:'Temperatura',items:groups.TEMPERATURE||[]},
+    {key:'INTERFACE',label:'Interfaces',items:groups.INTERFACE||[]},
+    {key:'OPTICAL',label:'Óptica SFP',items:groups.OPTICAL||[]}
+  ];
+  const valueText=item=>item?.lastvalue===undefined||item?.lastvalue===null||item?.lastvalue===''?'Sem dados':String(item.lastvalue)+(item.units?' '+item.units:'');
+  const device=data?.device;
+  return <section className="panel" style={{marginBottom:18}}>
+    <div className="panel-head"><div><h2>Recursos do equipamento</h2><p>Leituras recebidas do Zabbix e histórico armazenado pelo SL Monitor • atualização a cada 30 segundos</p></div><span className="tag">MONITORAMENTO</span></div>
+    <div className="import-tool">
+      <label className="import-field">Selecionar equipamento
+        <select value={selected} onChange={e=>setSelected(e.target.value)}>
+          <option value="">Selecione um equipamento...</option>
+          {devices.map(d=><option key={d.id} value={d.id}>{d.display_name} {d.management_ip?'— '+d.management_ip:''}</option>)}
+        </select>
+      </label>
+      <button className="refresh import-button" type="button" onClick={refresh} disabled={loading||!selected}><RefreshCw size={15} className={loading?'spin':''}/> Atualizar recursos</button>
+    </div>
+    {error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}
+    {device&&<div className="module-message"><b>{device.display_name}</b> • {device.vendor||'Fabricante não informado'} {device.model||''} • IP {device.management_ip||'não informado'} • POP {device.site_name||'não associado'}</div>}
+    {!devices.length&&!loading&&<p className="module-message">Nenhum equipamento cadastrado no inventário. Importe primeiro um host do Zabbix.</p>}
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:12,marginTop:14}}>
+      {cards.map(card=><article key={card.key} style={{border:'1px solid var(--border,#dfe4ea)',borderRadius:10,padding:14,minWidth:0}}>
+        <div style={{fontSize:12,fontWeight:700,letterSpacing:'.04em',opacity:.7}}>{card.label.toUpperCase()}</div>
+        <b style={{display:'block',fontSize:22,margin:'8px 0'}}>{card.items.length?card.items.length+' item(ns)':'Sem dados'}</b>
+        {card.items.slice(0,3).map((item,i)=><div key={item.itemid||item.key||i} style={{fontSize:12,marginTop:7,overflowWrap:'anywhere'}}><span>{item.name}</span><br/><strong>{valueText(item)}</strong></div>)}
+        {card.items.length>3&&<small>+ {card.items.length-3} leituras</small>}
+      </article>)}
+    </div>
+    <div style={{marginTop:18}}>
+      <div className="panel-head"><div><h3>Histórico das últimas 24 horas</h3><p>Somente amostras numéricas que chegaram pelo conector</p></div></div>
+      {loading&&!data?<p className="module-message">Carregando recursos...</p>:data?.history?.length?
+        <div className="bb-table-wrap"><table className="bb-table"><thead><tr><th>Métrica</th><th>Último valor armazenado</th><th>Unidade</th><th>Data/hora</th></tr></thead><tbody>
+          {data.history.slice(0,30).map((item,i)=><tr key={item.id||i}><td>{item.metric_key}</td><td><b>{item.metric_value}</b></td><td>{item.unit||'—'}</td><td>{item.observed_at?new Date(item.observed_at).toLocaleString('pt-BR'):'—'}</td></tr>)}
+        </tbody></table></div>:<p className="module-message">Ainda não há histórico para este equipamento. As amostras começam a ser armazenadas quando o conector enviar métricas reconhecidas.</p>}
+    </div>
+    <p className="module-message">Último relatório do conector: {data?.last_connector_seen?new Date(data.last_connector_seen).toLocaleString('pt-BR'):'sem registro'} • Valores ausentes no Zabbix aparecem como “Sem dados”.</p>
+  </section>;
+}
+
 export default function App() {
   const [summary, setSummary] = useState(null);
   const [zabbix, setZabbix] = useState(null);
@@ -430,6 +507,7 @@ export default function App() {
           </div>
           <p className="module-message">Os selecionados serão cadastrados como Huawei CloudEngine S6730. A operação grava somente no inventário do SL Monitor; o Zabbix permanece em modo somente leitura.</p>
         </section>}
+        {!moduleLoading && !moduleError && activePage === 'devices' && <DeviceResourcePanel/>}
         {!moduleLoading && !moduleError && (activePage === 'sites' || activePage === 'devices') && <div className="monitoring-module">
           <div className="monitoring-summary">
             <div><b>{hosts.filter(h=>h.reachability==='UP').length}</b><span>Respondendo</span></div>
