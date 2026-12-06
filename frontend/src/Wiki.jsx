@@ -131,6 +131,14 @@ const sections = [
   ]}
 ];
 
+const visualReferences = [
+  { title:'Código de cores das fibras', note:'Exemplo visual de cabo e tubos identificados por cores; confira sempre a marcação do fabricante.', image:'https://media.licdn.com/dms/image/v2/D4D12AQE3PzkaI1_Azg/article-cover_image-shrink_720_1280/article-cover_image-shrink_720_1280/0/1724920186178?e=2147483647&t=ATw4Jck2-oEHyPG9wbszrqK8AER3YoO27mgGSh9-Qm4&v=beta', source:'https://www.thefoa.org/tech/ColCodes.htm', sourceName:'FOA — códigos de cores' },
+  { title:'DIO óptico', note:'Exemplo de distribuidor óptico de rack com bandejas e adaptadores.', image:'https://cdn.awsli.com.br/2500x2500/86/86779/produto/373887459/2-0n7fwvkh92.jpg', source:'https://www.aztech.com.br/distribuidor-optico-interno-articulado-dio-para-48-fibras-1u2u-rack-19', sourceName:'Aztech' },
+  { title:'Caixa de emenda CEO', note:'Exemplo de caixa de emenda óptica externa.', image:'https://www.instrufiber.com.br/image/cache/FIBERSUL/CAIXA%20DE%20EMENDA%20144FO_INSTRUFIBER-1316x1316.jpg', source:'https://www.instrufiber.com.br/caixa-emenda-ceo-48fo-instrufiber-ceo-48fo', sourceName:'Instrufiber' },
+  { title:'Bandeja de fusão', note:'Exemplo de bandeja interna usada para organizar as emendas.', image:'https://play.vidyard.com/234guBuPuD1G28mQx3NuXx.jpg', source:'https://www.commscope.com/product-type/hubs-closures-terminals-boxes/splice-closures/fiber-splice-closures/fosc-600/', sourceName:'CommScope' },
+  { title:'Módulo SFP', note:'Exemplo de transceptor óptico SFP com conexão LC.', image:'https://es.intellinetnetwork.eu/cdn/shop/products/phpThumb_c8a7d3d1-b92c-4cdb-a481-001e10193164_1024x1024%402x.jpg?v=1641934524', source:'https://es.intellinetnetwork.eu/products/intellinet-es-modulo-transceptor-sfp-gigabit-de-fibra-optica-506724', sourceName:'Intellinet' }
+];
+
 export default function Wiki() {
   const [query,setQuery]=useState('');
   const [selected,setSelected]=useState('inicio');
@@ -145,6 +153,12 @@ export default function Wiki() {
       .sl-wiki .panel-head h2{display:flex;align-items:center;gap:10px}
       .sl-wiki-search{display:flex;align-items:center;gap:10px;margin:16px 0;padding:10px 13px;border:1px solid var(--border,#d8dee8);border-radius:10px;background:var(--surface,#fff)}
       .sl-wiki-search input{width:100%;border:0!important;outline:0;background:transparent!important;box-shadow:none!important}
+      .sl-wiki-gallery{margin:0 0 18px;padding:14px;border:1px solid var(--border,#d8dee8);border-radius:12px;background:var(--surface,#fff)}
+      .sl-wiki-gallery-head{margin-bottom:12px}.sl-wiki-gallery-head b{font-size:11px;letter-spacing:.08em;color:var(--muted,#64748b)}.sl-wiki-gallery-head p{margin:4px 0 0;font-size:12px;color:var(--muted,#64748b)}
+      .sl-wiki-gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+      .sl-wiki-figure{margin:0;min-width:0;border:1px solid var(--border,#d8dee8);border-radius:9px;overflow:hidden;background:var(--surface,#fff)}
+      .sl-wiki-figure>a{display:block;background:var(--surface-muted,#eef3f8)}.sl-wiki-figure img{display:block;width:100%;height:118px;object-fit:contain}
+      .sl-wiki-figure figcaption{display:flex;flex-direction:column;gap:5px;padding:9px}.sl-wiki-figure figcaption b{font-size:12px}.sl-wiki-figure figcaption span,.sl-wiki-figure figcaption a{font-size:11px;line-height:1.4}.sl-wiki-figure figcaption a{color:var(--accent,#1769aa)}.sl-wiki-gallery>small{display:block;margin-top:10px;color:var(--muted,#64748b);font-size:10px}
       .sl-wiki-layout{display:grid;grid-template-columns:minmax(210px,270px) minmax(0,1fr);gap:18px;align-items:start}
       .sl-wiki-nav{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid var(--border,#d8dee8);border-radius:12px;background:var(--surface,#fff);position:sticky;top:16px;max-height:68vh;overflow:auto}
       .sl-wiki-nav>b{font-size:11px;letter-spacing:.08em;color:var(--muted,#64748b);padding:5px 8px 9px}
@@ -160,6 +174,13 @@ export default function Wiki() {
     `}</style>
     <div className="panel-head"><div><h2><BookOpen size={21}/> Manual do SL Monitor</h2><p>Guia passo a passo dos módulos • Backbone Sem Limite Telecom</p></div><span className="tag">CENTRAL DE AJUDA</span></div>
     <div className="sl-wiki-search"><Search size={17}/><input aria-label="Buscar na Wiki" value={query} onChange={e=>{setQuery(e.target.value);setSelected('');}} placeholder="Buscar função, equipamento, procedimento ou erro..."/></div>
+    <section className="sl-wiki-gallery">
+      <div className="sl-wiki-gallery-head"><div><b>REFERÊNCIAS VISUAIS</b><p>Fotos e exemplos ilustrativos para apoiar o treinamento</p></div></div>
+      <div className="sl-wiki-gallery-grid">
+        {visualReferences.map(item=><figure className="sl-wiki-figure" key={item.title}><a href={item.source} target="_blank" rel="noreferrer" title={item.sourceName}><img src={item.image} alt={item.title} loading="lazy"/></a><figcaption><b>{item.title}</b><span>{item.note}</span><a href={item.source} target="_blank" rel="noreferrer">Fonte: {item.sourceName}</a></figcaption></figure>)}
+      </div>
+      <small>Imagens de referência de fabricantes e material técnico externo. Não representam necessariamente os modelos instalados na rede Sem Limite Telecom.</small>
+    </section>
     <div className="sl-wiki-layout">
       <nav className="sl-wiki-nav" aria-label="Seções da Wiki">
         <b>MANUAL • {filtered.length} TÓPICOS</b>
