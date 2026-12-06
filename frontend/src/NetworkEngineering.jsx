@@ -110,28 +110,40 @@ export default function NetworkEngineering({ onBack }) {
           const ceoNameInputId='ceo-name-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
           const ceoSaveButtonId='ceo-save-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
           const details=Object.entries(props).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>');
-          const ceoEditor=isCeo?'<div style="margin-top:9px;min-width:220px"><label for="'+ceoNameInputId+'" style="display:block;font-size:12px;font-weight:700;margin-bottom:4px">Nome da caixa de emenda</label><input id="'+ceoNameInputId+'" type="text" value="'+safe(item.name||'')+'" placeholder="Ex.: CEO - Avenida Principal" style="box-sizing:border-box;width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px"><button id="'+ceoSaveButtonId+'" type="button" style="margin-top:7px;width:100%;padding:8px 10px;border:0;border-radius:6px;background:#d97706;color:#fff;font-weight:700;cursor:pointer">Salvar nome</button></div>':'';
-          const info=new window.google.maps.InfoWindow({content:'<div style="font:13px Arial,sans-serif;min-width:190px;color:#172033"><b style="font-size:14px">'+safe(item.name||'Elemento sem nome')+'</b><br><span style="color:#64748b">'+safe(item.code)+'</span><br>'+safe(item.asset_type)+(details?'<br><div style="margin-top:5px;color:#475569">'+details+'</div>':'')+(isCeo?ceoEditor:'<br><button id="'+editButtonId+'" type="button" style="margin-top:8px;padding:6px 10px;cursor:pointer">Editar elemento</button>')+'</div>'});
+          const info=new window.google.maps.InfoWindow({content:'<div style="font:13px Arial,sans-serif;min-width:190px;color:#172033"><b style="font-size:14px">'+safe(item.name||'Elemento sem nome')+'</b><br><span style="color:#64748b">'+safe(item.code)+'</span><br>'+safe(item.asset_type)+(details?'<br><div style="margin-top:5px;color:#475569">'+details+'</div>':'')+'<br><button id="'+editButtonId+'" type="button" style="margin-top:8px;padding:6px 10px;cursor:pointer">Editar elemento</button></div>'});
           info.addListener('domready',()=>{
             const button=document.getElementById(editButtonId);
             if(button)button.onclick=async()=>{await editAsset(item);info.close();};
-            const saveCeoButton=document.getElementById(ceoSaveButtonId);
-            if(saveCeoButton)saveCeoButton.onclick=async()=>{
-              const input=document.getElementById(ceoNameInputId);
-              const nextName=input?.value?.trim();
-              if(!nextName){setError('Digite um nome para a caixa de emenda.');input?.focus();return;}
-              saveCeoButton.disabled=true;saveCeoButton.textContent='Salvando...';
-              try{
-                const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nextName})});
-                const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao nomear caixa de emenda.');
-                info.close();setMessage('Caixa de emenda nomeada: '+nextName);await loadData();
-              }catch(error){setError(error.message||'Falha ao nomear caixa de emenda.');saveCeoButton.disabled=false;saveCeoButton.textContent='Salvar nome';}
-            };
           });
           marker.addListener('click',()=>{
-            if(isCeo)selectCeo(item.id);
+            if(isCeo){
+              selectCeo(item.id);
+              window.setTimeout(()=>document.getElementById('ceo-fusion-plans')?.scrollIntoView({behavior:'smooth',block:'start'}),80);
+              setMessage('CEO '+(item.code||'')+' selecionada. Preencha as informações abaixo.');
+              return;
+            }
             info.open({anchor:marker,map:map.current});
           });
+          if(isCeo){
+            marker.addListener('rightclick',()=>{
+              const content='<div style="font:13px Arial,sans-serif;min-width:220px;color:#172033"><b>Editar nome da CEO</b><div style="margin-top:8px"><input id="'+ceoNameInputId+'" type="text" value="'+safe(item.name||'')+'" placeholder="Nome da caixa de emenda" style="box-sizing:border-box;width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px"><button id="'+ceoSaveButtonId+'" type="button" style="margin-top:7px;width:100%;padding:8px 10px;border:0;border-radius:6px;background:#d97706;color:#fff;font-weight:700;cursor:pointer">Salvar nome</button></div></div>';
+              const editor=new window.google.maps.InfoWindow({content});
+              editor.open({anchor:marker,map:map.current});
+              editor.addListener('domready',()=>{
+                const input=document.getElementById(ceoNameInputId),button=document.getElementById(ceoSaveButtonId);
+                if(button)button.onclick=async()=>{
+                  const nextName=input?.value?.trim();
+                  if(!nextName){setError('Digite um nome para a caixa de emenda.');input?.focus();return;}
+                  button.disabled=true;button.textContent='Salvando...';
+                  try{
+                    const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nextName})});
+                    const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao nomear caixa de emenda.');
+                    editor.close();setMessage('Nome da CEO atualizado: '+nextName);await loadData();
+                  }catch(error){setError(error.message||'Falha ao nomear caixa de emenda.');button.disabled=false;button.textContent='Salvar nome';}
+                };
+              });
+            });
+          }
           overlays.current.push(marker);
         }else if(g.type==='LineString'){
           const path=g.coordinates.map(coord=>({lat:coord[1],lng:coord[0]}));
