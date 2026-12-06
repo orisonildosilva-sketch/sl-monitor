@@ -323,3 +323,11 @@ DROP TRIGGER IF EXISTS trg_prevent_sfp_port_reuse ON fiber_optical_links;
 CREATE TRIGGER trg_prevent_sfp_port_reuse
 BEFORE INSERT OR UPDATE OF port_a_id, port_b_id, operational_status
 ON fiber_optical_links FOR EACH ROW EXECUTE FUNCTION prevent_sfp_port_reuse();
+
+
+-- Último snapshot recebido do conector local, preservado entre reinicializações da API.
+CREATE TABLE IF NOT EXISTS connector_state (
+  id smallint PRIMARY KEY CHECK (id = 1),
+  report jsonb NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
