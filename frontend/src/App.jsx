@@ -261,6 +261,30 @@ function BackboneP2PDashboard() {
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
   const [updated,setUpdated]=useState(null);
+  const [editingLink,setEditingLink]=useState('');
+  async function editLink(link){
+    const name=window.prompt('Nome do enlace:',link.name||'');if(name===null)return;
+    const code=window.prompt('Código do enlace:',link.code||'');if(code===null)return;
+    const medium=window.prompt('Meio: FIBER, RADIO, ETHERNET ou OTHER',link.medium||'FIBER');if(medium===null)return;
+    const capacity=window.prompt('Capacidade em bps (ex.: 1000000000):',String(link.capacity_bps||''));if(capacity===null)return;
+    if(!name.trim()||!code.trim()||!['FIBER','RADIO','ETHERNET','OTHER'].includes(medium.toUpperCase())||(capacity.trim()&&(!Number.isFinite(Number(capacity))||Number(capacity)<=0))){setError('Dados inválidos. Confira nome, código, meio e capacidade.');return;}
+    setEditingLink(link.id);setError('');
+    try{
+      const response=await fetch(API+'/api/v1/network/links/'+link.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:code.trim(),name:name.trim(),site_a_id:link.site_a_id,site_b_id:link.site_b_id,medium:medium.toUpperCase(),capacity_bps:capacity.trim()?Number(capacity):null,ring_id:link.ring_id||null,is_protected:Boolean(link.is_protected),notes:link.notes||null})});
+      const out=await response.json();if(!response.ok)throw new Error(out.detail||'Falha ao atualizar enlace.');
+      await load();setSelected(link.id);
+    }catch(e){setError(e.message||'Falha ao atualizar enlace.');}finally{setEditingLink('');}
+  }
+  async function removeLink(link){
+    if(!window.confirm('Remover o enlace '+(link.name||link.code)+'? Esta ação não poderá ser desfeita.'))return;
+    setEditingLink(link.id);setError('');
+    try{
+      const response=await fetch(API+'/api/v1/network/links/'+link.id,{method:'DELETE'});
+      const out=await response.json();if(!response.ok)throw new Error(out.detail||'Falha ao remover enlace.');
+      if(selected===link.id)setSelected('');
+      await load();
+    }catch(e){setError(e.message||'Falha ao remover enlace.');}finally{setEditingLink('');}
+  }
   async function load(){
     try{
       const [lr,or,dr,hr]=await Promise.all([
@@ -320,7 +344,7 @@ function BackboneP2PDashboard() {
         {alertLinks.length>0&&<div className="bb-alert bb-alert-amber"><AlertTriangle size={17}/><div><b>{alertLinks.length} enlace(s) sem confirmação</b><small>Configure a verificação de disponibilidade para distinguir falha de ausência de dados.</small></div></div>}
       </section>
       <section className="bb-panel bb-wide"><div className="bb-panel-head"><div><h3>Enlaces do backbone</h3><p>Selecione um enlace para abrir os detalhes das duas pontas</p></div><input className="bb-search" value={term} onChange={e=>setTerm(e.target.value)} placeholder="Buscar enlace, POP ou código..."/></div>
-        <div className="bb-table-wrap"><table className="bb-table"><thead><tr><th>Enlace (POP A ↔ POP B)</th><th>Meio</th><th>Capacidade</th><th>Proteção</th><th>Status</th><th>Ação</th></tr></thead><tbody>{filtered.map(l=><tr key={l.id} className={activeLink?.id===l.id?'selected':''}><td><b>{l.site_a} ↔ {l.site_b}</b><small>{l.name} • {l.code}</small></td><td>{l.medium||'—'}</td><td>{capacity(l)}</td><td>{l.is_protected?'Sim':'Não'}</td><td><span className={'bb-pill '+(l.operational_status==='UP'?'bb-green':l.operational_status==='DOWN'?'bb-red':'')}>{statusLabel(l)}</span></td><td><button className="bb-select-link" onClick={()=>setSelected(l.id)}>Detalhes</button></td></tr>)}</tbody></table></div>
+        <div className="bb-table-wrap"><table className="bb-table"><thead><tr><th>Enlace (POP A ↔ POP B)</th><th>Meio</th><th>Capacidade</th><th>Proteção</th><th>Status</th><th>Ação</th></tr></thead><tbody>{filtered.map(l=><tr key={l.id} className={activeLink?.id===l.id?'selected':''}><td><b>{l.site_a} ↔ {l.site_b}</b><small>{l.name} • {l.code}</small></td><td>{l.medium||'—'}</td><td>{capacity(l)}</td><td>{l.is_protected?'Sim':'Não'}</td><td><span className={'bb-pill '+(l.operational_status==='UP'?'bb-green':l.operational_status==='DOWN'?'bb-red':'')}>{statusLabel(l)}</span></td><td><div className="bb-row-actions"><button className="bb-select-link" onClick={()=>setSelected(l.id)}>Detalhes</button><button className="bb-select-link" disabled={editingLink===l.id} onClick={()=>editLink(l)} title="Editar dados do enlace">Editar</button><button className="bb-select-link bb-danger-action" disabled={editingLink===l.id} onClick={()=>removeLink(l)} title="Remover enlace">Remover</button></div></td></tr>)}</tbody></table></div>
         {!filtered.length&&<p className="module-message">Nenhum enlace corresponde à busca.</p>}
       </section>
       <section className="bb-panel"><div className="bb-panel-head"><div><h3>Detalhes do enlace: {activeLink?activeLink.site_a+' ↔ '+activeLink.site_b:'selecione um enlace'}</h3><p>Equipamentos e telemetria vinculados aos POPs de origem e destino</p></div></div>
