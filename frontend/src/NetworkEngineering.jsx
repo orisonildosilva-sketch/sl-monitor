@@ -194,11 +194,26 @@ export default function NetworkEngineering({ onBack }) {
           }
           if(item.asset_type==='FIBER_CABLE'){
             const openFiberActions=async(event)=>{
+              const editId='edit-fiber-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
+              const moveId='move-fiber-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
               const ruptureId='rupture-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
               const removeId='remove-fiber-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
-              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<div style="display:flex;align-items:center;gap:9px;white-space:nowrap;font:11px Arial,sans-serif"><button id="'+ruptureId+'" type="button" style="border:0;background:transparent;padding:2px;color:#334155;cursor:pointer">Romper</button><button id="'+removeId+'" type="button" style="border:0;background:transparent;padding:2px;color:#b91c1c;cursor:pointer">Excluir</button></div>'});
+              const actionStyle='border:0;background:transparent;padding:3px;color:#334155;cursor:pointer;font:12px Arial,sans-serif';
+              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<div style="display:flex;align-items:center;gap:8px;white-space:nowrap;font:12px Arial,sans-serif"><button id="'+editId+'" type="button" style="'+actionStyle+'">Editar traçado</button><button id="'+moveId+'" type="button" style="'+actionStyle+'">Mover</button><button id="'+ruptureId+'" type="button" style="'+actionStyle+'">Romper</button><button id="'+removeId+'" type="button" style="'+actionStyle+'color:#b91c1c">Excluir</button></div>'});
               info.open({map:map.current});
               window.google.maps.event.addListenerOnce(info,'domready',()=>{
+                const beginGeometryEdit=(allowVertices)=>{
+                  if(selectedLineRef.current){selectedLineRef.current.setEditable(false);selectedLineRef.current.setDraggable(false);}
+                  selectedLineRef.current=line;
+                  originalEditPathRef.current=line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
+                  line.setEditable(Boolean(allowVertices));line.setDraggable(true);
+                  setSelectedEdit(item);setMapMode('editar');info.close();
+                  setMessage(allowVertices?'Edição ativa: arraste a linha para mover ou os vértices para ajustar o percurso. Salve para gravar.':'Modo mover ativo: arraste a fibra inteira para reposicionar. Salve para gravar.');
+                };
+                const editButton=document.getElementById(editId);
+                if(editButton)editButton.onclick=()=>beginGeometryEdit(true);
+                const moveButton=document.getElementById(moveId);
+                if(moveButton)moveButton.onclick=()=>beginGeometryEdit(false);
                 const ruptureButton=document.getElementById(ruptureId);
                 if(ruptureButton)ruptureButton.onclick=async()=>{
                   const description=window.prompt('Descreva o rompimento:', 'Rompimento identificado em campo');
