@@ -298,6 +298,39 @@ def update_document(document_id: str, data: DocumentIn):
         raise HTTPException(409, f"Não foi possível atualizar o inventário do DIO. ({type(exc).__name__})")
 
 
+
+@router.put("/documents/{document_id}/manage")
+def manage_document_update(document_id: str, data: DocumentIn):
+    guard()
+    if data.document_type not in ("PTP","BACKBONE"):
+        raise HTTPException(422,"Este tipo de documento não pode ser editado por esta função.")
+    try:
+        with connection() as conn:
+            row=conn.execute("""UPDATE network_engineering_documents
+                SET document_type=%s,title=%s,asset_id=%s,data=%s::jsonb,updated_at=now()
+                WHERE id=%s AND document_type IN ('PTP','BACKBONE')
+                  AND COALESCE(data->>'kind','') <> 'BACKBONE_ROUTE'
+                RETURNING id,document_type,title,asset_id,data,created_at,updated_at""",
+                (data.document_type,data.title,data.asset_id,json.dumps(data.data),document_id)).fetchone()
+        if not row: raise HTTPException(404,"Documento PTP/Backbone não encontrado para edição.")
+        return dict(row)
+    except HTTPException: raise
+    except Exception as exc: raise HTTPException(409,f"Não foi possível atualizar documento. ({type(exc).__name__})")
+
+@router.delete("/documents/{document_id}/manage")
+def manage_document_delete(document_id: str):
+    guard()
+    try:
+        with connection() as conn:
+            row=conn.execute("""DELETE FROM network_engineering_documents
+                WHERE id=%s AND document_type IN ('PTP','BACKBONE')
+                  AND COALESCE(data->>'kind','') <> 'BACKBONE_ROUTE'
+                RETURNING id,title,document_type""",(document_id,)).fetchone()
+        if not row: raise HTTPException(404,"Documento PTP/Backbone não encontrado para remoção.")
+        return {"deleted":True,"item":dict(row)}
+    except HTTPException: raise
+    except Exception as exc: raise HTTPException(409,f"Não foi possível remover documento. ({type(exc).__name__})")
+
 @router.get("/fiber/ceo-plans")
 def list_ceo_plans():
     guard()
