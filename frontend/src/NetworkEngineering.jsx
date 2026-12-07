@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';\nimport BackboneDocumentation from './BackboneDocumentation.jsx';
 import { loadGoogleMaps } from './googleMapsLoader.js';
 import { AlertTriangle, Cable, Download, MapPin, Save, Upload, ClipboardList, Menu, X, MousePointer2, Route, Box, Warehouse, Server, Network, Search, Check } from 'lucide-react';
 
@@ -745,29 +745,7 @@ export default function NetworkEngineering({ onBack }) {
         {kind==='DIO'&&<div className="engineering-two"><label>POP / Datacenter<input value={dioForm.site} onChange={e=>setDioForm({...dioForm,site:e.target.value})} placeholder="Equinix SP1 / POP Guarulhos"/></label><label>Rack<input value={dioForm.rack} onChange={e=>setDioForm({...dioForm,rack:e.target.value})} placeholder="Rack A01"/></label><label>Posição no rack<input value={dioForm.position} onChange={e=>setDioForm({...dioForm,position:e.target.value})} placeholder="U12"/></label><label>Portas<input type="number" min="1" max="576" value={dioForm.port_count} onChange={e=>setDioForm({...dioForm,port_count:Number(e.target.value)})}/></label><label>Conector<select value={dioForm.connector} onChange={e=>setDioForm({...dioForm,connector:e.target.value})}>{['SC/APC','SC/UPC','LC/UPC','LC/APC','E2000/APC','Outro'].map(v=><option key={v}>{v}</option>)}</select></label></div>}<button className="refresh import-button" type="button" disabled={!geometry||saving||!code.trim()||!name.trim()||(kind==='DIO'&&!dioForm.site.trim())} onClick={saveAsset}><Save size={15}/> {kind==='DIO'?'Salvar DIO no mapa e gerar portas':'Salvar elemento no mapa'}</button>
         {geometry&&<small className="engineering-hint">Geometria capturada e pronta para gravar.{drawSubtype?' Tipo: '+drawSubtype:''}</small>}
       </section>
-      <section className="engineering-card">
-        <h3><Network size={17}/> Cadastro técnico de backbone</h3>
-        <label>Tipo de registro<select value={docType} onChange={e=>setDocType(e.target.value)}><option value="BACKBONE">Circuito / backbone</option><option value="PTP">Enlace ponto a ponto</option><option value="GENERAL">Documento técnico geral</option></select></label>
-        <div className="engineering-two">
-          <label>Ponta A / origem<input value={tech.origin} onChange={e=>set('origin',e.target.value)} placeholder="POP / datacenter / equipamento"/></label>
-          <label>Ponta B / destino<input value={tech.destination} onChange={e=>set('destination',e.target.value)} placeholder="POP / datacenter / equipamento"/></label>
-          <label>Capacidade (Mbps)<input type="number" value={tech.capacity_mbps} onChange={e=>set('capacity_mbps',e.target.value)} placeholder="10000"/></label>
-          <label>Distância (km)<input type="number" step="0.01" value={tech.distance_km} onChange={e=>set('distance_km',e.target.value)}/></label>
-          <label>VLAN<input value={tech.vlan} onChange={e=>set('vlan',e.target.value)}/></label>
-          <label>IP ponta A<input value={tech.ip_a} onChange={e=>set('ip_a',e.target.value)}/></label>
-          <label>IP ponta B<input value={tech.ip_b} onChange={e=>set('ip_b',e.target.value)}/></label>
-          <label>Frequência (GHz)<input value={tech.frequency_ghz} onChange={e=>set('frequency_ghz',e.target.value)}/></label>
-          <label>Canal (MHz)<input value={tech.channel_mhz} onChange={e=>set('channel_mhz',e.target.value)}/></label>
-        </div>
-        <label>Notas de campo<textarea rows="2" value={tech.notes} onChange={e=>set('notes',e.target.value)} placeholder="Circuito, rota física, redundância, contrato e observações"/></label>
-        <div className="map-tools"><button className="refresh import-button" type="button" disabled={saving} onClick={saveDocument}><ClipboardList size={15}/> {editingDocId?'Atualizar documentação':'Salvar documentação backbone'}</button>{editingDocId&&<button type="button" className="refresh" onClick={()=>{setEditingDocId('');setTech(emptyTech);setName('');setMessage('Edição cancelada.');}}>Cancelar edição</button>}</div>
-        <div className="engineering-records" style={{marginTop:14}}><h4>Documentações PTP / Backbone cadastradas</h4>{docs.filter(d=>['PTP','BACKBONE'].includes(d.document_type)&&d.data?.kind!=='BACKBONE_ROUTE').map(d=><div key={d.id}><b>{d.title}</b><span>{d.data?.origin||'Origem não informada'} → {d.data?.destination||'Destino não informado'} · {d.document_type} · {new Date(d.updated_at).toLocaleString('pt-BR')}</span><div className="map-tools"><button type="button" className="refresh" onClick={()=>editEngineeringDocument(d)}>Editar</button><button type="button" className="refresh" disabled={saving} onClick={()=>removeEngineeringDocument(d)}>Remover</button></div></div>)}{!docs.some(d=>['PTP','BACKBONE'].includes(d.document_type)&&d.data?.kind!=='BACKBONE_ROUTE')&&<p>Nenhuma documentação PTP/Backbone cadastrada.</p>}</div>
-      </section>
-    </div>
-
-
-
-    <section className="engineering-card fiber-tools" id="backbone-routes" style={{scrollMarginTop:80}}>
+      <BackboneDocumentation docs={docs} assets={assets} onReload={loadData} />\n    </div>\n\n\n    <section className="engineering-card fiber-tools" id="backbone-routes" style={{scrollMarginTop:80}}>
       <h3><Cable size={17}/> Rotas de backbone — equipamentos MPLS / Zabbix</h3>
       <p>Os pontos são selecionados exclusivamente entre os PEs MPLS já importados e vinculados ao inventário. A rota mantém os IDs do equipamento e do host Zabbix para associação posterior dos enlaces.</p>
       <div style={{padding:12,borderRadius:10,background:'var(--card-soft, rgba(100,116,139,.08))',marginBottom:12}}>
