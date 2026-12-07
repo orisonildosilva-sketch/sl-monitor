@@ -205,6 +205,129 @@ Prefixo: `/api/v1/network/engineering`
 
 A documentação de API deve ser atualizada junto com qualquer alteração de rota, método, payload, validação ou resposta. Consultar o código atual antes de usar esta tabela como contrato definitivo.
 
+
+## Manual operacional detalhado — implantação e validação de backbone
+
+Esta seção é o procedimento de execução. Ela complementa o inventário de funcionalidades e deve ser utilizada por quem cadastra, revisa ou mantém a documentação da rede.
+
+### A. Preparação e controle da informação
+
+Antes de abrir o formulário, reúna o projeto/KMZ/KML, diagrama óptico, relação de POPs, inventário de equipamentos, identificação de cabos e capacidades, localização de caixas, mapa de portas dos DIOs, plano de fusão e identificação dos módulos SFP. Para cada dado, identifique sua origem: projeto, etiqueta, leitura de equipamento ou confirmação em campo.
+
+Use três classificações operacionais nas anotações da equipe:
+- **Confirmado:** informação conferida em campo, etiqueta ou fonte técnica confiável.
+- **Planejado:** informação prevista em projeto, ainda não conferida na instalação.
+- **Pendente:** informação ausente, conflitante ou que exige vistoria.
+
+Não preencha campos com valores estimados para concluir o cadastro. Quando a tela não oferecer um estado de pendência específico, registre a ressalva nas observações técnicas.
+
+### B. Mapa: desenhar, salvar e editar
+
+1. Abra **Engenharia de Rede** e aguarde o mapa carregar. Se a tela informar que o mapa ainda não está pronto, não inicie o desenho.
+2. Na barra de ferramentas, selecione o tipo de elemento. Os tipos de ponto incluem POP/datacenter, equipamento MPLS, DIO, CEO e SUB; cabo de backbone e enlace PTP são elementos lineares.
+3. Para um ponto, clique uma vez na posição correta. Para uma linha, marque os vértices ao longo da rota e conclua o traçado pelo comando exibido ou pelo duplo clique.
+4. No formulário **Desenhar e cadastrar no mapa**, confira o tipo, informe código e nome e preencha as propriedades técnicas exibidas para aquele tipo.
+5. Use **Gerar código** apenas como sugestão de próximo identificador. Antes de salvar, confira se o código corresponde ao padrão de identificação da equipe e se não existe outro ativo com o mesmo código.
+6. Acione **Salvar elemento no mapa**. Depois da confirmação, confira o elemento no mapa e na relação de elementos geográficos.
+7. Para editar, abra o marcador ou utilize a ação de edição na lista. A edição de código/nome não altera automaticamente geometria, propriedades técnicas ou vínculos físicos. Para mudar o percurso de um cabo ou PTP, utilize o modo de edição de geometria e confira o resultado no mapa.
+
+**Importante:** o elemento geográfico é um registro de localização/traçado. Ele não cria automaticamente cabo no inventário físico, conexão entre portas, fusão ou enlace monitorado.
+
+### C. Importar KMZ/KML: referência ou inventário
+
+O módulo oferece operações com finalidades diferentes:
+
+- **Usar somente linhas como referência:** carrega as geometrias lineares como camada visual de apoio. Não cria ativos no inventário e não deve ser tratada como cadastro de cabo.
+- **Importar para o inventário:** grava os elementos reconhecidos pelo importador. Depois da importação, revise nomes, códigos, classificação e quantidade padrão de fibras aplicada aos cabos.
+
+Procedimento:
+1. Selecione o arquivo KML/KMZ e aguarde a leitura.
+2. Escolha conscientemente entre camada de referência e importação para inventário.
+3. Acompanhe o progresso e aguarde a mensagem de conclusão ou erro.
+4. Confira o total importado e examine os elementos no mapa.
+5. Corrija classificações e dados técnicos antes de associar cabos a caixas, DIOs ou enlaces.
+
+A limpeza de elementos importados deve ser tratada como operação destrutiva. Antes de remover, confirme que os ativos foram criados pela importação e verifique se existem conexões físicas dependentes. Não utilize a limpeza de KMZ como substituta da remoção de um cabo desenhado manualmente.
+
+### D. Inventário de cabos e caixas
+
+Na área **Inventário físico do backbone**, a aba **Cabos e fibras** reúne os registros de cabo. Os campos do cadastro incluem código, descrição/nome, tipo de cabo, quantidade de fibras, origem, destino, estado, comprimento e observações. A capacidade deve corresponder ao cabo real; o estado disponível no modelo inclui planejado, instalado, manutenção, danificado e retirado.
+
+Na aba de caixas, informe código, nome, tipo (CEO ou SUB), capacidade, descrição da localização e observações. CEO representa caixa de emenda; SUB representa caixa subterrânea. Confira o tipo antes de salvar, pois a seleção da caixa no plano de fusão depende do ativo reconhecido como caixa.
+
+Após cadastrar, confira a listagem: código, nome, tipo/capacidade e localização. Se o elemento geográfico e o registro de inventário forem entidades separadas, confirme que ambos representam o mesmo ativo físico.
+
+### E. DIO e vínculo de portas
+
+O formulário de DIO utiliza código, identificação/nome, POP/datacenter, rack, posição, quantidade de portas, conector padrão e observações. Ao cadastrar, o sistema gera a estrutura das portas de acordo com a quantidade informada. O padrão de conector disponível inclui SC/APC, SC/UPC, LC/UPC, LC/APC, E2000/APC e Outro.
+
+Para vincular uma porta:
+1. Selecione o DIO cadastrado.
+2. Escolha a porta física correta.
+3. Confira ou informe o ID da conexão. O sistema permite ID sugerido e identificação manual.
+4. Informe a identificação do cabo/fibra que chega à porta.
+5. Selecione o equipamento ativo/switch relacionado.
+6. Selecione a porta do switch recebida do inventário ou informe a identificação manual quando necessário.
+7. Salve o vínculo e confira a relação na lista de portas atribuídas.
+
+O DIO é passivo. A potência óptica e demais métricas são coletadas na interface do equipamento ativo, quando o Zabbix fornece o item correspondente.
+
+### F. Plano de fusão da CEO
+
+1. Selecione a CEO/SUB que corresponde ao ativo físico correto.
+2. Defina a quantidade de fibras e bandejas de acordo com a caixa e o projeto.
+3. Em **Distribuição dos cabos**, informe região/derivação, código do cabo de saída, FO inicial no cabo principal, FO inicial no cabo de saída e quantidade de fibras.
+4. Confira se a faixa de entrada não ultrapassa a capacidade configurada e se a faixa de saída cabe na capacidade do cabo de saída.
+5. No diagrama, preencha cada fibra individualmente: cabo de entrada, fibra de entrada, cabo de saída, fibra de saída, estado, ID da fusão e observações.
+6. Registre perda da fusão em dB somente quando houver medição disponível. Não confunda perda de fusão (dB) com potência óptica RX/TX (dBm).
+7. Associe itens RX/TX do Zabbix somente quando o item corresponder à porta e ao sentido corretos.
+8. Salve o plano, reabra a mesma caixa e confira as fibras e derivações.
+
+O cadastro de grupos não cria as fusões automaticamente. O operador precisa identificar a continuidade FO por FO. Fibra sem destino definido deve permanecer sem atribuição, com observação apropriada.
+
+### G. Topologia física e traçar caminho
+
+Na aba **Topologia**, a conexão física possui descrição, tipo de conexão, origem, porta/fibra de origem, destino, porta/fibra de destino, referências de cabo e observações. Os tipos disponíveis incluem fibra óptica, cordão/patch e outros tipos definidos na tela.
+
+Para cadastrar, selecione os ativos reais nas duas extremidades, preencha as portas/fibras correspondentes e confira a descrição. Salve somente após validar a relação em projeto ou campo.
+
+Em **Traçar caminho físico**, selecione o ativo inicial e o ativo final e execute **Traçar caminho**. O resultado representa os vínculos existentes no inventário. Se não houver caminho, isso indica ausência de uma sequência cadastrada ou conexão inconsistente; não significa necessariamente rompimento físico. Compare o resultado com o diagrama e investigue cada salto ausente.
+
+### H. Enlaces SFP e monitoramento RX
+
+No cadastro de enlace óptico, informe código e nome, POP A/B, equipamento A/B, porta de cada lado, capacidade, identificação/número e cor da fibra, tipo/velocidade/fabricante dos módulos e comprimento de onda de cada ponta, conforme os campos disponíveis.
+
+Para ativar monitoramento:
+1. Selecione o enlace SFP cadastrado.
+2. Associe o traçado de cabo ou PTP correspondente.
+3. Selecione o item RX da ponta A e, quando disponível, o item RX da ponta B.
+4. Configure limites de degradação e criticidade com base na ficha técnica do módulo, orçamento óptico e padrão de engenharia aprovado.
+5. Salve o vínculo e confira o estado apresentado.
+
+O vínculo de telemetria relaciona um item do Zabbix ao enlace; ele não cria a conexão física. Não use item TX como RX, nem tráfego ou potência em unidade diferente de dBm como leitura RX. Sem item válido ou amostra, mantenha o resultado como sem leitura/sem dados. Limites não devem ser copiados entre módulos diferentes sem validação.
+
+### I. Rotas MPLS e documentação PTP/Backbone
+
+A área de rotas de backbone seleciona equipamentos MPLS já importados e vinculados ao inventário. Monte a sequência de PEs conforme a rota lógica conhecida, dê um nome identificável ao circuito e salve. A rota representa a sequência lógica de equipamentos; não substitui o inventário de cabos, caixas, DIOs e fusões.
+
+A biblioteca **Engenharia PTP / FTTx — documentação profissional de backbone** registra informações de circuito, meio físico, capacidade, banda contratada, POPs, equipamentos, interfaces, VLAN/MTU, endereçamento, fibra, redundância, SLA, fornecedor, datas e notas de engenharia. Use **BACKBONE** para circuito/backbone e **PTP** para enlace ponto a ponto. Pesquise antes de cadastrar para evitar duplicidade. A biblioteca permite consultar, editar, duplicar, imprimir e remover registros; revise o título e a categoria antes de salvar alterações ou excluir.
+
+### J. Rotina de validação e encerramento
+
+Antes de considerar um trecho documentado:
+- POPs e equipamentos correspondem aos locais e hosts reais;
+- geometria do mapa foi comparada com o projeto/levantamento;
+- cada cabo possui código, capacidade e extremidades coerentes;
+- CEO/SUB estão classificados e posicionados corretamente;
+- DIO, rack, posição, portas e conectores correspondem à instalação;
+- fusões foram registradas individualmente e reabertas para conferência;
+- enlaces SFP possuem duas pontas identificadas;
+- itens RX/TX correspondem à interface, sentido e unidade;
+- topologia foi traçada e comparada com o caminho esperado;
+- pendências e divergências foram registradas.
+
+O responsável pelo cadastro deve registrar quem conferiu, quando conferiu e qual documento/fonte foi utilizado. O SL Monitor organiza a documentação; a validação física final continua dependendo de projeto, etiqueta, medição ou vistoria técnica.
+
 ## 8. Estrutura do repositório
 
 - `frontend/src/`: telas e componentes React.
@@ -265,7 +388,7 @@ Sempre que uma alteração for feita no projeto:
 
 | Data | Commit | Alteração |
 |---|---|---|
-| 07/12/2026 | `847c5e7`, `962e24f`, `04a0672` | Criada a biblioteca profissional de documentação de backbone com formulários por categoria, campos de fibra/rádio/IP/VLAN/interfaces, busca, filtros, detalhes, edição, duplicação, impressão e exclusão confirmada; integrada à tela de Engenharia. |
+| 07/12/2026 | `ab8e2fa` | Manual da Wiki ampliado com procedimentos detalhados de implantação, mapa, importação KMZ/KML, cabos, CEO/SUB, DIO/portas, plano de fusão, topologia, SFP/RX, rotas MPLS e validação operacional. |\n| 07/12/2026 | `847c5e7`, `962e24f`, `04a0672` | Criada a biblioteca profissional de documentação de backbone com formulários por categoria, campos de fibra/rádio/IP/VLAN/interfaces, busca, filtros, detalhes, edição, duplicação, impressão e exclusão confirmada; integrada à tela de Engenharia. |
 | 06/12/2026 | Inicial | Criação da Wiki técnica consolidando arquitetura, inventário backbone, DIO, plano de fusão, Zabbix, APIs e fluxo de desenvolvimento. |
 | 06/12/2026 | Em desenvolvimento | Adicionada edição do nome do elemento diretamente pela janela aberta ao clicar no marcador do mapa; atualização restrita ao campo nome. |
 | 06/12/2026 | `89ccb9eff423fbae2b6e83aa1ed3931f715a49c1` | Barra superior do mapa reorganizada com botões nomeados, ícones legíveis, quebra automática de linha e instruções de uso para pontos e traçados. |
