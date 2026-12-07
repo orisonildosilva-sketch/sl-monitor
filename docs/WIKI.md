@@ -594,3 +594,7 @@ Correções compatíveis e pequenas melhorias incrementam o PATCH (ex.: 1.0.1 �
 ## Versão 1.0.7 — 07/12/2026
 - Menu de implantação ganhou grupos expansíveis com indicador +, permitindo abrir submenus sem ocupar espaço até serem necessários.
 - Subitens direcionam para as seções existentes de importação, cadastro, rotas, DIOs, cabos, topologia, caixas, fusões, planos, enlaces e inventário.
+
+
+## Versão 1.0.8 — 07/12/2026
+- Adicionadas dicas contextuais ao passar o mouse nos grupos e subitens do menu de engenharia, explicando a finalidade de cada opção e a ação esperada.
