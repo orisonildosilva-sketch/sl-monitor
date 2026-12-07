@@ -69,7 +69,13 @@ const sections = [
   ]},
   { id:'fusoes', title:'Plano de fusão por cores', icon:Cable, content:[
     'Abra Plano de fusão das caixas de emenda e selecione a CEO correta. Defina a quantidade de fibras e bandejas conforme a capacidade real da caixa.',
-    'Para cada posição, registre a fibra/cabo de entrada, fibra/cabo de saída, cor, bandeja, posição, estado da fusão e observação. Salve o plano e reabra para confirmar que os dados persistiram.',
+    'Na área Distribuição de cabos de saída por grupos, cadastre cada derivação informando nome do lado/região, código do cabo, primeira fibra de entrada, primeira fibra de saída e quantidade. Exemplo: Cabo Norte 12 FO, Cabo Sul 12 FO e Cabo Leste 12 FO.',
+    'A interface permite capacidades de cabo principal até 144 FO, incluindo 72 FO, e valida se a faixa de entrada cabe na capacidade configurada. Para cada grupo, a faixa de saída deve caber nas 12 fibras do cabo de saída. Faixas de entrada sobrepostas entre grupos são rejeitadas.',
+    'A ação Preparar entrada de 72 fibras cria as posições de entrada até FO 72, sem atribuir destinos automaticamente. O operador deve preencher cada fusão individualmente.',
+    'Para cada FO do cabo principal, informe cabo de entrada, número da fibra de entrada, cabo de saída escolhido e número da fibra de saída (1 a 12). Deixe o cabo de saída vazio quando a fibra estiver sem atribuição/reserva. Informe também estado, ID da fusão, observação e medições quando disponíveis.',
+    'Antes de salvar, a interface rejeita a repetição da mesma fibra de destino dentro do mesmo cabo de saída e exige número de saída válido quando há cabo de saída selecionado. Salve o plano e reabra para conferir os dados.',
+    'Exemplo de preenchimento: entrada FO 01 → Norte FO 01; entrada FO 02 → Sul FO 02; entrada FO 03 → Leste FO 01. A distribuição é manual e não existe regra fixa de sequência.',
+    'Importante: cadastrar grupos não gera automaticamente as fusões de suas fibras. O operador continua responsável por preencher as ligações FO por FO. O cadastro é documentação do plano e não comprova continuidade física.',
     'A cor identifica a fibra dentro do padrão de identificação adotado; ela não prova por si só que a fibra está conectada a determinado SFP.',
     'Para documentar um caminho óptico ponta a ponta, é necessário relacionar explicitamente: equipamento de origem, porta/SFP, cabo e fibra, fusões intermediárias, DIO/porta e equipamento/porta de destino.',
     'A associação SFP deve guardar equipamento, porta, identificação do módulo e sentido/origem-destino. RX/TX e potência só podem ser exibidos quando o Zabbix/conector enviar os itens correspondentes e a associação for validada.',
@@ -171,6 +177,6 @@ export default function Wiki() {
         <div className="sl-wiki-note"><ShieldCheck size={16}/><span>Use sempre dados confirmados em campo. Funções em desenvolvimento ou sem telemetria recebida estão identificadas no manual; não trate dados ausentes como falhas confirmadas.</span></div>
       </article>
     </div>
-    <div className="sl-wiki-footer">Manual do SL Monitor • Conteúdo baseado nas funções identificadas na branch develop • Revisão: 06/12/2026</div>
+    <div className="sl-wiki-footer">Manual do SL Monitor • Conteúdo baseado nas funções identificadas na branch develop • Revisão: 07/12/2026</div>
   </section>;
 }
