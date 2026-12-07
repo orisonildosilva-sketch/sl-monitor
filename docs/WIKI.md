@@ -589,3 +589,8 @@ Correções compatíveis e pequenas melhorias incrementam o PATCH (ex.: 1.0.1 �
 - Menu principal lateral fixo durante a navegação no desktop.
 - Rolagem vertical independente no conteúdo principal e, quando necessário, dentro do próprio menu.
 - Mantida a navegação móvel e excluída a tela de mapa em tela cheia desse comportamento global.
+
+
+## Versão 1.0.7 — 07/12/2026
+- Menu de implantação ganhou grupos expansíveis com indicador +, permitindo abrir submenus sem ocupar espaço até serem necessários.
+- Subitens direcionam para as seções existentes de importação, cadastro, rotas, DIOs, cabos, topologia, caixas, fusões, planos, enlaces e inventário.
