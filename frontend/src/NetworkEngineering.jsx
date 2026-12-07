@@ -343,7 +343,7 @@ export default function NetworkEngineering({ onBack }) {
 
   useEffect(()=>{
     if(!KEY){setMapNotice('Mapa indisponível: configure VITE_GOOGLE_MAPS_API_KEY. Os cadastros, fichas técnicas e inventário continuam funcionando.');return;}
-    let cancelled=false;
+    let cancelled=false;\n    let streetViewRightClickListener=null;
     const authFailure=()=>{if(!cancelled)setMapNotice('Google recusou a autenticação do mapa. Verifique faturamento, Maps JavaScript API e restrição HTTP referrer. O restante da Engenharia continua disponível.');};
     window.gm_authFailure=authFailure;
     const start=async()=>{
@@ -351,6 +351,28 @@ export default function NetworkEngineering({ onBack }) {
         await loadGoogleMaps(KEY);
         if(cancelled||!mapRef.current)return;
         map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'satellite',streetViewControl:true,streetViewControlOptions:{position:window.google.maps.ControlPosition.TOP_RIGHT},mapTypeControl:true,fullscreenControl:true,gestureHandling:'greedy',scrollwheel:false});
+        // Botão direito do mouse abre o Street View no ponto selecionado.
+        streetViewRightClickListener=map.current.addListener('rightclick',(event)=>{
+          if(!event?.latLng)return;
+          const panorama=map.current?.getStreetView();
+          if(!panorama)return;
+          setMapNotice('Procurando Street View no ponto clicado...');
+          try{
+            const service=new window.google.maps.StreetViewService();
+            service.getPanorama({location:event.latLng,radius:10000,preference:window.google.maps.StreetViewPreference.NEAREST,source:window.google.maps.StreetViewSource.DEFAULT},(data,status)=>{
+              if(status===window.google.maps.StreetViewStatus.OK&&data?.location?.latLng){
+                panorama.setPosition(data.location.latLng);
+                panorama.setPov({heading:0,pitch:0});
+                panorama.setVisible(true);
+                setMapNotice('Street View aberto no local mais próximo do ponto clicado.');
+              }else{
+                setMapNotice('Não há imagem do Street View próxima deste ponto. Tente clicar com o botão direito em outra rua. ('+String(status)+')');
+              }
+            });
+          }catch(error){
+            setMapNotice('Erro ao abrir Street View: '+(error?.message||'falha inesperada'));
+          }
+        });
         // Zoom mais rápido pela roda do mouse, sem Ctrl.
         const mapElement=mapRef.current;
         const handleMapWheel=(event)=>{
@@ -365,7 +387,7 @@ export default function NetworkEngineering({ onBack }) {
         setReady(true);
       }catch(e){if(!cancelled)setMapNotice('Google Maps não carregou. Confira chave, faturamento e restrições. Os cadastros continuam disponíveis.');}
     };
-    start(); return()=>{cancelled=true;mapWheelCleanup.current?.();mapWheelCleanup.current=null;if(window.gm_authFailure===authFailure)delete window.gm_authFailure;};
+    start(); return()=>{cancelled=true;streetViewRightClickListener?.remove();mapWheelCleanup.current?.();mapWheelCleanup.current=null;if(window.gm_authFailure===authFailure)delete window.gm_authFailure;};
   },[]);
   useEffect(()=>{
     // Não recria os overlays enquanto o usuário estiver desenhando, editando ou preenchendo um novo elemento.
