@@ -210,6 +210,46 @@ def create_link(data:LinkIn):
     except Exception as exc:
         raise HTTPException(409,f"Não foi possível cadastrar enlace. Confira os POPs e o código. ({type(exc).__name__})")
 
+
+class LinkUpdate(BaseModel):
+    code:str=Field(min_length=1,max_length=60)
+    name:str=Field(min_length=1,max_length=180)
+    site_a_id:str
+    site_b_id:str
+    medium:Literal["FIBER","RADIO","ETHERNET","OTHER"]="FIBER"
+    capacity_bps:int|None=Field(default=None,gt=0)
+    ring_id:str|None=None
+    is_protected:bool=False
+    notes:str|None=None
+
+@router.put("/links/{link_id}")
+def update_link(link_id:str,data:LinkUpdate):
+    db_guard()
+    if data.site_a_id==data.site_b_id:
+        raise HTTPException(422,"As pontas A e B precisam ser POPs diferentes.")
+    try:
+        with connection() as conn:
+            row=conn.execute("""UPDATE backbone_links SET code=%s,name=%s,site_a_id=%s,site_b_id=%s,
+              medium=%s,capacity_bps=%s,ring_id=%s,is_protected=%s,notes=%s,updated_at=now()
+              WHERE id=%s RETURNING id,code,name,site_a_id,site_b_id,medium,capacity_bps,ring_id,is_protected""",
+              (data.code,data.name,data.site_a_id,data.site_b_id,data.medium,data.capacity_bps,
+               data.ring_id,data.is_protected,data.notes,link_id)).fetchone()
+        if not row: raise HTTPException(404,"Enlace não encontrado.")
+        return dict(row)
+    except HTTPException: raise
+    except Exception as exc: raise HTTPException(409,f"Não foi possível atualizar enlace. ({type(exc).__name__})")
+
+@router.delete("/links/{link_id}")
+def delete_link(link_id:str):
+    db_guard()
+    try:
+        with connection() as conn:
+            row=conn.execute("DELETE FROM backbone_links WHERE id=%s RETURNING id,code,name",(link_id,)).fetchone()
+        if not row: raise HTTPException(404,"Enlace não encontrado.")
+        return {"deleted":True,"item":dict(row)}
+    except HTTPException: raise
+    except Exception as exc: raise HTTPException(409,f"Não foi possível remover enlace. Verifique vínculos com anéis ou inventário. ({type(exc).__name__})")
+
 @router.get("/rings")
 def list_rings():
     db_guard()
