@@ -599,6 +599,10 @@ export default function NetworkEngineering({ onBack }) {
   async function saveCeoPlan(){
     const ceo=ceoAssets.find(a=>a.id===selectedCeoId);
     if(!ceo){setError('Selecione uma caixa de emenda importada do KMZ.');return;}
+    const destinations=ceoPlan.fibers.filter(f=>f.cable_out&&f.fiber_out).map(f=>String(f.cable_out)+'#'+String(f.fiber_out));
+    if(new Set(destinations).size!==destinations.length){setError('Existe fibra de saída duplicada no mesmo cabo. Revise as fusões antes de salvar.');return;}
+    const invalid=ceoPlan.fibers.find(f=>f.cable_out&&(!f.fiber_out||Number(f.fiber_out)<1||Number(f.fiber_out)>12));
+    if(invalid){setError('Informe uma fibra de destino entre 1 e 12 para a FO '+invalid.number+'.');return;}
     setSaving(true);setError('');
     try{
       const planToSave={...ceoPlan,fibers:ceoPlan.fibers.map((fiber,index)=>({...fiber,
@@ -778,7 +782,7 @@ export default function NetworkEngineering({ onBack }) {
         </label>
         <label>Quantidade de fibras
           <select value={ceoPlan.fiber_count} onChange={e=>changeCeoFiberCount(Number(e.target.value))}>
-            <option value={6}>6 fibras</option><option value={12}>12 fibras</option>
+            <option value={6}>6 fibras</option><option value={12}>12 fibras</option><option value={24}>24 fibras</option><option value={36}>36 fibras</option><option value={48}>48 fibras</option><option value={60}>60 fibras</option><option value={72}>72 fibras</option><option value={96}>96 fibras</option><option value={144}>144 fibras</option>
           </select>
         </label>
         <label>Bandejas
@@ -803,7 +807,11 @@ export default function NetworkEngineering({ onBack }) {
           const inputStart=Number(document.getElementById('ceo-branch-in')?.value||1);
           const outputStart=Number(document.getElementById('ceo-branch-out')?.value||1);
           const count=Number(document.getElementById('ceo-branch-count')?.value||12);
-          if(!name||!cable||inputStart<1||outputStart<1||count<1){setError('Informe grupo, código do cabo e faixas válidas.');return;}
+          if(!name||!cable||!Number.isInteger(inputStart)||!Number.isInteger(outputStart)||!Number.isInteger(count)||inputStart<1||outputStart<1||count<1){setError('Informe grupo, código do cabo e faixas válidas.');return;}
+          if(inputStart+count-1>ceoPlan.fiber_count){setError('A faixa de entrada ultrapassa a quantidade de fibras do cabo principal. Aumente a capacidade antes de adicionar o grupo.');return;}
+          if(outputStart+count-1>12){setError('A faixa de saída ultrapassa as 12 fibras deste cabo.');return;}
+          const overlap=(ceoPlan.branches||[]).some(b=>inputStart<=b.input_start+b.fiber_count-1&&inputStart+count-1>=b.input_start);
+          if(overlap){setError('Essa faixa de fibras de entrada já está atribuída a outro cabo de saída.');return;}
           const branch={id:'BR-'+Date.now(),name,cable_code:cable,input_start:inputStart,output_start:outputStart,fiber_count:count};
           setCeoPlan(old=>({...old,branches:[...(old.branches||[]),branch]}));
           ['ceo-branch-name','ceo-branch-cable'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
@@ -828,7 +836,7 @@ export default function NetworkEngineering({ onBack }) {
                 <label className="ceo-fiber-state"><i style={{background:status[2]}}/><select aria-label={'Estado da fibra '+f.number} value={f.status} onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,status:e.target.value}:x)}))}>{ceoStatuses.map(st=><option key={st[0]} value={st[0]}>{st[1]}</option>)}</select></label>
                 <div className="ceo-field-group"><div className="ceo-field-heading">① ORIGEM DA FIBRA</div><div className="ceo-field-grid">
                   <label>Cabo de entrada<input value={f.cable_in||''} placeholder="Ex.: BACKBONE-01" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,cable_in:e.target.value}:x)}))}/></label>
-                  <label>Fibra de entrada<input value={f.fiber_in||''} placeholder="Nº e cor" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fiber_in:e.target.value}:x)}))}/></label>
+                  <label>Fibra de entrada<input type="number" min="1" max={ceoPlan.fiber_count} value={f.fiber_in||f.number} onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,fiber_in:e.target.value}:x)}))}/></label>
                 </div></div>
                 <div className="ceo-field-group"><div className="ceo-field-heading">② DESTINO DA FIBRA</div><div className="ceo-field-grid">
                   <label>Cabo de saída<input value={f.cable_out||''} placeholder="Ex.: DISTRIBUIÇÃO-02" onChange={e=>setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===f.number?{...x,cable_out:e.target.value}:x)}))}/></label>
