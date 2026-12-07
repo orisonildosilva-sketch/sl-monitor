@@ -609,3 +609,9 @@ Correções compatíveis e pequenas melhorias incrementam o PATCH (ex.: 1.0.1 �
 ## Versão 1.1.0 — 07/12/2026
 - Ao adicionar uma derivação, a confirmação informa nome, código, faixas de entrada e saída e quantidade de fibras; esclarece que ainda é necessário salvar o plano.
 - Ao salvar o plano, a mensagem confirma explicitamente que foi aplicado e gravado no banco, com resumo de derivações e fusões identificadas.
+
+
+## Versão 1.1.1 — 07/12/2026
+- Backbone P2P: operações de edição e remoção de enlaces com confirmação.
+- Engenharia FTTx / PTP: edição e remoção de documentação técnica PTP e Backbone, com carregamento dos dados no formulário.
+- Exclusões restritas aos registros selecionados; operações protegidas contra remoção de documentos de inventário e rotas MPLS.
