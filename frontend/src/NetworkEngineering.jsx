@@ -613,7 +613,10 @@ export default function NetworkEngineering({ onBack }) {
       }))};
       const response=await fetch(API+'/api/v1/network/engineering/fiber/ceo-plans',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({asset_id:ceo.id,title:'Plano de fusão - '+ceo.code+' - '+ceo.name,data:planToSave})});
       const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar plano da caixa de emenda.');
-      setMessage('Plano de fusão salvo no banco de dados.');await loadData();
+      const branchSummary=(planToSave.branches||[]).map(b=>b.name+' ('+b.cable_code+'): entrada FO '+b.input_start+'–'+(b.input_start+b.fiber_count-1)+' → saída FO '+b.output_start+'–'+(b.output_start+b.fiber_count-1)).join(' | ');
+      const mapped=(planToSave.fibers||[]).filter(f=>f.cable_out&&f.fiber_out).length;
+      setMessage('APLICADO E SALVO COM SUCESSO — '+ceo.code+' · '+(planToSave.branches||[]).length+' derivação(ões) · '+mapped+' fusão(ões) identificada(s). '+(branchSummary?'Derivações: '+branchSummary:'Nenhuma derivação cadastrada neste plano.'));
+      await loadData();
     }catch(e){setError(e.message||'Falha ao salvar plano de fusão.');}finally{setSaving(false);}
   }
 
@@ -835,7 +838,7 @@ export default function NetworkEngineering({ onBack }) {
           setCeoPlan(old=>({...old,branches:[...(old.branches||[]),branch]}));
           fields.forEach(el=>{if(el){el.classList.remove('ceo-field-invalid');el.setAttribute('aria-invalid','false');}});
           ['ceo-branch-name','ceo-branch-cable'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-          setMessage('Derivação adicionada. Confira a distribuição antes de salvar o plano.');
+          setMessage('Derivação adicionada à configuração: '+name+' | '+cable+' | Entrada FO '+inputStart+'–'+(inputStart+count-1)+' → Saída FO '+outputStart+'–'+(outputStart+count-1)+' | '+count+' fibras. Ainda falta salvar o plano para gravar no banco de dados.');
         }}>+ Adicionar derivação</button>
         <div className="ceo-branch-list">
           <div className="ceo-branch-list-head"><b>Derivações cadastradas</b><span>{(ceoPlan.branches||[]).length} grupo(s)</span></div>
