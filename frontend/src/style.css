@@ -689,3 +689,13 @@ tbody tr:hover{background:#f6f9fc}
   .engineering>.engineering-side-menu{float:none;width:100%;margin:8px 0 14px;position:relative}
   .engineering>.engineering-workspace,.engineering>.engineering-workspace~*{margin-left:0!important;width:100%}
 }
+
+/* Layout desktop: menu principal fixo e rolagem independente do conteúdo */
+@media(min-width:701px){
+  .shell:not(.fiberdocs-shell){height:100vh;min-height:0;overflow:hidden;align-items:stretch}
+  .shell:not(.fiberdocs-shell)>.sidebar{position:sticky;top:0;left:0;height:100vh;max-height:100vh;overflow-y:auto;overscroll-behavior:contain;flex:0 0 248px}
+  .shell:not(.fiberdocs-shell)>.main{height:100vh;max-height:100vh;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+}
+@media(min-width:701px) and (max-width:1100px){
+  .shell:not(.fiberdocs-shell)>.sidebar{flex-basis:205px}
+}
