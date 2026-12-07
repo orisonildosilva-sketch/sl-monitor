@@ -95,7 +95,29 @@ export default function NetworkEngineering({ onBack }) {
     overlays.current.forEach(o=>o.setMap(null)); overlays.current=[];
     const statusByAsset=new Map(fiberMonitorStatuses.map(x=>[x.asset_id,x]));
     const statusColors={UP:'#159957',DEGRADED:'#e0a000',DOWN:'#dc3545',UNKNOWN:'#8b929a',MAINTENANCE:'#2563eb'};
-    const queue=(items||[]).filter(item=>item.geometry&&visibleLayers[item.asset_type]!==false);
+    const source=(items||[]).filter(item=>item.geometry&&visibleLayers[item.asset_type]!==false);
+    const zoom=map.current?.getZoom?.()??11;
+    let queue=source;
+    // Em zoom distante, agrupa pontos próximos para evitar centenas de marcadores simultâneos.
+    if(zoom<15){
+      const cellSize=zoom<12?0.018:zoom<13.5?0.010:0.005;
+      const clusters=new Map(),lines=[];
+      for(const item of source){
+        if(item.geometry.type!=='Point'){lines.push(item);continue;}
+        const [lng,lat]=item.geometry.coordinates||[];
+        if(!Number.isFinite(lat)||!Number.isFinite(lng))continue;
+        const key=Math.floor(lat/cellSize)+':'+Math.floor(lng/cellSize);
+        let group=clusters.get(key);
+        if(!group){group={count:0,lat:0,lng:0,items:[]};clusters.set(key,group);}
+        group.count++;group.lat+=lat;group.lng+=lng;group.items.push(item);
+      }
+      const grouped=[...clusters.values()].map(group=>group.count===1?group.items[0]:({
+        id:'cluster-'+group.items[0].id,asset_type:'__CLUSTER',__cluster:true,
+        name:group.count+' elementos',code:String(group.count),
+        geometry:{type:'Point',coordinates:[group.lng/group.count,group.lat/group.count]},properties:{}
+      }));
+      queue=lines.concat(grouped);
+    }
     let index=0;
     const drawBatch=()=>{
       const stop=Math.min(index+40,queue.length);
@@ -104,6 +126,20 @@ export default function NetworkEngineering({ onBack }) {
         const monitored=statusByAsset.get(item.id);
         const safe=(v)=>String(v??'').replace(/[&<>"]/g,'');
         const color=monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65');
+        if(item.__cluster){
+          const marker=new window.google.maps.Marker({
+            map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},
+            title:item.name,cursor:'pointer',zIndex:1500,
+            label:{text:item.code,color:'#fff',fontWeight:'700',fontSize:'12px'},
+            icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:16,fillColor:'#2563eb',fillOpacity:.92,strokeColor:'#fff',strokeWeight:2}
+          });
+          marker.addListener('click',()=>{
+            map.current.panTo(marker.getPosition());
+            map.current.setZoom(Math.max(15,Math.min(18,(map.current.getZoom()||11)+2)));
+          });
+          overlays.current.push(marker);
+          continue;
+        }
         if(g.type==='Point'){
           const isCeo=['CEO','SPLICE_BOX','CTO','MANHOLE','SUB'].includes(item.asset_type)||/CEO|CAIXA.?EMENDA|CAIXA.?SUB|SPLICE.?BOX|MANHOLE|(^|[^A-Z])SUB([^A-Z]|$)/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
           const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,cursor:'pointer',clickable:true,zIndex:isCeo?1000:undefined,label:{text:item.asset_type==='DIO'?'D':isCeo&&(['SUB','MANHOLE'].includes(item.asset_type)||/CAIXA.?SUB|MANHOLE|(^|[^A-Z])SUB([^A-Z]|$)/i.test(String(item.code||'')+' '+String(item.name||'')))?'S':isCeo?'C':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:isCeo?11:8,fillColor:isCeo?'#d97706':color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
@@ -328,6 +364,14 @@ export default function NetworkEngineering({ onBack }) {
     // A consulta automática de status óptico (30s) não pode interromper uma edição em andamento.
     const editingInProgress = mapMode !== 'visualizar' || Boolean(selectedEdit) || Boolean(geometry) || drawPath.current.length > 0;
     if(ready && window.google?.maps && !editingInProgress) renderAssets(assets);
+  },[assets,ready,visibleLayers,mapMode,selectedEdit,geometry]);
+  useEffect(()=>{
+    if(!ready||!map.current)return;
+    const listener=map.current.addListener('zoom_changed',()=>{
+      const editingInProgress=mapMode!=='visualizar'||Boolean(selectedEdit)||Boolean(geometry)||drawPath.current.length>0;
+      if(!editingInProgress)renderAssets(assets);
+    });
+    return()=>listener.remove();
   },[assets,ready,visibleLayers,mapMode,selectedEdit,geometry]);
   useEffect(()=>{if(ready&&window.google?.maps)renderReferenceLines();},[ready,referenceLines,showReferenceLines]);
 
