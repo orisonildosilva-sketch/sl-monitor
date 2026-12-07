@@ -56,7 +56,7 @@ export default function NetworkEngineering({ onBack }) {
   const [kind,setKind]=useState('FIBER_CABLE'), [code,setCode]=useState(''), [name,setName]=useState('');
   const [drawSubtype,setDrawSubtype]=useState('');
   const [tech,setTech]=useState(emptyTech), [geometry,setGeometry]=useState(null), [file,setFile]=useState(null);
-  const [saving,setSaving]=useState(false), [docType,setDocType]=useState('BACKBONE');
+  const [saving,setSaving]=useState(false), [docType,setDocType]=useState('BACKBONE'), [editingDocId,setEditingDocId]=useState('');
   const [importProgress,setImportProgress]=useState(0), [importStatus,setImportStatus]=useState('');
   const [routeName,setRouteName]=useState('Backbone Equinix SP1 – Dutra – Guarulhos');
   const [routeStops,setRouteStops]=useState([]);
@@ -469,10 +469,26 @@ export default function NetworkEngineering({ onBack }) {
     setSaving(true);setError('');
     const data={...tech,network_type:'Backbone'};
     try{
-      const r=await fetch(API+'/api/v1/network/engineering/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_type:docType,title:name||('Documentação '+docType+' '+new Date().toLocaleDateString('pt-BR')),data})});
+      const r=await fetch(API+'/api/v1/network/engineering/documents'+(editingDocId?'/'+editingDocId+'/manage':''),{method:editingDocId?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_type:docType,title:name||('Documentação '+docType+' '+new Date().toLocaleDateString('pt-BR')),data})});
       const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha ao salvar documentação.');
-      setMessage('Ficha técnica salva.');await loadData();
+      setMessage(editingDocId?'Ficha técnica atualizada com sucesso.':'Ficha técnica salva com sucesso.');setEditingDocId('');await loadData();
     }catch(e){setError(e.message||'Falha ao salvar ficha.');}finally{setSaving(false);}
+  }
+  function editEngineeringDocument(doc){
+    setEditingDocId(doc.id);setDocType(doc.document_type);setName(doc.title||'');
+    setTech({...emptyTech,...(doc.data||{})});
+    document.getElementById('engineering-doc-form')?.scrollIntoView({behavior:'smooth',block:'start'});
+    setMessage('Documento carregado para edição. Revise os campos e clique em Atualizar documentação.');
+  }
+  async function removeEngineeringDocument(doc){
+    if(!window.confirm('Remover a documentação '+doc.title+'? Esta ação não poderá ser desfeita.'))return;
+    setSaving(true);setError('');
+    try{
+      const response=await fetch(API+'/api/v1/network/engineering/documents/'+doc.id+'/manage',{method:'DELETE'});
+      const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao remover documentação.');
+      setMessage('Documentação removida com sucesso.');if(editingDocId===doc.id){setEditingDocId('');setTech(emptyTech);setName('');}
+      await loadData();
+    }catch(e){setError(e.message||'Falha ao remover documentação.');}finally{setSaving(false);}
   }
   async function loadKmzAsReference(){
     if(!file)return;setSaving(true);setError('');
@@ -744,7 +760,8 @@ export default function NetworkEngineering({ onBack }) {
           <label>Canal (MHz)<input value={tech.channel_mhz} onChange={e=>set('channel_mhz',e.target.value)}/></label>
         </div>
         <label>Notas de campo<textarea rows="2" value={tech.notes} onChange={e=>set('notes',e.target.value)} placeholder="Circuito, rota física, redundância, contrato e observações"/></label>
-        <button className="refresh import-button" type="button" disabled={saving} onClick={saveDocument}><ClipboardList size={15}/> Salvar documentação backbone</button>
+        <div className="map-tools"><button className="refresh import-button" type="button" disabled={saving} onClick={saveDocument}><ClipboardList size={15}/> {editingDocId?'Atualizar documentação':'Salvar documentação backbone'}</button>{editingDocId&&<button type="button" className="refresh" onClick={()=>{setEditingDocId('');setTech(emptyTech);setName('');setMessage('Edição cancelada.');}}>Cancelar edição</button>}</div>
+        <div className="engineering-records" style={{marginTop:14}}><h4>Documentações PTP / Backbone cadastradas</h4>{docs.filter(d=>['PTP','BACKBONE'].includes(d.document_type)&&d.data?.kind!=='BACKBONE_ROUTE').map(d=><div key={d.id}><b>{d.title}</b><span>{d.data?.origin||'Origem não informada'} → {d.data?.destination||'Destino não informado'} · {d.document_type} · {new Date(d.updated_at).toLocaleString('pt-BR')}</span><div className="map-tools"><button type="button" className="refresh" onClick={()=>editEngineeringDocument(d)}>Editar</button><button type="button" className="refresh" disabled={saving} onClick={()=>removeEngineeringDocument(d)}>Remover</button></div></div>)}{!docs.some(d=>['PTP','BACKBONE'].includes(d.document_type)&&d.data?.kind!=='BACKBONE_ROUTE')&&<p>Nenhuma documentação PTP/Backbone cadastrada.</p>}</div>
       </section>
     </div>
 
