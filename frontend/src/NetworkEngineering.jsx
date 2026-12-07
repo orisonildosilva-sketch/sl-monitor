@@ -122,6 +122,20 @@ export default function NetworkEngineering({ onBack }) {
               setMessage('Caixa CEO / SUB '+(item.code||'')+' selecionada. Preencha o plano de emendas abaixo.');
               return;
             }
+            if(item.asset_type==='DIO'){
+              const record=dioRecords.find(d=>String(d.data?.asset_id)===String(item.id));
+              setFiberTab('dios');
+              if(record){
+                setSelectedDioId(record.id);
+                setDioForm({...dioForm,...record.data});
+                setMessage('DIO '+(item.code||item.name)+' selecionado. Inventário e portas carregados para consulta e edição.');
+              }else{
+                setDioForm(old=>({...old,code:item.code||'',name:item.name||'',site:props.site||props.pop||'',rack:props.rack||'',position:props.position||''}));
+                setMessage('DIO '+(item.code||item.name)+' selecionado no mapa. Complete o inventário e salve as portas.');
+              }
+              window.setTimeout(()=>document.getElementById('fiber-inventory')?.scrollIntoView({behavior:'smooth',block:'start'}),100);
+              return;
+            }
             info.open({anchor:marker,map:map.current});
           });
           if(isCeo){
@@ -408,7 +422,16 @@ export default function NetworkEngineering({ onBack }) {
     try{
       const r=await fetch(API+'/api/v1/network/engineering/assets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,name,asset_type:kind,geometry,properties:props})});
       const data=await r.json();if(!r.ok)throw new Error(data.detail||'Falha ao salvar elemento.');
-      setGeometry(null);setDrawSubtype('');if(pointPreview.current){pointPreview.current.setMap(null);pointPreview.current=null;}setCode('');setName('');setMessage('Elemento salvo no inventário geográfico.');await loadData();
+      if(kind==='DIO'){
+        const count=Math.max(1,Math.min(576,Number(dioForm.port_count)||24));
+        const dioData={kind:'DIO_INVENTORY',asset_id:data.id,code,name,site:dioForm.site||tech.origin||'POP não informado',rack:dioForm.rack||'',position:dioForm.position||'',port_count:count,connector:dioForm.connector||'SC/APC',notes:dioForm.notes||tech.notes||'',geometry,ports:Array.from({length:count},(_,i)=>({number:i+1,connector:dioForm.connector||'SC/APC',status:'UNASSIGNED',fiber_id:null,device_id:null,device_port:null}))};
+        const dr=await fetch(API+'/api/v1/network/engineering/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_type:'GENERAL',title:code+' · '+name,data:dioData})});
+        const dout=await dr.json();if(!dr.ok)throw new Error(dout.detail||'DIO marcado no mapa, mas falhou ao criar o inventário de portas. Verifique o cadastro antes de repetir.');
+        setDioForm(old=>({...old,code:'',name:'',site:'',rack:'',position:'',notes:''}));
+        setFiberTab('dios');
+        setMessage('DIO '+code+' cadastrado no mapa e no inventário com '+count+' portas.');
+      }else setMessage('Elemento salvo no inventário geográfico.');
+      setGeometry(null);setDrawSubtype('');if(pointPreview.current){pointPreview.current.setMap(null);pointPreview.current=null;}setCode('');setName('');await loadData();
     }catch(e){setError(e.message||'Falha ao salvar.');}finally{setSaving(false);}
   }
 
@@ -644,7 +667,7 @@ export default function NetworkEngineering({ onBack }) {
 <button type="button" title="Desenhar enlace PTP" aria-label="Desenhar enlace PTP" className={mapMode==="desenhar"&&kind==="PTP_LINK"?"active":""} onClick={()=>{if(!ready||!map.current){setMapNotice("Aguarde o mapa carregar para iniciar o desenho.");return;}setKind("PTP_LINK");setMapMode("desenhar");startDraw("PTP_LINK");setMessage("Desenho de enlace PTP ativo: marque os pontos no mapa.");}}><Route size={19}/></button>
 <button type="button" title="Cadastrar caixa de emenda (CEO)" aria-label="Cadastrar caixa de emenda" className={mapMode==="desenhar"&&kind==="CEO"?"active":""} onClick={()=>{if(!ready||!map.current){setMapNotice("Aguarde o mapa carregar para iniciar o desenho.");return;}setKind("CEO");if(!/^CEO-\d+$/i.test(code.trim()))generateAssetCode("CEO");setMapMode("desenhar");startDraw("CEO");}}><Box size={19}/></button>
 <button type="button" title="Cadastrar caixa subterrânea (SUB)" aria-label="Cadastrar caixa subterrânea" className={mapMode==="desenhar"&&kind==="SUB"?"active":""} onClick={()=>{if(!ready||!map.current){setMapNotice("Aguarde o mapa carregar para iniciar o desenho.");return;}setKind("SUB");setMapMode("desenhar");startDraw("SUB");}}><Warehouse size={19}/></button>
-<button type="button" title="Cadastrar DIO" aria-label="Cadastrar DIO" className={mapMode==="desenhar"&&kind==="DIO"?"active":""} onClick={()=>{if(!ready||!map.current){setMapNotice("Aguarde o mapa carregar para iniciar o desenho.");return;}setKind("DIO");setMapMode("desenhar");startDraw("DIO");}}><Network size={19}/></button>
+<button type="button" title="Cadastrar DIO no mapa e gerar inventário de portas" aria-label="Cadastrar DIO" className={mapMode==="desenhar"&&kind==="DIO"?"active":""} onClick={()=>{if(!ready||!map.current){setMapNotice("Aguarde o mapa carregar para iniciar o desenho.");return;}setKind("DIO");setFiberTab("dios");setDioForm(old=>({...old,port_count:old.port_count||24,connector:old.connector||'SC/APC'}));setMapMode("desenhar");startDraw("DIO");setMessage("Clique no mapa para posicionar o DIO. Depois informe código, nome, POP e portas para salvar tudo.");window.setTimeout(()=>document.getElementById("fiber-inventory")?.scrollIntoView({behavior:"smooth",block:"start"}),100);}}><Network size={19}/></button>
 <button type="button" title="Cadastrar POP / datacenter" aria-label="Cadastrar POP / datacenter" className={mapMode==="desenhar"&&kind==="POP"?"active":""} onClick={()=>{if(!ready||!map.current){setMapNotice("Aguarde o mapa carregar para iniciar o desenho.");return;}setKind("POP");setMapMode("desenhar");startDraw("POP");}}><Server size={19}/></button>
 <button type="button" title="Cadastrar equipamento MPLS" aria-label="Cadastrar equipamento MPLS" className={mapMode==="desenhar"&&kind==="MPLS_DEVICE"?"active":""} onClick={()=>{if(!ready||!map.current){setMapNotice("Aguarde o mapa carregar para iniciar o desenho.");return;}setKind("MPLS_DEVICE");setMapMode("desenhar");startDraw("MPLS_DEVICE");}}><Network size={19}/></button>
 <button type="button" title="Posicionar poste" aria-label="Posicionar poste" className={mapMode==="desenhar"&&kind==="OTHER"&&drawSubtype==="POSTE"?"active":""} onClick={()=>{setDrawSubtype("POSTE");setKind("OTHER");startDraw("OTHER");}}><MapPin size={19}/></button>
@@ -665,7 +688,7 @@ export default function NetworkEngineering({ onBack }) {
         
         
         <label>Observações<textarea rows="2" value={tech.notes} onChange={e=>set('notes',e.target.value)}/></label>
-        <button className="refresh import-button" type="button" disabled={!geometry||saving} onClick={saveAsset}><Save size={15}/> Salvar elemento no mapa</button>
+        {kind==='DIO'&&<div className="engineering-two"><label>POP / Datacenter<input value={dioForm.site} onChange={e=>setDioForm({...dioForm,site:e.target.value})} placeholder="Equinix SP1 / POP Guarulhos"/></label><label>Rack<input value={dioForm.rack} onChange={e=>setDioForm({...dioForm,rack:e.target.value})} placeholder="Rack A01"/></label><label>Posição no rack<input value={dioForm.position} onChange={e=>setDioForm({...dioForm,position:e.target.value})} placeholder="U12"/></label><label>Portas<input type="number" min="1" max="576" value={dioForm.port_count} onChange={e=>setDioForm({...dioForm,port_count:Number(e.target.value)})}/></label><label>Conector<select value={dioForm.connector} onChange={e=>setDioForm({...dioForm,connector:e.target.value})}>{['SC/APC','SC/UPC','LC/UPC','LC/APC','E2000/APC','Outro'].map(v=><option key={v}>{v}</option>)}</select></label></div>}<button className="refresh import-button" type="button" disabled={!geometry||saving||!code.trim()||!name.trim()||(kind==='DIO'&&!dioForm.site.trim())} onClick={saveAsset}><Save size={15}/> {kind==='DIO'?'Salvar DIO no mapa e gerar portas':'Salvar elemento no mapa'}</button>
         {geometry&&<small className="engineering-hint">Geometria capturada e pronta para gravar.{drawSubtype?' Tipo: '+drawSubtype:''}</small>}
       </section>
       <section className="engineering-card">
