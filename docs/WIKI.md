@@ -604,3 +604,8 @@ Correções compatíveis e pequenas melhorias incrementam o PATCH (ex.: 1.0.1 �
 - A inclusão de derivação agora exige todos os cinco campos preenchidos.
 - Campos vazios ou inválidos ficam destacados em vermelho, o foco vai para o primeiro campo pendente e uma mensagem explica como corrigir.
 - Valores vazios não são mais convertidos silenciosamente para números padrão.
+
+
+## Versão 1.1.0 — 07/12/2026
+- Ao adicionar uma derivação, a confirmação informa nome, código, faixas de entrada e saída e quantidade de fibras; esclarece que ainda é necessário salvar o plano.
+- Ao salvar o plano, a mensagem confirma explicitamente que foi aplicado e gravado no banco, com resumo de derivações e fusões identificadas.
