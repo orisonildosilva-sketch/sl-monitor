@@ -561,3 +561,10 @@ A partir da versão 1.0.1, toda atualização funcional do SL Monitor deve:
 - Manter `main`/produção sem alterações até autorização explícita.
 
 Correções compatíveis e pequenas melhorias incrementam o PATCH (ex.: 1.0.1 → 1.0.2); novas funcionalidades compatíveis incrementam MINOR (ex.: 1.0.1 → 1.1.0); mudanças incompatíveis incrementam MAJOR (ex.: 1.0.1 → 2.0.0).
+
+
+## Versão 1.0.2 — 07/12/2026
+- Reorganizada a tela de distribuição de cabos de saída por grupos.
+- Formulário dividido em identificação da derivação, faixas de fibras e lista de grupos cadastrados.
+- Melhorada a leitura das faixas de entrada e saída e das ações de remoção.
+- Mantida a regra de não criar fusões automaticamente.
