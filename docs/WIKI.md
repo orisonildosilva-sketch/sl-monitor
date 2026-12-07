@@ -549,3 +549,15 @@ As demais fibras podem permanecer sem destino ou ser atribuídas individualmente
 |---|---|---|
 | 07/12/2026 | `4d2192e44354f10f0ecf3e1e47b2d8daa1866f0f` | Incluídos grupos de cabos de saída no plano de fusão, com nome, código e faixas de fibras. |
 | 07/12/2026 | `deca04f116011291da44cf66840aba146f185ef5` | Incluído preenchimento individual de fibras, seleção do cabo de saída, número da fibra de destino e validação de faixas/destinos duplicados. |
+
+
+## Política de versionamento
+
+A partir da versão 1.0.1, toda atualização funcional do SL Monitor deve:
+- Incrementar a versão do frontend em `frontend/package.json` seguindo versionamento semântico.
+- Atualizar a identificação de versão exibida no rodapé da aplicação, incluindo data.
+- Atualizar esta Wiki e o histórico de alterações com resumo do que mudou.
+- Validar build e deploy no ambiente `develop` antes de considerar a atualização entregue.
+- Manter `main`/produção sem alterações até autorização explícita.
+
+Correções compatíveis e pequenas melhorias incrementam o PATCH (ex.: 1.0.1 → 1.0.2); novas funcionalidades compatíveis incrementam MINOR (ex.: 1.0.1 → 1.1.0); mudanças incompatíveis incrementam MAJOR (ex.: 1.0.1 → 2.0.0).
