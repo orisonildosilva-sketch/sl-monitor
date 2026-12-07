@@ -12,6 +12,8 @@ const TYPES = [
 const emptyTech = {fiber_count:'24',cable_type:'ASU/ADSS',origin:'',destination:'',olt:'',pon_port:'',splitter_ratio:'1:8',cto_capacity:'16',cto_used:'0',fiber_number:'',attenuation_db:'',radio_brand:'',radio_model:'',frequency_ghz:'',channel_mhz:'',polarization:'',tx_power_dbm:'',antenna_gain_dbi:'',height_m:'',distance_km:'',capacity_mbps:'',ip_a:'',ip_b:'',vlan:'',notes:''};
 
 export default function NetworkEngineering({ onBack }) {
+  // Ajustes de renderização restritos ao Firefox; os demais navegadores mantêm o comportamento atual.
+  const isFirefox = typeof navigator !== 'undefined' && /firefox/i.test(navigator.userAgent);
   const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), referenceOverlays=useRef([]), renderFrame=useRef(null), drawListener=useRef(null), drawFinishListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null), pointPreview=useRef(null);
   const mapWheelCleanup=useRef(null);
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState(''), [mapNotice,setMapNotice]=useState('');
@@ -120,7 +122,7 @@ export default function NetworkEngineering({ onBack }) {
     }
     let index=0;
     const drawBatch=()=>{
-      const stop=Math.min(index+40,queue.length);
+      const stop=Math.min(index+(isFirefox?12:40),queue.length);
       for(;index<stop;index++){
         const item=queue[index], g=item.geometry, props=item.properties||{};
         const monitored=statusByAsset.get(item.id);
@@ -380,7 +382,7 @@ export default function NetworkEngineering({ onBack }) {
       // O Google dispara zoom_changed várias vezes durante a animação.
       // Aguarda o zoom estabilizar para redesenhar os overlays apenas uma vez.
       if(zoomRenderTimer)window.clearTimeout(zoomRenderTimer);
-      zoomRenderTimer=window.setTimeout(()=>renderAssets(assets),140);
+      zoomRenderTimer=window.setTimeout(()=>renderAssets(assets),isFirefox?320:140);
     });
     return()=>{listener.remove();if(zoomRenderTimer)window.clearTimeout(zoomRenderTimer);};
   },[assets,ready,visibleLayers,mapMode,selectedEdit,geometry]);
