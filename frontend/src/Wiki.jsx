@@ -49,6 +49,18 @@ const sections = [
     'Use o mapa para posicionar elementos; use o cadastro técnico para registrar dados e relações físicas. Um elemento geográfico, sozinho, não cria automaticamente uma conexão monitorada.',
     'Antes de alterar dados existentes, confira código, tipo, POP de origem/destino e vínculos. Faça primeiro os testes no ambiente DEV.'
   ]},
+  { id:'sequencia-cadastro', title:'Ordem correta de cadastro da rede', icon:ClipboardList, content:[
+    'Antes de cadastrar, reúna o projeto ou levantamento de campo: nomes dos POPs, equipamentos, percurso dos cabos, caixas, DIOs, identificação das fibras e portas. Use códigos únicos e dados confirmados. Não é recomendado começar cadastrando fusões ou enlaces SFP sem conhecer as pontas físicas.',
+    'ETAPA 1 — POPs e equipamentos: cadastre primeiro os POPs/datacenters e os equipamentos ativos (roteadores/switches MPLS) e confirme os hosts recebidos do Zabbix. Eles serão as referências das pontas e do monitoramento.',
+    'ETAPA 2 — Percurso e cabos: desenhe ou importe o percurso de referência; depois cadastre cada cabo óptico no Inventário de cabos e fibras com código, capacidade real, origem, destino e estado. Confira se a linha do mapa está associada ao registro correto do cabo. Se o cabo sai de um POP e chega a uma caixa, cadastre esses pontos antes de selecionar as referências.',
+    'ETAPA 3 — Caixas ao longo do trajeto: cadastre as caixas CEO (emenda) e SUB (subterrâneas) nas posições corretas e confira o tipo e a identificação. Registre também os pontos intermediários e derivações existentes no projeto.',
+    'ETAPA 4 — DIOs e terminações: cadastre cada DIO no POP ou site correto, com rack, posição, quantidade de portas e conector. Identifique quais fibras/cabos chegam a cada porta; não invente vínculo quando a terminação não foi conferida.',
+    'ETAPA 5 — Plano de fusão: selecione a CEO correta, configure capacidade e bandejas, cadastre os grupos/derivações e depois registre cada fusão FO por FO, indicando cabo/fibra de entrada e cabo/fibra de saída. Salvar grupos não cria fusões automaticamente.',
+    'ETAPA 6 — Enlaces ópticos/SFP: somente depois de conhecer as duas pontas, cadastre equipamento, interface, porta, módulo SFP, tipo de fibra e comprimento de onda de cada lado. Associe o item RX do Zabbix apenas quando o item correto existir e estiver validado em dBm.',
+    'ETAPA 7 — Topologia física e conferência: registre as conexões entre portas, DIOs, cabos, fibras, caixas e equipamentos; use Traçar caminho para conferir a sequência. Corrija vínculos incompletos antes de considerar o caminho documentado.',
+    'Exemplo prático: POP A/equipamento → cabo FO-001 → CEO-001 → cabo FO-002 → CEO-002 → cabo FO-003 → DIO do POP B → porta/SFP do equipamento de destino. Cadastre cada trecho e cada caixa intermediária; registre as fusões nas CEOs e as terminações nos DIOs.',
+    'Importante: essa é a sequência operacional recomendada para evitar cadastros sem referência. Em redes já existentes, você pode cadastrar primeiro os elementos que já conhece e completar os vínculos depois. O sistema não deve presumir continuidade física nem criar fusões ou associações automaticamente. Faça a conferência em campo e mantenha dados desconhecidos como pendentes.'
+  ]},
   { id:'cabos-fibras', title:'Inventário de cabos e fibras', icon:Cable, content:[
     'Na área Inventário físico do backbone, a aba Cabos e fibras permite consultar e cadastrar cabos ópticos. Registre código, nome, quantidade de fibras, origem/destino, estado, comprimento e observações conforme os campos apresentados.',
     'A quantidade de fibras deve refletir a identificação real do cabo. Não escolha uma capacidade padrão sem confirmar o projeto ou a etiqueta do cabo.',
