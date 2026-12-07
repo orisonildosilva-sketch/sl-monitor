@@ -81,6 +81,22 @@ CEO significa caixa de emenda e SUB significa caixa subterrânea. São categoria
 
 ## 5. Fluxos operacionais
 
+### 5.0 Sequência recomendada para cadastrar a rede física
+
+A ordem abaixo reduz cadastros sem referência e ajuda a manter o caminho óptico coerente. Antes de começar, reúna projeto/levantamento de campo, códigos, capacidades, identificação de fibras, localização das caixas, DIOs e portas. Use dados confirmados; mantenha desconhecidos como pendentes.
+
+1. **POPs e equipamentos ativos:** cadastre POPs/datacenters e equipamentos MPLS; confira os hosts disponíveis no Zabbix.
+2. **Percurso e cabos:** desenhe/importa o traçado de referência e cadastre cada cabo com código, capacidade real, origem, destino e estado. Confirme a associação entre geometria e registro do cabo.
+3. **Caixas CEO e SUB:** cadastre as caixas intermediárias no local correto e confira tipo, código e identificação.
+4. **DIOs e terminações:** cadastre DIO, POP/site, rack, posição, portas e conectores; relacione cabo/fibra às portas somente quando confirmado.
+5. **Plano de fusão:** selecione a CEO correta, configure capacidade/bandejas e registre cada fusão individualmente, da fibra de entrada à fibra de saída. Cadastrar grupos não cria fusões automaticamente.
+6. **Enlaces ópticos/SFP:** documente as duas pontas ativas, equipamentos, interfaces, portas e módulos. Associe telemetria RX do Zabbix somente após validar item e unidade dBm.
+7. **Topologia e conferência:** registre as conexões físicas entre equipamentos, portas, DIOs, cabos, fibras e caixas; trace o caminho e corrija lacunas.
+
+**Exemplo:** POP A/equipamento → cabo FO-001 → CEO-001 → cabo FO-002 → CEO-002 → cabo FO-003 → DIO do POP B → porta/SFP do equipamento de destino. Cada trecho de cabo é cadastrado individualmente; cada CEO recebe seu plano de fusão; cada terminação deve ser documentada no DIO.
+
+Essa sequência é uma recomendação de implantação, não uma dependência rígida do sistema. Em rede existente, cadastre o que já estiver confirmado e complete os vínculos depois. Não presumir continuidade física nem criar fusões/associações automaticamente.
+
 ### 5.1 Mapa e desenho
 
 A barra superior do mapa apresenta botões com ícone, nome completo e dica de uso. As ações são: **Visualizar / selecionar**, **Desenhar cabo**, **Enlace PTP**, **Caixa de emenda**, **Caixa subterrânea**, **Cadastrar DIO**, **POP / datacenter**, **Equipamento MPLS** e **Buscar elemento**. A barra reorganiza os botões em várias linhas para evitar sobreposição em telas estreitas. A orientação exibida informa: pontos recebem um clique; cabos e enlaces recebem vários pontos e exigem concluir o traçado.
@@ -635,3 +651,9 @@ Correções compatíveis e pequenas melhorias incrementam o PATCH (ex.: 1.0.1 �
 - Backbone P2P: operações de edição e remoção de enlaces com confirmação.
 - Engenharia FTTx / PTP: edição e remoção de documentação técnica PTP e Backbone, com carregamento dos dados no formulário.
 - Exclusões restritas aos registros selecionados; operações protegidas contra remoção de documentos de inventário e rotas MPLS.
+
+
+## Wiki — sequência de cadastro da rede — 07/12/2026
+- Incluído guia operacional em etapas: POPs/equipamentos, percurso e cabos, caixas CEO/SUB, DIOs, plano de fusão, enlaces SFP e topologia física.
+- Adicionado exemplo de caminho óptico ponta a ponta e alerta para não presumir fusões ou conexões não confirmadas.
+- Atualizada a Wiki exibida no frontend e o documento docs/WIKI.md.
