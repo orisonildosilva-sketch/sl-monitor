@@ -144,14 +144,20 @@ export default function NetworkEngineering({ onBack }) {
           const isCeo=['CEO','SPLICE_BOX','CTO','MANHOLE','SUB'].includes(item.asset_type)||/CEO|CAIXA.?EMENDA|CAIXA.?SUB|SPLICE.?BOX|MANHOLE|(^|[^A-Z])SUB([^A-Z]|$)/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
           const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,cursor:'pointer',clickable:true,zIndex:isCeo?1000:undefined,label:{text:item.asset_type==='DIO'?'D':isCeo&&(['SUB','MANHOLE'].includes(item.asset_type)||/CAIXA.?SUB|MANHOLE|(^|[^A-Z])SUB([^A-Z]|$)/i.test(String(item.code||'')+' '+String(item.name||'')))?'S':isCeo?'C':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:isCeo?11:8,fillColor:isCeo?'#d97706':color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
           const editButtonId='edit-asset-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
-          const ceoNameInputId='ceo-name-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
-          const ceoSaveButtonId='ceo-save-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
-          const details=Object.entries(props).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>');
-          const info=new window.google.maps.InfoWindow({content:'<div style="font:13px Arial,sans-serif;min-width:190px;color:#172033"><b style="font-size:14px">'+safe(item.name||'Elemento sem nome')+'</b><br><span style="color:#64748b">'+safe(item.code)+'</span><br>'+safe(item.asset_type)+(details?'<br><div style="margin-top:5px;color:#475569">'+details+'</div>':'')+'<br><button id="'+editButtonId+'" type="button" style="margin-top:8px;padding:6px 10px;cursor:pointer">Editar elemento</button></div>'});
-          info.addListener('domready',()=>{
-            const button=document.getElementById(editButtonId);
-            if(button)button.onclick=async()=>{await editAsset(item);info.close();};
-          });
+          // A janela de detalhes só é criada quando o usuário abre o marcador.
+          // Evita centenas de InfoWindows/listeners durante a carga inicial do mapa.
+          let info=null;
+          const openInfo=()=>{
+            if(!info){
+              const details=Object.entries(props).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>');
+              info=new window.google.maps.InfoWindow({content:'<div style="font:13px Arial,sans-serif;min-width:190px;color:#172033"><b style="font-size:14px">'+safe(item.name||'Elemento sem nome')+'</b><br><span style="color:#64748b">'+safe(item.code)+'</span><br>'+safe(item.asset_type)+(details?'<br><div style="margin-top:5px;color:#475569">'+details+'</div>':'')+'<br><button id="'+editButtonId+'" type="button" style="margin-top:8px;padding:6px 10px;cursor:pointer">Editar elemento</button></div>'});
+              info.addListener('domready',()=>{
+                const button=document.getElementById(editButtonId);
+                if(button)button.onclick=async()=>{await editAsset(item);info.close();};
+              });
+            }
+            openInfo();
+          };
           marker.addListener('click',()=>{
             if(isCeo){
               selectCeo(item.id);
@@ -367,11 +373,16 @@ export default function NetworkEngineering({ onBack }) {
   },[assets,ready,visibleLayers,mapMode,selectedEdit,geometry]);
   useEffect(()=>{
     if(!ready||!map.current)return;
+    let zoomRenderTimer=null;
     const listener=map.current.addListener('zoom_changed',()=>{
       const editingInProgress=mapMode!=='visualizar'||Boolean(selectedEdit)||Boolean(geometry)||drawPath.current.length>0;
-      if(!editingInProgress)renderAssets(assets);
+      if(editingInProgress)return;
+      // O Google dispara zoom_changed várias vezes durante a animação.
+      // Aguarda o zoom estabilizar para redesenhar os overlays apenas uma vez.
+      if(zoomRenderTimer)window.clearTimeout(zoomRenderTimer);
+      zoomRenderTimer=window.setTimeout(()=>renderAssets(assets),140);
     });
-    return()=>listener.remove();
+    return()=>{listener.remove();if(zoomRenderTimer)window.clearTimeout(zoomRenderTimer);};
   },[assets,ready,visibleLayers,mapMode,selectedEdit,geometry]);
   useEffect(()=>{if(ready&&window.google?.maps)renderReferenceLines();},[ready,referenceLines,showReferenceLines]);
 
