@@ -142,6 +142,7 @@ export default function NetworkEngineering({ onBack }) {
             marker.addListener('rightclick',()=>{
               const ceoCodeInputId='ceo-code-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
               const ceoGenerateId='ceo-generate-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
+              const ceoSaveButtonId='ceo-save-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
               const content='<div style="font:13px Arial,sans-serif;min-width:240px;color:#172033"><b>Editar ID da caixa</b><div style="margin-top:8px"><input id="'+ceoCodeInputId+'" type="text" value="'+safe(item.code||'')+'" placeholder="CEO-001 ou SUB-001" style="box-sizing:border-box;width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:13px"><button id="'+ceoGenerateId+'" type="button" style="margin-top:6px;width:100%;padding:7px 10px;border:1px solid #d97706;border-radius:6px;background:#fff7ed;color:#9a3412;font-weight:700;cursor:pointer">Gerar novo ID</button><button id="'+ceoSaveButtonId+'" type="button" style="margin-top:7px;width:100%;padding:8px 10px;border:0;border-radius:6px;background:#d97706;color:#fff;font-weight:700;cursor:pointer">Salvar ID</button></div></div>';
               const editor=new window.google.maps.InfoWindow({content});
               editor.open({anchor:marker,map:map.current});
