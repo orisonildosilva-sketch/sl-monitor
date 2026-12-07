@@ -350,7 +350,7 @@ export default function NetworkEngineering({ onBack }) {
       try{
         await loadGoogleMaps(KEY);
         if(cancelled||!mapRef.current)return;
-        map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'satellite',streetViewControl:true,streetViewControlOptions:{position:window.google.maps.ControlPosition.RIGHT_BOTTOM},mapTypeControl:true,fullscreenControl:true,gestureHandling:'greedy',scrollwheel:false});
+        map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'satellite',streetViewControl:true,streetViewControlOptions:{position:window.google.maps.ControlPosition.TOP_RIGHT},mapTypeControl:true,fullscreenControl:true,gestureHandling:'greedy',scrollwheel:false});
         // Zoom mais rápido pela roda do mouse, sem Ctrl.
         const mapElement=mapRef.current;
         const handleMapWheel=(event)=>{
