@@ -184,6 +184,6 @@ export default function Wiki() {
         <div className="sl-wiki-note"><ShieldCheck size={16}/><span>Use sempre dados confirmados em campo. Funções em desenvolvimento ou sem telemetria recebida estão identificadas no manual; não trate dados ausentes como falhas confirmadas.</span></div>
       </article>
     </div>
-    <div className="sl-wiki-footer">Manual do SL Monitor • SL Monitor v1.0.6 • Conteúdo baseado nas funções identificadas na branch develop • Revisão: 07/12/2026</div>
+    <div className="sl-wiki-footer">Manual do SL Monitor • SL Monitor v1.0.7 • Conteúdo baseado nas funções identificadas na branch develop • Revisão: 07/12/2026</div>
   </section>;
 }
