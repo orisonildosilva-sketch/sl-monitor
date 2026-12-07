@@ -3,8 +3,8 @@ import { BookOpen, Search, ChevronRight, ShieldCheck, Network, Cable, Server, Ma
 
 const sections = [
   { id:'inicio', title:'Começando e navegação', icon:BookOpen, content:[
-    'A Wiki é o manual de operação do SL Monitor. Use a busca para localizar palavras como KMZ, CEO, DIO, SFP, Zabbix ou rompimento; selecione um assunto na coluna Conteúdo para abrir as instruções.',
-    'O menu lateral reúne: Visão geral; POPs e equipamentos; Fibras e enlaces; Backbone P2P; Mapa da rede; Engenharia FTTx / PTP; Importar KML / KMZ; Alarmes e eventos; Integrações; Wiki técnica.',
+    'A Manual é o manual de operação do SL Monitor. Use a busca para localizar palavras como KMZ, CEO, DIO, SFP, Zabbix ou rompimento; selecione um assunto na coluna Conteúdo para abrir as instruções.',
+    'O menu lateral reúne: Visão geral; POPs e equipamentos; Fibras e enlaces; Backbone P2P; Mapa da rede; Engenharia FTTx / PTP; Importar KML / KMZ; Alarmes e eventos; Integrações; Manual técnica.',
     'Em telas menores, abra o menu principal pelo botão Menu. Dentro de módulos com mapa, use os controles próprios do módulo e volte pelo botão Menu principal quando disponível.',
     'Recomendação: comece cadastrando POPs e equipamentos, depois documente cabos/enlaces, registre a rota no mapa e por último relacione as portas e leituras de monitoramento.'
   ]},
@@ -132,7 +132,7 @@ const sections = [
   ]},
   { id:'seguranca', title:'Ambientes, segurança e boas práticas', icon:ShieldCheck, content:[
     'Desenvolvimento usa a branch develop e produção usa main. Alterações devem ser implementadas e testadas primeiro em DEV; produção só recebe mudanças após revisão e autorização explícita.',
-    'Não inserir senhas, tokens, chaves privadas ou dados pessoais no código, na Wiki ou em arquivos versionados. Configure segredos no ambiente apropriado.',
+    'Não inserir senhas, tokens, chaves privadas ou dados pessoais no código, na Manual ou em arquivos versionados. Configure segredos no ambiente apropriado.',
     'A integração Zabbix é somente leitura. Não alterar equipamentos ou configurações do Zabbix pelo SL Monitor.',
     'Não inventar estados, valores de potência, conexões ou rotas. Se o dado não chegou, mostrar Sem dados/Não coletado e investigar a origem.',
     'Antes de excluir cabo, conexão física, caixa ou importação, confira os vínculos e o impacto. Exclusão de ativo geográfico e remoção de vínculo físico são operações diferentes.'
@@ -154,7 +154,7 @@ const sections = [
     'A branch main/produção permanece intocada até autorização explícita.'
   ]},
   { id:'desenvolvimento', title:'Atualizações e validação', icon:RefreshCw, content:[
-    'Toda mudança funcional deve atualizar esta Wiki e o documento docs/WIKI.md. A documentação deve refletir o que existe no código, não funcionalidades apenas planejadas.',
+    'Toda mudança funcional deve atualizar esta Manual e o documento docs/WIKI.md. A documentação deve refletir o que existe no código, não funcionalidades apenas planejadas.',
     'Após mudança de frontend, executar build. Após mudança de backend, executar testes correspondentes. Conferir workflows e deploy do ambiente DEV.',
     'Validar o fluxo funcional no DEV: abrir a tela, executar a operação, atualizar/reabrir e conferir persistência. Build aprovado não prova que o fluxo está correto.',
     'Registrar separadamente: implementado, testado em DEV, implantado em DEV e publicado em produção. Não declarar produção atualizada sem autorização e confirmação do deploy.'
@@ -175,7 +175,7 @@ const tutorialSteps = [
   { title:'Registrar conexões físicas e validar o caminho ponta a ponta', area:'Engenharia de Rede / Topologia / Conexões físicas / Traçar caminho', purpose:'Verificar se os vínculos cadastrados formam o caminho físico esperado entre as duas pontas.', actions:['Registre as conexões físicas entre porta do equipamento, DIO, fibra, cabo, caixa, fusão e próximo trecho somente quando cada relação for conhecida.','Use a função de registrar conexão física e confira origem, destino, porta e referência do cabo/fibra antes de salvar.','Execute Traçar caminho a partir da origem e compare a sequência retornada com o diagrama e o levantamento de campo.','Investigue qualquer salto ausente, bifurcação inesperada, porta duplicada ou destino diferente. O sistema não deve preencher lacunas por inferência.','Corrija o vínculo na origem do erro e execute novamente a validação. Não apague o cabo ou equipamento quando o problema estiver apenas em uma conexão.','Registre o resultado da conferência, a data e as pendências para que a equipe saiba o que foi validado e o que ainda depende de campo.'], check:'O caminho cadastrado coincide com o caminho físico documentado; toda lacuna está identificada como pendência, não como continuidade presumida.' }
 ];
 
-export default function Wiki() {
+export default function Manual() {
   const [query,setQuery]=useState('');
   const [selected,setSelected]=useState('inicio');
   const filtered=useMemo(()=>{
@@ -184,60 +184,60 @@ export default function Wiki() {
     return sections.filter(section=>(section.title+' '+section.content.join(' ')).toLocaleLowerCase('pt-BR').includes(term));
   },[query]);
   const current=filtered.find(section=>section.id===selected)||filtered[0];
-  return <section className="panel module-view sl-wiki">
+  return <section className="panel module-view sl-manual">
     <style>{`
-      .sl-wiki .panel-head h2{display:flex;align-items:center;gap:10px}
-      .sl-wiki-search{display:flex;align-items:center;gap:10px;margin:16px 0;padding:10px 13px;border:1px solid var(--border,#d8dee8);border-radius:10px;background:var(--surface,#fff)}
-      .sl-wiki-search input{width:100%;border:0!important;outline:0;background:transparent!important;box-shadow:none!important}
-      .sl-wiki-layout{display:grid;grid-template-columns:minmax(210px,270px) minmax(0,1fr);gap:18px;align-items:start}
-      .sl-wiki-nav{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid var(--border,#d8dee8);border-radius:12px;background:var(--surface,#fff);position:sticky;top:16px;max-height:68vh;overflow:auto}
-      .sl-wiki-nav>b{font-size:11px;letter-spacing:.08em;color:var(--muted,#64748b);padding:5px 8px 9px}
-      .sl-wiki-nav button{display:flex;align-items:center;gap:9px;text-align:left;border:0;border-radius:8px;padding:9px 8px;background:transparent;color:inherit;cursor:pointer;font:inherit;font-size:13px}
-      .sl-wiki-nav button span{flex:1}.sl-wiki-nav button:hover,.sl-wiki-nav button.active{background:var(--surface-muted,#eef3f8);color:var(--accent,#1769aa)}
-      .sl-wiki-article{min-height:340px;padding:26px;border:1px solid var(--border,#d8dee8);border-radius:12px;background:var(--surface,#fff)}
-      .sl-wiki-kicker{font-size:11px;letter-spacing:.1em;font-weight:700;color:var(--muted,#64748b)}
-      .sl-wiki-article h3{font-size:23px;margin:9px 0 20px}
-      .sl-wiki-article p{font-size:14px;line-height:1.75;margin:0 0 14px;color:var(--text,#263445)}
-      .sl-wiki-guide-intro{padding:17px 18px;border:1px solid var(--border,#d8dee8);border-left:4px solid var(--accent,#1769aa);border-radius:10px;background:var(--surface-muted,#f5f8fb);margin:0 0 20px}
-      .sl-wiki-guide-intro p{margin:0 0 8px}.sl-wiki-guide-intro p:last-child{margin:0}
-      .sl-wiki-step{display:grid;grid-template-columns:42px minmax(0,1fr);gap:14px;padding:18px 0;border-bottom:1px solid var(--border,#e2e8f0)}
-      .sl-wiki-step:last-child{border-bottom:0}
-      .sl-wiki-step-num{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:var(--surface-muted,#eaf1f8);color:var(--accent,#1769aa);font-weight:800;font-size:15px}
-      .sl-wiki-step h4{font-size:16px;margin:0 0 5px;color:var(--text,#263445)}
-      .sl-wiki-step small{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--accent,#1769aa);margin-bottom:7px}
-      .sl-wiki-step p{margin:0 0 9px;font-size:13px}
-      .sl-wiki-step ol{margin:0;padding-left:19px}
-      .sl-wiki-step li{font-size:13px;line-height:1.65;margin:4px 0;color:var(--text,#263445)}
-      .sl-wiki-step-check{margin-top:11px;padding:10px 12px;border-radius:8px;background:var(--surface-muted,#f3f7f4);font-size:12px;line-height:1.55}
-      .sl-wiki-example{margin:20px 0;padding:16px;border:1px solid var(--border,#d8dee8);border-radius:10px}
-      .sl-wiki-example b{display:block;margin-bottom:8px;font-size:13px}
-      .sl-wiki-example code{display:block;white-space:normal;line-height:1.8;font-size:12px;color:var(--accent,#1769aa)}
-      .sl-wiki-checklist{margin:18px 0;padding:16px;border:1px solid var(--border,#d8dee8);border-radius:10px}
-      .sl-wiki-checklist h4{margin:0 0 10px;font-size:15px}
-      .sl-wiki-checklist ul{margin:0;padding-left:20px}
-      .sl-wiki-checklist li{font-size:13px;line-height:1.7;margin:4px 0}
-      .sl-wiki-note{display:flex;gap:10px;align-items:flex-start;margin-top:26px;padding:13px;border-radius:9px;background:var(--surface-muted,#eef3f8);font-size:12px;line-height:1.5}
-      .sl-wiki-footer{margin-top:15px;text-align:right;color:var(--muted,#64748b);font-size:11px}
-      @media(max-width:760px){.sl-wiki-layout{grid-template-columns:1fr}.sl-wiki-nav{position:static;max-height:230px}.sl-wiki-article{padding:17px}.sl-wiki-article h3{font-size:20px}}
+      .sl-manual .panel-head h2{display:flex;align-items:center;gap:10px}
+      .sl-manual-search{display:flex;align-items:center;gap:10px;margin:16px 0;padding:10px 13px;border:1px solid var(--border,#d8dee8);border-radius:10px;background:var(--surface,#fff)}
+      .sl-manual-search input{width:100%;border:0!important;outline:0;background:transparent!important;box-shadow:none!important}
+      .sl-manual-layout{display:grid;grid-template-columns:minmax(210px,270px) minmax(0,1fr);gap:18px;align-items:start}
+      .sl-manual-nav{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid var(--border,#d8dee8);border-radius:12px;background:var(--surface,#fff);position:sticky;top:16px;max-height:68vh;overflow:auto}
+      .sl-manual-nav>b{font-size:11px;letter-spacing:.08em;color:var(--muted,#64748b);padding:5px 8px 9px}
+      .sl-manual-nav button{display:flex;align-items:center;gap:9px;text-align:left;border:0;border-radius:8px;padding:9px 8px;background:transparent;color:inherit;cursor:pointer;font:inherit;font-size:13px}
+      .sl-manual-nav button span{flex:1}.sl-manual-nav button:hover,.sl-manual-nav button.active{background:var(--surface-muted,#eef3f8);color:var(--accent,#1769aa)}
+      .sl-manual-article{min-height:340px;padding:26px;border:1px solid var(--border,#d8dee8);border-radius:12px;background:var(--surface,#fff)}
+      .sl-manual-kicker{font-size:11px;letter-spacing:.1em;font-weight:700;color:var(--muted,#64748b)}
+      .sl-manual-article h3{font-size:23px;margin:9px 0 20px}
+      .sl-manual-article p{font-size:14px;line-height:1.75;margin:0 0 14px;color:var(--text,#263445)}
+      .sl-manual-guide-intro{padding:17px 18px;border:1px solid var(--border,#d8dee8);border-left:4px solid var(--accent,#1769aa);border-radius:10px;background:var(--surface-muted,#f5f8fb);margin:0 0 20px}
+      .sl-manual-guide-intro p{margin:0 0 8px}.sl-manual-guide-intro p:last-child{margin:0}
+      .sl-manual-step{display:grid;grid-template-columns:42px minmax(0,1fr);gap:14px;padding:18px 0;border-bottom:1px solid var(--border,#e2e8f0)}
+      .sl-manual-step:last-child{border-bottom:0}
+      .sl-manual-step-num{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:var(--surface-muted,#eaf1f8);color:var(--accent,#1769aa);font-weight:800;font-size:15px}
+      .sl-manual-step h4{font-size:16px;margin:0 0 5px;color:var(--text,#263445)}
+      .sl-manual-step small{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--accent,#1769aa);margin-bottom:7px}
+      .sl-manual-step p{margin:0 0 9px;font-size:13px}
+      .sl-manual-step ol{margin:0;padding-left:19px}
+      .sl-manual-step li{font-size:13px;line-height:1.65;margin:4px 0;color:var(--text,#263445)}
+      .sl-manual-step-check{margin-top:11px;padding:10px 12px;border-radius:8px;background:var(--surface-muted,#f3f7f4);font-size:12px;line-height:1.55}
+      .sl-manual-example{margin:20px 0;padding:16px;border:1px solid var(--border,#d8dee8);border-radius:10px}
+      .sl-manual-example b{display:block;margin-bottom:8px;font-size:13px}
+      .sl-manual-example code{display:block;white-space:normal;line-height:1.8;font-size:12px;color:var(--accent,#1769aa)}
+      .sl-manual-checklist{margin:18px 0;padding:16px;border:1px solid var(--border,#d8dee8);border-radius:10px}
+      .sl-manual-checklist h4{margin:0 0 10px;font-size:15px}
+      .sl-manual-checklist ul{margin:0;padding-left:20px}
+      .sl-manual-checklist li{font-size:13px;line-height:1.7;margin:4px 0}
+      .sl-manual-note{display:flex;gap:10px;align-items:flex-start;margin-top:26px;padding:13px;border-radius:9px;background:var(--surface-muted,#eef3f8);font-size:12px;line-height:1.5}
+      .sl-manual-footer{margin-top:15px;text-align:right;color:var(--muted,#64748b);font-size:11px}
+      @media(max-width:760px){.sl-manual-layout{grid-template-columns:1fr}.sl-manual-nav{position:static;max-height:230px}.sl-manual-article{padding:17px}.sl-manual-article h3{font-size:20px}}
     `}</style>
     <div className="panel-head"><div><h2><BookOpen size={21}/> Manual do SL Monitor</h2><p>Guia passo a passo dos módulos • Backbone Sem Limite Telecom</p></div><span className="tag">CENTRAL DE AJUDA</span></div>
-    <div className="sl-wiki-search"><Search size={17}/><input aria-label="Buscar na Wiki" value={query} onChange={e=>{setQuery(e.target.value);setSelected('');}} placeholder="Buscar função, equipamento, procedimento ou erro..."/></div>
-    <div className="sl-wiki-layout">
-      <nav className="sl-wiki-nav" aria-label="Seções da Wiki">
+    <div className="sl-manual-search"><Search size={17}/><input aria-label="Buscar na Manual" value={query} onChange={e=>{setQuery(e.target.value);setSelected('');}} placeholder="Buscar função, equipamento, procedimento ou erro..."/></div>
+    <div className="sl-manual-layout">
+      <nav className="sl-manual-nav" aria-label="Seções da Manual">
         <b>MANUAL • {filtered.length} TÓPICOS</b>
         {filtered.map(section=>{const Icon=section.icon;return <button type="button" key={section.id} className={current?.id===section.id?'active':''} onClick={()=>setSelected(section.id)}><Icon size={16}/><span>{section.title}</span><ChevronRight size={15}/></button>;})}
         {!filtered.length&&<p>Nenhum tópico encontrado.</p>}
       </nav>
-      <article className="sl-wiki-article">
-        {current?<><div className="sl-wiki-kicker">MANUAL OPERACIONAL • SL MONITOR</div><h3>{current.title}</h3>{current.id==='tutorial-pratico'?<>
-          <div className="sl-wiki-guide-intro"><p><strong>Como usar este manual</strong></p><p>{current.content[0]}</p><p>{current.content[1]}</p><p><strong>Importante:</strong> {current.content[2].replace('Atenção: ','')}</p></div>
-          {tutorialSteps.map((step,index)=><section className="sl-wiki-step" key={step.title}><div className="sl-wiki-step-num">{String(index+1).padStart(2,'0')}</div><div><h4>{step.title}</h4><small>{step.area}</small><p>{step.purpose}</p><ol>{step.actions.map(action=><li key={action}>{action}</li>)}</ol><div className="sl-wiki-step-check"><strong>Conferência:</strong> {step.check}</div></div></section>)}
-          <div className="sl-wiki-example"><b>Exemplo de caminho óptico (ilustrativo)</b><code>POP A → Equipamento A / porta 1 → DIO A / porta 1 → FO-001 / fibra 01 → CEO-001 / fusão 01↔01 → FO-002 / fibra 01 → DIO B / porta 1 → Equipamento B / porta 1 → POP B</code></div>
-          <div className="sl-wiki-checklist"><h4>Checklist de encerramento</h4><ul>{['POPs e equipamentos conferidos','Cabos, capacidades e trechos revisados','Caixas CEO/SUB cadastradas','DIOs e terminações confirmados','Fusões preenchidas fibra por fibra','SFPs identificados nas duas pontas','RX do Zabbix validado em dBm ou marcado como não coletado','Topologia conferida com o projeto/campo'].map(item=><li key={item}>{item}</li>)}</ul></div>
+      <article className="sl-manual-article">
+        {current?<><div className="sl-manual-kicker">MANUAL OPERACIONAL • SL MONITOR</div><h3>{current.title}</h3>{current.id==='tutorial-pratico'?<>
+          <div className="sl-manual-guide-intro"><p><strong>Como usar este manual</strong></p><p>{current.content[0]}</p><p>{current.content[1]}</p><p><strong>Importante:</strong> {current.content[2].replace('Atenção: ','')}</p></div>
+          {tutorialSteps.map((step,index)=><section className="sl-manual-step" key={step.title}><div className="sl-manual-step-num">{String(index+1).padStart(2,'0')}</div><div><h4>{step.title}</h4><small>{step.area}</small><p>{step.purpose}</p><ol>{step.actions.map(action=><li key={action}>{action}</li>)}</ol><div className="sl-manual-step-check"><strong>Conferência:</strong> {step.check}</div></div></section>)}
+          <div className="sl-manual-example"><b>Exemplo de caminho óptico (ilustrativo)</b><code>POP A → Equipamento A / porta 1 → DIO A / porta 1 → FO-001 / fibra 01 → CEO-001 / fusão 01↔01 → FO-002 / fibra 01 → DIO B / porta 1 → Equipamento B / porta 1 → POP B</code></div>
+          <div className="sl-manual-checklist"><h4>Checklist de encerramento</h4><ul>{['POPs e equipamentos conferidos','Cabos, capacidades e trechos revisados','Caixas CEO/SUB cadastradas','DIOs e terminações confirmados','Fusões preenchidas fibra por fibra','SFPs identificados nas duas pontas','RX do Zabbix validado em dBm ou marcado como não coletado','Topologia conferida com o projeto/campo'].map(item=><li key={item}>{item}</li>)}</ul></div>
         </>:current.content.map((paragraph,index)=><p key={index}>{paragraph}</p>)}</>:<p>Nenhum conteúdo corresponde à busca.</p>}
-        <div className="sl-wiki-note"><ShieldCheck size={16}/><span>Use sempre dados confirmados em campo. Funções em desenvolvimento ou sem telemetria recebida estão identificadas no manual; não trate dados ausentes como falhas confirmadas.</span></div>
+        <div className="sl-manual-note"><ShieldCheck size={16}/><span>Use sempre dados confirmados em campo. Funções em desenvolvimento ou sem telemetria recebida estão identificadas no manual; não trate dados ausentes como falhas confirmadas.</span></div>
       </article>
     </div>
-    <div className="sl-wiki-footer">Manual do SL Monitor • SL Monitor v1.1.1 • Conteúdo baseado nas funções identificadas na branch develop • Revisão: 07/12/2026</div>
+    <div className="sl-manual-footer">Manual do SL Monitor • SL Monitor v1.1.1 • Conteúdo baseado nas funções identificadas na branch develop • Revisão: 07/12/2026</div>
   </section>;
 }
