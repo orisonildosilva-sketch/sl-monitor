@@ -573,3 +573,8 @@ Correções compatíveis e pequenas melhorias incrementam o PATCH (ex.: 1.0.1 �
 ## Versão 1.0.3 — 07/12/2026
 - Navegação do módulo Documentação de Backbone reorganizada em menu vertical à esquerda.
 - Atalhos permanecem acessíveis em coluna no desktop e se reorganizam em faixa horizontal em telas menores.
+
+
+## Versão 1.0.4 — 07/12/2026
+- Menu lateral reordenado em sequência recomendada de implantação: importar KMZ, cadastrar elementos, rotas backbone, DIOs, cabos e fibras, caixas e fusões, plano de fusão, enlaces ópticos e inventário.
+- Adicionados números de etapa e orientação para seguir a ordem de configuração.
