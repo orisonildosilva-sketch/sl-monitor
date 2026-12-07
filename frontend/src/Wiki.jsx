@@ -61,21 +61,10 @@ const sections = [
     'Exemplo prático: POP A/equipamento → cabo FO-001 → CEO-001 → cabo FO-002 → CEO-002 → cabo FO-003 → DIO do POP B → porta/SFP do equipamento de destino. Cadastre cada trecho e cada caixa intermediária; registre as fusões nas CEOs e as terminações nos DIOs.',
     'Importante: essa é a sequência operacional recomendada para evitar cadastros sem referência. Em redes já existentes, você pode cadastrar primeiro os elementos que já conhece e completar os vínculos depois. O sistema não deve presumir continuidade física nem criar fusões ou associações automaticamente. Faça a conferência em campo e mantenha dados desconhecidos como pendentes.'
   ]},
-  { id:'tutorial-pratico', title:'Tutorial prático — cadastrar um backbone do zero', icon:ClipboardList, content:[
-    'Objetivo: documentar um caminho óptico entre dois POPs sem presumir conexões que ainda não foram confirmadas. Antes de começar, tenha o KMZ/projeto, códigos dos cabos, capacidade de fibras, localização das caixas, identificação dos DIOs e dados das portas/SFPs.',
-    'PASSO 1 — Preparar o mapa: abra Mapa da rede ou Engenharia de Rede. Se tiver um KMZ de referência, use a opção de carregar somente as linhas como referência visual. Essa camada não grava ativos. Confira se o percurso corresponde ao levantamento de campo.',
-    'PASSO 2 — Cadastrar os POPs: crie ou confirme POP de origem e POP de destino. Informe código e nome padronizados e confira a posição no mapa. Evite criar duplicatas do mesmo site.',
-    'PASSO 3 — Cadastrar os equipamentos: associe os roteadores/switches aos POPs corretos. Confira host, IP de gerência e interfaces recebidas do Zabbix. O cadastro no SL Monitor não altera o equipamento nem o Zabbix.',
-    'PASSO 4 — Cadastrar o cabo: em Cabos e fibras, crie o registro com código único, capacidade real (por exemplo, 24 FO ou 72 FO), origem, destino, comprimento e estado. Desenhe ou associe o traçado geográfico correspondente. Se o trajeto tiver caixas intermediárias, não registre o cabo como se fosse um único trecho sem documentar essas passagens.',
-    'PASSO 5 — Cadastrar caixas CEO/SUB: crie cada caixa no local correto e confira código, tipo e capacidade. Uma CEO é usada para documentar emendas; uma SUB identifica a caixa subterrânea conforme o inventário. Não troque os tipos para contornar validações.',
-    'PASSO 6 — Cadastrar DIO e portas: no POP de destino (e também na origem, se aplicável), registre o DIO, posição/rack, portas e conector conforme a instalação real. Identifique qual cabo e fibra chegam a cada porta.',
-    'PASSO 7 — Registrar as fusões: abra o plano de fusão da CEO correspondente. Configure a capacidade e bandejas; depois registre individualmente cada fibra de entrada e sua fibra de saída. Confira as cores e a numeração com o padrão usado em campo. Salvar o grupo de saída não preenche automaticamente as fusões.',
-    'PASSO 8 — Cadastrar o enlace SFP: informe equipamento, interface/porta e módulo nas duas pontas. Confira tipo de fibra e comprimento de onda na etiqueta ou ficha técnica. Não selecione portas por aproximação de nome.',
-    'PASSO 9 — Associar monitoramento RX: localize no snapshot do Zabbix o item que representa a recepção óptica da porta correta. Associe somente se o item existir, estiver validado como RX/Receive e usar dBm. Sem item válido, mantenha Sem dados/Não coletado.',
-    'PASSO 10 — Conferir a topologia: registre as conexões físicas conhecidas e use Traçar caminho. Compare a sequência exibida com o projeto e com a documentação de campo. Corrija qualquer ponta, porta, cabo ou fibra divergente antes de considerar o caminho concluído.',
-    'CHECKLIST ANTES DE FINALIZAR: POPs corretos; equipamentos associados aos POPs; cabos com capacidade real; percurso revisado; caixas CEO/SUB identificadas; DIOs e portas conferidos; fusões preenchidas FO por FO; SFPs identificados nas duas pontas; item RX validado em dBm ou marcado como não coletado; caminho físico conferido.',
-    'EXEMPLO ILUSTRATIVO: POP A → equipamento A/porta 1 → DIO A/porta 1 → cabo FO-001/fibra 01 → CEO-001 (fusão 01↔01) → cabo FO-002/fibra 01 → DIO B/porta 1 → equipamento B/porta 1 → POP B. Substitua todos os códigos e números pelos dados reais da rede.',
-    'Se uma informação não estiver confirmada, deixe-a pendente e registre uma observação. O desenho no mapa, o cadastro de um grupo ou a associação de um item Zabbix não comprovam, isoladamente, continuidade física.'
+  { id:'tutorial-pratico', title:'Manual ilustrado — implantação de backbone', icon:ClipboardList, content:[
+    'Roteiro operacional para documentar um caminho óptico entre dois POPs. Siga a sequência e confirme cada etapa antes de avançar. Os exemplos são ilustrativos: use os códigos, capacidades e portas reais do projeto.',
+    'Pré-requisitos: projeto/KMZ ou levantamento de campo; identificação dos POPs e equipamentos; códigos e capacidade dos cabos; localização das caixas; identificação dos DIOs, portas e SFPs; plano de fusão disponível.',
+    'Atenção: o mapa, o inventário físico e o monitoramento são cadastros relacionados, mas não equivalentes. Desenhar uma linha não cria fusões; cadastrar um SFP não comprova continuidade; associar um item Zabbix não cria conexão física.'
   ]},
   { id:'cabos-fibras', title:'Inventário de cabos e fibras', icon:Cable, content:[
     'Na área Inventário físico do backbone, a aba Cabos e fibras permite consultar e cadastrar cabos ópticos. Registre código, nome, quantidade de fibras, origem/destino, estado, comprimento e observações conforme os campos apresentados.',
@@ -172,6 +161,19 @@ const sections = [
   ]}
 ];
 
+const tutorialSteps = [
+  { title:'Preparar o projeto e o mapa', area:'Mapa da rede / Engenharia de Rede', purpose:'Definir o caminho que será documentado antes de criar os registros.', actions:['Reúna o KMZ, projeto ou levantamento de campo.','Abra o mapa de engenharia e confira a região do trajeto.','Se usar o KMZ como guia, escolha a opção de referência somente de linhas.','Percorra visualmente a rota e identifique pontos de passagem e caixas.'], check:'A rota de referência corresponde ao levantamento. Lembre-se: a camada de referência é temporária e não cria ativos.' },
+  { title:'Cadastrar os POPs', area:'POPs e equipamentos', purpose:'Criar as duas pontas principais do caminho óptico.', actions:['Localize o POP de origem e o POP de destino.','Se já existirem, confira nome, código e localização.','Se não existirem, cadastre cada POP com identificação padronizada.','Evite duplicar o mesmo site com nomes diferentes.'], check:'Os dois POPs aparecem no inventário e estão identificados corretamente.' },
+  { title:'Associar os equipamentos ativos', area:'POPs e equipamentos / Zabbix', purpose:'Relacionar os roteadores ou switches às respectivas unidades.', actions:['Confirme que os hosts aparecem no último relatório do conector.','Associe cada equipamento ao POP correto.','Confira fabricante, modelo, IP de gerência e interfaces recebidas.','Não altere a configuração do Zabbix por este cadastro.'], check:'Cada equipamento está associado ao POP correto e as interfaces disponíveis foram conferidas.' },
+  { title:'Cadastrar os cabos e seus trechos', area:'Inventário físico do backbone → Cabos e fibras', purpose:'Documentar os cabos reais que formam o percurso.', actions:['Crie um registro para cada cabo/trecho com código único.','Informe a quantidade real de fibras, origem, destino, comprimento e estado conforme os campos disponíveis.','Associe o traçado geográfico ao cabo correto quando o fluxo solicitar.','Separe os trechos quando houver caixas intermediárias ou derivações.'], check:'Código, capacidade e pontas de cada cabo correspondem ao projeto e ao levantamento.' },
+  { title:'Cadastrar as caixas CEO e SUB', area:'Inventário físico → Caixas', purpose:'Marcar os pontos de emenda e passagem ao longo do trajeto.', actions:['Cadastre cada caixa na posição correta do mapa.','Informe código, nome, tipo e capacidade conforme o cadastro físico.','Use CEO para a caixa de emenda e SUB para a caixa subterrânea, conforme a instalação.','Confira se a caixa usada depois no plano de fusão é a mesma do inventário.'], check:'Todas as caixas intermediárias estão identificadas e classificadas corretamente.' },
+  { title:'Cadastrar DIOs e terminações', area:'Inventário físico → DIOs', purpose:'Registrar onde as fibras terminam nos POPs.', actions:['Cadastre ou localize o DIO no POP correspondente.','Informe identificação, rack/posição, portas e conectores conforme os campos disponíveis.','Relacione cabo e fibra à porta somente quando a terminação estiver confirmada.','Repita nas duas pontas quando aplicável.'], check:'As portas e terminações registradas conferem com a identificação física no rack.' },
+  { title:'Preencher o plano de fusão', area:'Plano de fusão das caixas de emenda', purpose:'Documentar fibra por fibra como a continuidade passa pela CEO.', actions:['Selecione a CEO correta e configure capacidade e bandejas.','Cadastre os grupos/derivações com nome, código e faixas de fibras, se necessário.','Preencha individualmente cabo/fibra de entrada e cabo/fibra de saída.','Confira numeração e cores conforme o padrão adotado pela equipe.','Salve e reabra o plano para conferir a gravação.'], check:'Cada fusão necessária está preenchida FO por FO. Cadastrar um grupo não cria as fusões automaticamente.' },
+  { title:'Cadastrar as pontas SFP', area:'Enlaces ópticos / SFP', purpose:'Relacionar as interfaces ativas que recebem e transmitem o enlace.', actions:['Cadastre o enlace com equipamento e porta de origem e de destino.','Informe a identificação do módulo SFP em cada ponta.','Confira tipo de fibra e comprimento de onda na etiqueta ou ficha técnica.','Revise os equipamentos e portas antes de salvar.'], check:'As duas pontas ativas estão identificadas sem suposições sobre portas ou módulos.' },
+  { title:'Vincular a leitura RX do Zabbix', area:'Enlaces ópticos / Monitoramento RX', purpose:'Associar a telemetria real à porta/SFP correspondente.', actions:['Localize no snapshot do Zabbix o item da porta correta.','Confirme que o item representa recepção (RX/Receive).','Confirme a unidade em dBm.','Salve o vínculo e confira se a leitura passa a ser exibida.'], check:'O item corresponde à porta e à direção corretas. Sem item válido, mantenha Sem dados/Não coletado.' },
+  { title:'Conferir a topologia ponta a ponta', area:'Topologia / Conexões físicas', purpose:'Verificar se todos os registros formam o caminho esperado.', actions:['Registre as conexões físicas conhecidas entre equipamentos, DIOs, cabos, fibras e caixas.','Use Traçar caminho para visualizar a sequência cadastrada.','Compare o resultado com o projeto e o levantamento de campo.','Corrija vínculos incompletos ou divergentes e repita a conferência.'], check:'O caminho exibido corresponde à rede documentada. Trechos ausentes não devem ser presumidos.' }
+];
+
 export default function Wiki() {
   const [query,setQuery]=useState('');
   const [selected,setSelected]=useState('inicio');
@@ -191,10 +193,28 @@ export default function Wiki() {
       .sl-wiki-nav>b{font-size:11px;letter-spacing:.08em;color:var(--muted,#64748b);padding:5px 8px 9px}
       .sl-wiki-nav button{display:flex;align-items:center;gap:9px;text-align:left;border:0;border-radius:8px;padding:9px 8px;background:transparent;color:inherit;cursor:pointer;font:inherit;font-size:13px}
       .sl-wiki-nav button span{flex:1}.sl-wiki-nav button:hover,.sl-wiki-nav button.active{background:var(--surface-muted,#eef3f8);color:var(--accent,#1769aa)}
-      .sl-wiki-article{min-height:340px;padding:24px;border:1px solid var(--border,#d8dee8);border-radius:12px;background:var(--surface,#fff)}
+      .sl-wiki-article{min-height:340px;padding:26px;border:1px solid var(--border,#d8dee8);border-radius:12px;background:var(--surface,#fff)}
       .sl-wiki-kicker{font-size:11px;letter-spacing:.1em;font-weight:700;color:var(--muted,#64748b)}
       .sl-wiki-article h3{font-size:23px;margin:9px 0 20px}
       .sl-wiki-article p{font-size:14px;line-height:1.75;margin:0 0 14px;color:var(--text,#263445)}
+      .sl-wiki-guide-intro{padding:17px 18px;border:1px solid var(--border,#d8dee8);border-left:4px solid var(--accent,#1769aa);border-radius:10px;background:var(--surface-muted,#f5f8fb);margin:0 0 20px}
+      .sl-wiki-guide-intro p{margin:0 0 8px}.sl-wiki-guide-intro p:last-child{margin:0}
+      .sl-wiki-step{display:grid;grid-template-columns:42px minmax(0,1fr);gap:14px;padding:18px 0;border-bottom:1px solid var(--border,#e2e8f0)}
+      .sl-wiki-step:last-child{border-bottom:0}
+      .sl-wiki-step-num{width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:var(--surface-muted,#eaf1f8);color:var(--accent,#1769aa);font-weight:800;font-size:15px}
+      .sl-wiki-step h4{font-size:16px;margin:0 0 5px;color:var(--text,#263445)}
+      .sl-wiki-step small{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--accent,#1769aa);margin-bottom:7px}
+      .sl-wiki-step p{margin:0 0 9px;font-size:13px}
+      .sl-wiki-step ol{margin:0;padding-left:19px}
+      .sl-wiki-step li{font-size:13px;line-height:1.65;margin:4px 0;color:var(--text,#263445)}
+      .sl-wiki-step-check{margin-top:11px;padding:10px 12px;border-radius:8px;background:var(--surface-muted,#f3f7f4);font-size:12px;line-height:1.55}
+      .sl-wiki-example{margin:20px 0;padding:16px;border:1px solid var(--border,#d8dee8);border-radius:10px}
+      .sl-wiki-example b{display:block;margin-bottom:8px;font-size:13px}
+      .sl-wiki-example code{display:block;white-space:normal;line-height:1.8;font-size:12px;color:var(--accent,#1769aa)}
+      .sl-wiki-checklist{margin:18px 0;padding:16px;border:1px solid var(--border,#d8dee8);border-radius:10px}
+      .sl-wiki-checklist h4{margin:0 0 10px;font-size:15px}
+      .sl-wiki-checklist ul{margin:0;padding-left:20px}
+      .sl-wiki-checklist li{font-size:13px;line-height:1.7;margin:4px 0}
       .sl-wiki-note{display:flex;gap:10px;align-items:flex-start;margin-top:26px;padding:13px;border-radius:9px;background:var(--surface-muted,#eef3f8);font-size:12px;line-height:1.5}
       .sl-wiki-footer{margin-top:15px;text-align:right;color:var(--muted,#64748b);font-size:11px}
       @media(max-width:760px){.sl-wiki-layout{grid-template-columns:1fr}.sl-wiki-nav{position:static;max-height:230px}.sl-wiki-article{padding:17px}.sl-wiki-article h3{font-size:20px}}
@@ -208,7 +228,12 @@ export default function Wiki() {
         {!filtered.length&&<p>Nenhum tópico encontrado.</p>}
       </nav>
       <article className="sl-wiki-article">
-        {current?<><div className="sl-wiki-kicker">MANUAL OPERACIONAL • SL MONITOR</div><h3>{current.title}</h3>{current.content.map((paragraph,index)=><p key={index}>{paragraph}</p>)}</>:<p>Nenhum conteúdo corresponde à busca.</p>}
+        {current?<><div className="sl-wiki-kicker">MANUAL OPERACIONAL • SL MONITOR</div><h3>{current.title}</h3>{current.id==='tutorial-pratico'?<>
+          <div className="sl-wiki-guide-intro"><p><strong>Como usar este manual</strong></p><p>{current.content[0]}</p><p>{current.content[1]}</p><p><strong>Importante:</strong> {current.content[2].replace('Atenção: ','')}</p></div>
+          {tutorialSteps.map((step,index)=><section className="sl-wiki-step" key={step.title}><div className="sl-wiki-step-num">{String(index+1).padStart(2,'0')}</div><div><h4>{step.title}</h4><small>{step.area}</small><p>{step.purpose}</p><ol>{step.actions.map(action=><li key={action}>{action}</li>)}</ol><div className="sl-wiki-step-check"><strong>Conferência:</strong> {step.check}</div></div></section>)}
+          <div className="sl-wiki-example"><b>Exemplo de caminho óptico (ilustrativo)</b><code>POP A → Equipamento A / porta 1 → DIO A / porta 1 → FO-001 / fibra 01 → CEO-001 / fusão 01↔01 → FO-002 / fibra 01 → DIO B / porta 1 → Equipamento B / porta 1 → POP B</code></div>
+          <div className="sl-wiki-checklist"><h4>Checklist de encerramento</h4><ul>{['POPs e equipamentos conferidos','Cabos, capacidades e trechos revisados','Caixas CEO/SUB cadastradas','DIOs e terminações confirmados','Fusões preenchidas fibra por fibra','SFPs identificados nas duas pontas','RX do Zabbix validado em dBm ou marcado como não coletado','Topologia conferida com o projeto/campo'].map(item=><li key={item}>{item}</li>)}</ul></div>
+        </>:current.content.map((paragraph,index)=><p key={index}>{paragraph}</p>)}</>:<p>Nenhum conteúdo corresponde à busca.</p>}
         <div className="sl-wiki-note"><ShieldCheck size={16}/><span>Use sempre dados confirmados em campo. Funções em desenvolvimento ou sem telemetria recebida estão identificadas no manual; não trate dados ausentes como falhas confirmadas.</span></div>
       </article>
     </div>
