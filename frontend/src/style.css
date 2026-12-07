@@ -16,7 +16,7 @@
 @media(max-width:700px){.map-tools{align-items:stretch}.map-tools .refresh{width:100%}.map-panel .network-map{min-height:360px}}
 
 /* Engenharia de rede FTTx / ponto a ponto */
-.engineering-map{width:100%;height:min(62vh,620px);min-height:380px;border:1px solid #dce5ed;border-radius:10px;background:#e8edf2;overflow:hidden}
+.engineering-map{width:100%;height:min(82vh,980px);min-height:620px;border:1px solid #dce5ed;border-radius:10px;background:#e8edf2;overflow:hidden}
 .engineering-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
 .engineering-card{border:1px solid #e4eaf0;border-radius:10px;padding:18px;margin-top:16px;background:#fff;min-width:0}
 .engineering-grid .engineering-card{margin-top:0}
@@ -40,7 +40,7 @@
 
 
 /* FiberDocs-style engineering map filters */
-.engineering-workspace{display:flex;min-height:560px;height:min(72vh,820px);border:1px solid #d5dde4;border-radius:12px;overflow:hidden;background:#e8edf1;margin:14px 0 18px}
+.engineering-workspace{display:flex;min-height:720px;height:min(88vh,1100px);border:1px solid #d5dde4;border-radius:12px;overflow:hidden;background:#e8edf1;margin:14px 0 18px}
 .engineering-filter-rail{width:48px;flex:0 0 48px;background:#f8fafb;border-right:1px solid #d3dce2;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 4px}
 .engineering-filter-rail button{width:38px;height:40px;border:0;border-radius:8px;background:transparent;color:#174d57;font-size:21px;cursor:pointer}
 .engineering-filter-rail button:hover{background:#e5f0f1}
