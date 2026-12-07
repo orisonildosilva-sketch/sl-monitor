@@ -125,7 +125,26 @@ O clique no marcador de caixa de emenda no mapa deve selecionar a caixa correspo
 
 O cadastro de cabos registra código, nome, tipo, quantidade de fibras, origem, destino, estado, comprimento e observações. O desenho da rota é um elemento geográfico separado do inventário de cabo; confirmar a associação entre ambos quando aplicável.
 
-### 5.5 Rotas MPLS
+### 5.6 Ficha técnica profissional de backbone — documentação PTP / FTTx
+
+A tela **Engenharia PTP / FTTx — documentação profissional de backbone** mantém fichas técnicas para circuitos BACKBONE e enlaces PTP. A ficha usa o armazenamento JSONB já existente em `network_engineering_documents`, com `schema_version: 2`; não exige migração de banco para os novos campos.
+
+Grupos disponíveis na interface:
+- **Identificação e operação:** código do circuito, meio físico (fibra, rádio, misto ou Ethernet), estado operacional, prioridade, origem/destino, POP A/B, capacidade, banda contratada e distância.
+- **Equipamentos e interfaces:** fabricante, modelo, equipamento e interface em cada ponta, MTU e VLAN.
+- **Endereçamento:** IPs, máscara/prefixo e gateways das duas pontas.
+- **Fibra óptica:** identificação do cabo, quantidade e número da fibra, cor e tipo de conector em cada ponta.
+- **Rádio PTP:** fabricante/modelo, frequência, canal, largura de canal, polarização, potência TX, ganho e altura das antenas, modulação, sinal recebido A/B e capacidade esperada.
+- **Redundância e operação:** tipo de proteção, rota alternativa, SLA, fornecedor, contrato, ativação, revisão e contato de suporte.
+- **Notas de engenharia:** topologia/caminho físico, observações operacionais, histórico de alterações e referências/anexos.
+
+A biblioteca permite pesquisar por circuito, POP, IP e equipamento; filtrar por estado; abrir detalhes; editar; duplicar como novo registro; imprimir a ficha; e remover com confirmação. A validação impede origem/destino iguais, VLAN fora de 1–4094, capacidade não positiva e distância negativa. A impressão usa a janela do navegador e pode exigir permissão de pop-ups.
+
+**Compatibilidade:** documentos antigos continuam sendo carregados com os campos existentes; campos novos ficam vazios quando não foram preenchidos. Rotas MPLS com `data.kind='BACKBONE_ROUTE'` não entram nesta biblioteca e não são editadas/excluídas por ela. O backend continua usando `POST /documents`, `PUT /documents/{id}/manage` e `DELETE /documents/{id}/manage` para os registros PTP/BACKBONE.
+
+**Limitação atual:** a ficha documenta os dados declarados pelo operador. Ela não comprova automaticamente a continuidade física, não mede OTDR, não calcula enlace de rádio nem sincroniza todos os parâmetros com o Zabbix. Valores não coletados devem permanecer em branco e ser validados em campo.
+
+## 5.5 Rotas MPLS
 
 As rotas devem usar equipamentos do inventário associados aos hosts do Zabbix. Pontos passivos e trechos físicos precisam ser documentados na topologia; não tratar uma sequência de PEs como prova de continuidade física do cabo.
 
@@ -228,6 +247,7 @@ Sempre que uma alteração for feita no projeto:
 
 ### Histórico de alterações
 
+| 07/12/2026 | `847c5e7`, `962e24f`, `04a0672` | Criada a biblioteca profissional de documentação de backbone com formulários por categoria, campos de fibra/rádio/IP/VLAN/interfaces, busca, filtros, detalhes, edição, duplicação, impressão e exclusão confirmada; integrada à tela de Engenharia. |
 | Data | Commit | Alteração |
 |---|---|---|
 | 06/12/2026 | Inicial | Criação da Wiki técnica consolidando arquitetura, inventário backbone, DIO, plano de fusão, Zabbix, APIs e fluxo de desenvolvimento. |
