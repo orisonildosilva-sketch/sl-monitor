@@ -27,7 +27,7 @@ export default function NetworkEngineering({ onBack }) {
   const [dioPortForm,setDioPortForm]=useState({number:1,connection_id:'',manual_id:false,fiber_id:'',switch_id:'',switch_port_id:'',switch_port_manual:''});
   const [dioSwitchPorts,setDioSwitchPorts]=useState([]);
   const [selectedCeoId,setSelectedCeoId]=useState('');
-  const [ceoPlan,setCeoPlan]=useState({fiber_count:12,tray_count:1,notes:'',fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
+  const [ceoPlan,setCeoPlan]=useState({fiber_count:12,tray_count:1,notes:'',branches:[],fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
   const [fiberTab,setFiberTab]=useState('topologia');
   const [topologyConnections,setTopologyConnections]=useState([]);
   const [traceFrom,setTraceFrom]=useState('');
@@ -539,8 +539,8 @@ export default function NetworkEngineering({ onBack }) {
   function selectCeo(id){
     setSelectedCeoId(id);
     const saved=ceoPlans.find(p=>p.asset_id===id);
-    if(saved?.data){const d=saved.data;setCeoPlan({fiber_count:d.fiber_count||12,tray_count:d.tray_count||1,notes:d.notes||'',fibers:Array.from({length:d.fiber_count||12},(_,i)=>({number:i+1,status:'UNKNOWN',...(d.fibers||[]).find(f=>f.number===i+1)}))});}
-    else setCeoPlan({fiber_count:12,tray_count:1,notes:'',fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN',cable_in:'',fiber_in:'',cable_out:'',fiber_out:'',splice_notes:''}))});
+    if(saved?.data){const d=saved.data;setCeoPlan({fiber_count:d.fiber_count||12,tray_count:d.tray_count||1,notes:d.notes||'',branches:Array.isArray(d.branches)?d.branches:[],fibers:Array.from({length:d.fiber_count||12},(_,i)=>({number:i+1,status:'UNKNOWN',...(d.fibers||[]).find(f=>f.number===i+1)}))});}
+    else setCeoPlan({fiber_count:12,tray_count:1,notes:'',branches:[],fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN',cable_in:'',fiber_in:'',cable_out:'',fiber_out:'',splice_notes:''}))});
   }
   function changeCeoFiberCount(count){
     setCeoPlan(old=>({ ...old, fiber_count:count, fibers:Array.from({length:count},(_,i)=>old.fibers?.[i]||({number:i+1,status:'UNKNOWN',cable_in:'',fiber_in:'',cable_out:'',fiber_out:'',splice_notes:''})) }));
@@ -787,6 +787,35 @@ export default function NetworkEngineering({ onBack }) {
           </select>
         </label>
       </div>
+      {selectedCeoId&&<div className="engineering-card" style={{marginTop:14}}>
+        <h4>Distribuição de cabos de saída por grupos</h4>
+        <p>Cadastre cada derivação do cabo principal. Exemplo: entrada 72 FO distribuída em três cabos de 12 FO, com fibras de entrada e saída identificadas individualmente. A configuração é editável e não cria fusões sem confirmação.</p>
+        <div className="engineering-two">
+          <label>Adicionar grupo de saída<input id="ceo-branch-name" placeholder="Ex.: Região A / Cabo 01"/></label>
+          <label>Código do cabo de saída<input id="ceo-branch-cable" placeholder="Ex.: FO-REG-A-12F"/></label>
+          <label>Primeira fibra da entrada<input id="ceo-branch-in" type="number" min="1" max="576" defaultValue="1"/></label>
+          <label>Primeira fibra do cabo de saída<input id="ceo-branch-out" type="number" min="1" max="576" defaultValue="1"/></label>
+          <label>Quantidade de fibras<input id="ceo-branch-count" type="number" min="1" max="576" defaultValue="12"/></label>
+        </div>
+        <button type="button" className="refresh" onClick={()=>{
+          const name=document.getElementById('ceo-branch-name')?.value?.trim();
+          const cable=document.getElementById('ceo-branch-cable')?.value?.trim();
+          const inputStart=Number(document.getElementById('ceo-branch-in')?.value||1);
+          const outputStart=Number(document.getElementById('ceo-branch-out')?.value||1);
+          const count=Number(document.getElementById('ceo-branch-count')?.value||12);
+          if(!name||!cable||inputStart<1||outputStart<1||count<1){setError('Informe grupo, código do cabo e faixas válidas.');return;}
+          const branch={id:'BR-'+Date.now(),name,cable_code:cable,input_start:inputStart,output_start:outputStart,fiber_count:count};
+          setCeoPlan(old=>({...old,branches:[...(old.branches||[]),branch]}));
+          ['ceo-branch-name','ceo-branch-cable'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+          setMessage('Grupo de saída adicionado. Confira as faixas antes de salvar o plano.');
+        }}>Adicionar cabo / grupo</button>
+        {(ceoPlan.branches||[]).map(branch=><div key={branch.id} className="engineering-record">
+          <b>{branch.name} · {branch.cable_code}</b>
+          <span>Entrada FO {branch.input_start}–{branch.input_start+branch.fiber_count-1} → Saída FO {branch.output_start}–{branch.output_start+branch.fiber_count-1} · {branch.fiber_count} fibras</span>
+          <button type="button" className="refresh" onClick={()=>setCeoPlan(old=>({...old,branches:old.branches.filter(x=>x.id!==branch.id)}))}>Remover grupo</button>
+        </div>)}
+        <button type="button" className="ceo-generate-button" onClick={()=>setCeoPlan(old=>({...old,fiber_count:Math.max(old.fiber_count,72),fibers:Array.from({length:Math.max(old.fiber_count,72)},(_,i)=>old.fibers?.[i]||({number:i+1,status:'UNKNOWN',cable_in:'',fiber_in:'',cable_out:'',fiber_out:'',splice_notes:''}))}))}>Preparar entrada de 72 fibras</button>
+      </div>}
       {selectedCeoId&&<div className="ceo-fusion-diagram">
         <div className="ceo-diagram-head"><b>{ceoAssets.find(c=>c.id===selectedCeoId)?.code} — {ceoAssets.find(c=>c.id===selectedCeoId)?.name}</b><span>{ceoPlan.fiber_count} FO · {ceoPlan.tray_count} bandeja(s)</span></div>
         {Array.from({length:ceoPlan.tray_count},(_,tray)=><div className="ceo-tray" key={tray}>
