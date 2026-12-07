@@ -711,3 +711,9 @@ tbody tr:hover{background:#f6f9fc}
 .engineering-menu-subitems{display:flex;flex-direction:column;gap:3px;padding:3px 7px 8px 42px}
 .engineering-menu-subitems button{width:100%;min-height:32px;padding:7px 8px;border:0;border-left:2px solid rgba(23,105,170,.2);border-radius:0 6px 6px 0;background:transparent;color:var(--sl-text,#526273);font-size:11px;font-weight:550;text-align:left;cursor:pointer;line-height:1.35}
 .engineering-menu-subitems button:hover{border-left-color:#1769aa;background:rgba(23,105,170,.07);color:#1769aa}
+
+/* Dicas de uso nativas ao passar o mouse nos menus e submenus */
+.engineering-menu-group>summary[title],.engineering-menu-subitems button[title]{cursor:help}
+@media (hover:hover){
+  .engineering-menu-group>summary[title]:hover,.engineering-menu-subitems button[title]:hover{filter:brightness(.96)}
+}
