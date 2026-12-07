@@ -1,14 +1,14 @@
-# Wiki técnica — SL Monitor
+# Manual técnica — SL Monitor
 
 > **Projeto:** Sem Limite Telecom · **Escopo:** documentação e monitoramento de backbone  
 > **Repositório:** `orisonildosilva-sketch/sl-monitor` · **Branch de trabalho:** `develop`  
 > **Última revisão desta página:** 07/12/2026
 
-Esta Wiki é a referência operacional do projeto. Ela deve acompanhar a implementação real do código, não apenas o planejamento. Sempre que uma alteração mudar telas, fluxos, APIs, dados, integrações, segurança ou implantação, atualizar esta Wiki e o histórico de alterações no mesmo conjunto de commits.
+Esta Manual é a referência operacional do projeto. Ela deve acompanhar a implementação real do código, não apenas o planejamento. Sempre que uma alteração mudar telas, fluxos, APIs, dados, integrações, segurança ou implantação, atualizar esta Manual e o histórico de alterações no mesmo conjunto de commits.
 
-## Acesso à Wiki dentro do SL Monitor
+## Acesso à Manual dentro do SL Monitor
 
-A documentação também está disponível dentro da aplicação: no menu lateral, selecionar **Wiki técnica**. A tela `frontend/src/Wiki.jsx` apresenta os tópicos por seção, pesquisa textual e histórico de atualizações. O conteúdo deve acompanhar este documento e ser atualizado junto com as alterações funcionais.
+A documentação também está disponível dentro da aplicação: no menu lateral, selecionar **Manual técnica**. A tela `frontend/src/Manual.jsx` apresenta os tópicos por seção, pesquisa textual e histórico de atualizações. O conteúdo deve acompanhar este documento e ser atualizado junto com as alterações funcionais.
 
 ## 1. Objetivo e escopo
 
@@ -334,7 +334,7 @@ O responsável pelo cadastro deve registrar quem conferiu, quando conferiu e qua
 - `backend/app/`: API, regras de negócio e integração.
 - `database/`: migrações e estrutura de dados.
 - `connector/`: agente/conector local.
-- `docs/`: Wiki, arquitetura e procedimentos.
+- `docs/`: Manual, arquitetura e procedimentos.
 - `.github/workflows/`: validações automatizadas.
 
 ## 9. Desenvolvimento, testes e publicação
@@ -347,7 +347,7 @@ O responsável pelo cadastro deve registrar quem conferiu, quando conferiu e qua
 6. Verificar workflows do GitHub.
 7. Confirmar deploy DEV no Railway antes de dizer que está publicado.
 8. Testar o fluxo funcional no DEV, não apenas a compilação.
-9. Atualizar esta Wiki e o histórico de alterações no mesmo commit ou em commit documental imediatamente associado.
+9. Atualizar esta Manual e o histórico de alterações no mesmo commit ou em commit documental imediatamente associado.
 10. Só promover para produção mediante autorização e revisão.
 
 ### URLs DEV conhecidas
@@ -372,11 +372,11 @@ A existência de código não significa que a função esteja operacional em pro
 | Alarmes e gráficos históricos completos | Não declarar concluídos sem verificação específica |
 | Exportação KMZ | Endpoint de exportação presente no backend |
 
-## 11. Padrão obrigatório para manter esta Wiki atualizada
+## 11. Padrão obrigatório para manter esta Manual atualizada
 
 Sempre que uma alteração for feita no projeto:
 
-- atualizar a seção correspondente desta Wiki;
+- atualizar a seção correspondente desta Manual;
 - registrar a mudança no histórico abaixo;
 - documentar novos endpoints, campos, validações e efeitos sobre dados;
 - registrar testes executados e seus resultados reais;
@@ -388,12 +388,12 @@ Sempre que uma alteração for feita no projeto:
 
 | Data | Commit | Alteração |
 |---|---|---|
-| 07/12/2026 | `ab8e2fa` | Manual da Wiki ampliado com procedimentos detalhados de implantação, mapa, importação KMZ/KML, cabos, CEO/SUB, DIO/portas, plano de fusão, topologia, SFP/RX, rotas MPLS e validação operacional. |\n| 07/12/2026 | `847c5e7`, `962e24f`, `04a0672` | Criada a biblioteca profissional de documentação de backbone com formulários por categoria, campos de fibra/rádio/IP/VLAN/interfaces, busca, filtros, detalhes, edição, duplicação, impressão e exclusão confirmada; integrada à tela de Engenharia. |
-| 06/12/2026 | Inicial | Criação da Wiki técnica consolidando arquitetura, inventário backbone, DIO, plano de fusão, Zabbix, APIs e fluxo de desenvolvimento. |
+| 07/12/2026 | `ab8e2fa` | Manual da Manual ampliado com procedimentos detalhados de implantação, mapa, importação KMZ/KML, cabos, CEO/SUB, DIO/portas, plano de fusão, topologia, SFP/RX, rotas MPLS e validação operacional. |\n| 07/12/2026 | `847c5e7`, `962e24f`, `04a0672` | Criada a biblioteca profissional de documentação de backbone com formulários por categoria, campos de fibra/rádio/IP/VLAN/interfaces, busca, filtros, detalhes, edição, duplicação, impressão e exclusão confirmada; integrada à tela de Engenharia. |
+| 06/12/2026 | Inicial | Criação da Manual técnica consolidando arquitetura, inventário backbone, DIO, plano de fusão, Zabbix, APIs e fluxo de desenvolvimento. |
 | 06/12/2026 | Em desenvolvimento | Adicionada edição do nome do elemento diretamente pela janela aberta ao clicar no marcador do mapa; atualização restrita ao campo nome. |
 | 06/12/2026 | `89ccb9eff423fbae2b6e83aa1ed3931f715a49c1` | Barra superior do mapa reorganizada com botões nomeados, ícones legíveis, quebra automática de linha e instruções de uso para pontos e traçados. |
 | 06/12/2026 | `4d56f1e3c71718bc051d6cb9db5561ad042ed351` | Corrigido conflito de CSS que reduzia os botões da barra do mapa a 34 px e sobrepunha os rótulos; aplicada largura automática e quebra responsiva. |
-| 06/12/2026 | `24264fccce45b92ce7bcaf868b03f906f003c368` | Wiki interna do sistema atualizada com histórico da correção visual e acesso pelo menu Wiki técnica. |\n| 06/12/2026 | `c640558`, `cc7d72a`, `0a38ce2` | Wiki técnica integrada ao frontend do SL Monitor, com entrada própria no menu lateral, busca por conteúdo, navegação por tópicos e layout responsivo. |
+| 06/12/2026 | `24264fccce45b92ce7bcaf868b03f906f003c368` | Manual interna do sistema atualizada com histórico da correção visual e acesso pelo menu Manual técnica. |\n| 06/12/2026 | `c640558`, `cc7d72a`, `0a38ce2` | Manual técnica integrada ao frontend do SL Monitor, com entrada própria no menu lateral, busca por conteúdo, navegação por tópicos e layout responsivo. |
 
 
 ## Identidade visual do sistema
@@ -657,7 +657,7 @@ Na versão documentada, a tela informa que o módulo ainda está em desenvolvime
 - Não inventar potência, status, conexões ou rotas.
 - Conferir vínculos antes de excluir qualquer ativo.
 - Após salvar, atualizar/reabrir a tela e conferir a persistência.
-- Atualizar esta Wiki sempre que menus, campos, APIs ou fluxos mudarem.
+- Atualizar esta Manual sempre que menus, campos, APIs ou fluxos mudarem.
 
 
 ## Atualização — Plano de fusão com distribuição individual (07/12/2026)
@@ -715,7 +715,7 @@ As demais fibras podem permanecer sem destino ou ser atribuídas individualmente
 A partir da versão 1.0.1, toda atualização funcional do SL Monitor deve:
 - Incrementar a versão do frontend em `frontend/package.json` seguindo versionamento semântico.
 - Atualizar a identificação de versão exibida no rodapé da aplicação, incluindo data.
-- Atualizar esta Wiki e o histórico de alterações com resumo do que mudou.
+- Atualizar esta Manual e o histórico de alterações com resumo do que mudou.
 - Validar build e deploy no ambiente `develop` antes de considerar a atualização entregue.
 - Manter `main`/produção sem alterações até autorização explícita.
 
@@ -776,10 +776,10 @@ Correções compatíveis e pequenas melhorias incrementam o PATCH (ex.: 1.0.1 �
 - Exclusões restritas aos registros selecionados; operações protegidas contra remoção de documentos de inventário e rotas MPLS.
 
 
-## Wiki — sequência de cadastro da rede — 07/12/2026
+## Manual — sequência de cadastro da rede — 07/12/2026
 - Incluído guia operacional em etapas: POPs/equipamentos, percurso e cabos, caixas CEO/SUB, DIOs, plano de fusão, enlaces SFP e topologia física.
 - Adicionado exemplo de caminho óptico ponta a ponta e alerta para não presumir fusões ou conexões não confirmadas.
-- Atualizada a Wiki exibida no frontend e o documento docs/WIKI.md.
+- Atualizada a Manual exibida no frontend e o documento docs/WIKI.md.
 
 
 # Tutorial prático — cadastrar um backbone do zero
