@@ -817,18 +817,23 @@ export default function NetworkEngineering({ onBack }) {
           <label>Quantidade de fibras neste grupo<input id="ceo-branch-count" type="number" min="1" max="12" defaultValue="12"/></label>
         </div>
         <button type="button" className="ceo-branch-add" onClick={()=>{
-          const name=document.getElementById('ceo-branch-name')?.value?.trim();
-          const cable=document.getElementById('ceo-branch-cable')?.value?.trim();
-          const inputStart=Number(document.getElementById('ceo-branch-in')?.value||1);
-          const outputStart=Number(document.getElementById('ceo-branch-out')?.value||1);
-          const count=Number(document.getElementById('ceo-branch-count')?.value||12);
-          if(!name||!cable||!Number.isInteger(inputStart)||!Number.isInteger(outputStart)||!Number.isInteger(count)||inputStart<1||outputStart<1||count<1){setError('Preencha o nome, o código e as faixas de fibras.');return;}
+          const fieldIds=['ceo-branch-name','ceo-branch-cable','ceo-branch-in','ceo-branch-out','ceo-branch-count'];
+          const fields=fieldIds.map(id=>document.getElementById(id));
+          const raw=fields.map(el=>String(el?.value??'').trim());
+          fields.forEach((el,index)=>{if(el){el.classList.toggle('ceo-field-invalid',!raw[index]);el.setAttribute('aria-invalid',raw[index]?'false':'true');}});
+          const missing=fields.findIndex((el,index)=>!raw[index]);
+          if(missing!==-1){setError('Não foi possível adicionar a derivação. Preencha todos os campos obrigatórios destacados em vermelho.');fields[missing]?.focus();return;}
+          const name=raw[0],cable=raw[1];
+          const inputStart=Number(raw[2]),outputStart=Number(raw[3]),count=Number(raw[4]);
+          if(!Number.isInteger(inputStart)||!Number.isInteger(outputStart)||!Number.isInteger(count)||inputStart<1||outputStart<1||count<1){fields.slice(2).forEach(el=>el?.classList.add('ceo-field-invalid'));setError('Confira os campos numéricos: informe números inteiros maiores que zero.');return;}
+          setError('');
           if(inputStart+count-1>ceoPlan.fiber_count){setError('A faixa de entrada ultrapassa a capacidade do cabo principal.');return;}
           if(outputStart+count-1>12){setError('A faixa de saída ultrapassa as 12 fibras do cabo derivado.');return;}
           const overlap=(ceoPlan.branches||[]).some(b=>inputStart<=b.input_start+b.fiber_count-1&&inputStart+count-1>=b.input_start);
           if(overlap){setError('Uma ou mais fibras de entrada já estão atribuídas a outro grupo.');return;}
           const branch={id:'BR-'+Date.now(),name,cable_code:cable,input_start:inputStart,output_start:outputStart,fiber_count:count};
           setCeoPlan(old=>({...old,branches:[...(old.branches||[]),branch]}));
+          fields.forEach(el=>{if(el){el.classList.remove('ceo-field-invalid');el.setAttribute('aria-invalid','false');}});
           ['ceo-branch-name','ceo-branch-cable'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
           setMessage('Derivação adicionada. Confira a distribuição antes de salvar o plano.');
         }}>+ Adicionar derivação</button>
