@@ -161,7 +161,7 @@ export default function NetworkEngineering({ onBack }) {
                   if(duplicate){setError('Este ID já está em uso. Gere outro ou informe um ID diferente.');input?.focus();return;}
                   button.disabled=true;button.textContent='Salvando...';
                   try{
-                    const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:nextCode})});
+                    const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:nextCode,name:String(item.name||item.code||nextCode).trim()})});
                     const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao atualizar ID da caixa.');
                     editor.close();setMessage('ID da caixa atualizado: '+nextCode);await loadData();
                   }catch(error){setError(error.message||'Falha ao atualizar ID da caixa.');button.disabled=false;button.textContent='Salvar ID';}
