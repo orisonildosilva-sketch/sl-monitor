@@ -568,3 +568,8 @@ Correções compatíveis e pequenas melhorias incrementam o PATCH (ex.: 1.0.1 �
 - Formulário dividido em identificação da derivação, faixas de fibras e lista de grupos cadastrados.
 - Melhorada a leitura das faixas de entrada e saída e das ações de remoção.
 - Mantida a regra de não criar fusões automaticamente.
+
+
+## Versão 1.0.3 — 07/12/2026
+- Navegação do módulo Documentação de Backbone reorganizada em menu vertical à esquerda.
+- Atalhos permanecem acessíveis em coluna no desktop e se reorganizam em faixa horizontal em telas menores.
