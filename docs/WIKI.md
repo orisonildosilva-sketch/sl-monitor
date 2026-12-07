@@ -2,7 +2,7 @@
 
 > **Projeto:** Sem Limite Telecom · **Escopo:** documentação e monitoramento de backbone  
 > **Repositório:** `orisonildosilva-sketch/sl-monitor` · **Branch de trabalho:** `develop`  
-> **Última revisão desta página:** 06/12/2026
+> **Última revisão desta página:** 07/12/2026
 
 Esta Wiki é a referência operacional do projeto. Ela deve acompanhar a implementação real do código, não apenas o planejamento. Sempre que uma alteração mudar telas, fluxos, APIs, dados, integrações, segurança ou implantação, atualizar esta Wiki e o histórico de alterações no mesmo conjunto de commits.
 
@@ -499,3 +499,53 @@ Na versão documentada, a tela informa que o módulo ainda está em desenvolvime
 - Conferir vínculos antes de excluir qualquer ativo.
 - Após salvar, atualizar/reabrir a tela e conferir a persistência.
 - Atualizar esta Wiki sempre que menus, campos, APIs ou fluxos mudarem.
+
+
+## Atualização — Plano de fusão com distribuição individual (07/12/2026)
+
+A interface do plano de fusão na branch `develop` recebeu campos para documentar derivações do cabo principal para cabos de saída independentes.
+
+### Cadastro dos cabos de saída
+
+- Cada grupo de saída recebe nome e código próprios.
+- O operador informa a primeira fibra do cabo de entrada, a primeira fibra do cabo de saída e a quantidade de fibras do grupo.
+- A interface valida se a faixa de entrada cabe na capacidade configurada do cabo principal.
+- A interface valida se a faixa de saída cabe no limite de 12 fibras por cabo de saída neste fluxo.
+- A interface impede sobreposição de faixas de fibras de entrada entre grupos cadastrados.
+- A lista de grupos pode ser revisada e removida antes de salvar o plano.
+- A ação **Preparar entrada de 72 fibras** amplia o plano para 72 posições, sem criar fusões automaticamente.
+
+### Preenchimento fibra por fibra
+
+Para cada fibra do cabo principal, o operador pode preencher:
+1. Cabo de entrada e número da fibra de entrada.
+2. Cabo de saída escolhido entre os grupos cadastrados, ou deixar sem atribuição para reserva/disponível.
+3. Número da fibra de saída, de 1 a 12.
+4. Estado da fibra, ID da fusão, observação e campos de medição disponíveis na tela.
+
+Antes de salvar, a interface verifica se há destino repetido no mesmo cabo de saída e se toda fibra atribuída a um cabo possui número de saída válido. O plano é enviado ao endpoint existente `POST /api/v1/network/engineering/fiber/ceo-plans`, no objeto `data`, junto com os demais campos do plano.
+
+**Importante — limite da implementação documentada:** o cadastro de grupos e o preenchimento individual são campos de documentação do plano. A inclusão de um grupo não preenche automaticamente as 12 fusões correspondentes; o operador ainda deve informar as fusões fibra por fibra. A interface não comprova, por si só, continuidade física ou medição óptica.
+
+### Exemplo de uso
+
+Cabo principal de 72 FO e três saídas de 12 FO:
+- FO 01 da entrada → Cabo Norte, FO 01.
+- FO 02 da entrada → Cabo Sul, FO 02.
+- FO 03 da entrada → Cabo Leste, FO 01.
+
+As demais fibras podem permanecer sem destino ou ser atribuídas individualmente conforme o projeto real. O exemplo não é uma regra automática de distribuição.
+
+### Estado de publicação
+
+- **Implementado no código:** commit `deca04f116011291da44cf66840aba146f185ef5` na branch `develop`.
+- **Deploy DEV:** em compilação na última verificação; ainda não confirmado como concluído.
+- **Teste funcional e persistência após reabrir:** pendentes.
+- **Produção:** não alterada; `main` permanece fora deste trabalho.
+
+### Histórico de alterações — complemento
+
+| Data | Commit | Alteração |
+|---|---|---|
+| 07/12/2026 | `4d2192e44354f10f0ecf3e1e47b2d8daa1866f0f` | Incluídos grupos de cabos de saída no plano de fusão, com nome, código e faixas de fibras. |
+| 07/12/2026 | `deca04f116011291da44cf66840aba146f185ef5` | Incluído preenchimento individual de fibras, seleção do cabo de saída, número da fibra de destino e validação de faixas/destinos duplicados. |
