@@ -432,53 +432,85 @@ function OtdrRemoteTest() {
   const [averaging,setAveraging]=useState('Auto');
   const [connector,setConnector]=useState('SC/APC');
   const [notes,setNotes]=useState('');
+  const [exfoAddress,setExfoAddress]=useState('');
+  const [exfoPorts,setExfoPorts]=useState('16');
+  const [anritsuPop,setAnritsuPop]=useState('');
+  const [anritsuModule,setAnritsuModule]=useState('');
+  const [anritsuAddress,setAnritsuAddress]=useState('');
+  const [anritsuWavelength,setAnritsuWavelength]=useState('1310 / 1550');
+  const [opticalPath,setOpticalPath]=useState('guarulhos');
+  const [message,setMessage]=useState('');
+  const card={border:'1px solid #e3eaf1',borderRadius:10,padding:16,minWidth:0};
+  const field={display:'block',width:'100%',boxSizing:'border-box',marginTop:6,padding:'10px 11px',border:'1px solid #cbd5df',borderRadius:8,background:'#fff',color:'#203a54'};
+  const label={display:'block',fontSize:12,fontWeight:700,color:'#53677a',marginTop:12};
+  const tag={display:'inline-flex',alignItems:'center',padding:'5px 9px',borderRadius:20,background:'#fff4df',color:'#8b5b16',fontSize:11,fontWeight:800};
   return <section className="panel module-view" style={{padding:22}}>
-    <div className="panel-head"><div><div className="eyebrow">ENGENHARIA ÓPTICA • OTDR</div><h2 style={{fontSize:20}}>Teste remoto de fibra</h2><p>Configuração de ensaio • Anritsu MT9090A / μOTDR</p></div><span className="tag">TELA DE CONFIGURAÇÃO</span></div>
-    <div style={{display:'flex',gap:10,alignItems:'center',padding:'12px 14px',border:'1px solid #f0d7a9',background:'#fff9ed',borderRadius:9,color:'#8b5b16',fontSize:12,marginBottom:18}}>
-      <AlertTriangle size={18}/><div><b>Equipamento não conectado</b><div>Esta tela não executa medições. Nenhum traço ou valor óptico será simulado.</div></div>
+    <div className="panel-head"><div><div className="eyebrow">ENGENHARIA ÓPTICA • MONITORAMENTO REMOTO</div><h2 style={{fontSize:20}}>Central de testes OTDR</h2><p>Arquitetura híbrida EXFO OTH-7000 + Anritsu MT9090A</p></div><span className="tag">AMBIENTE DEV • CONFIGURAÇÃO</span></div>
+    <div style={{display:'flex',gap:10,alignItems:'flex-start',padding:'12px 14px',border:'1px solid #f0d7a9',background:'#fff9ed',borderRadius:9,color:'#8b5b16',fontSize:12,marginBottom:18}}>
+      <AlertTriangle size={18}/><div><b>Integração ainda não conectada</b><div>Esta etapa cadastra a topologia visualmente. Não envia comandos aos equipamentos, não salva no servidor e não executa medições.</div></div>
     </div>
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:14}}>
-      <article style={{border:'1px solid #e3eaf1',borderRadius:10,padding:16}}>
-        <div className="eyebrow">1 • EQUIPAMENTO</div><h3 style={{fontSize:15,color:'#203a54'}}>Analisador OTDR</h3>
-        <label className="import-field">Fabricante / modelo<input value="Anritsu MT9090A" readOnly/></label>
-        <label className="import-field" style={{marginTop:12}}>Módulo óptico<input value="Não identificado — confirmar etiqueta" readOnly/></label>
-        <small style={{color:'#8a98a8'}}>Conexão e controle remoto ainda não validados.</small>
+
+    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(270px,1fr))',gap:14}}>
+      <article style={card}>
+        <div className="eyebrow">UNIDADE CENTRAL • GUARULHOS</div>
+        <h3 style={{fontSize:16,color:'#203a54',margin:'8px 0'}}>EXFO OTH-7000</h3>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:10}}><span style={tag}>OTDR remoto principal</span><span style={tag}>API REST documentada</span></div>
+        <label style={label}>Endereço IP / hostname<input style={field} value={exfoAddress} onChange={e=>setExfoAddress(e.target.value)} placeholder="Ex.: 192.168.50.100"/></label>
+        <label style={label}>Capacidade/portas ópticas<select style={field} value={exfoPorts} onChange={e=>setExfoPorts(e.target.value)}><option value="1">1 porta</option><option value="4">4 portas</option><option value="16">16 portas</option><option value="48">48 portas duplex LC/APC</option><option value="64">64 portas MPO/APC (conforme versão)</option><option value="externa">Expansão por chave óptica externa</option></select></label>
+        <p style={{fontSize:11,color:'#718096',lineHeight:1.5}}>O número real de portas depende da variante adquirida. O fabricante documenta API REST e opções de chave óptica interna/externa.</p>
+        <div style={{borderTop:'1px solid #edf1f5',paddingTop:10,marginTop:10,fontSize:12}}><b>Condição:</b> <span style={{color:'#a66a12'}}>Aguardando IP, ativação da API e validação de acesso</span></div>
       </article>
-      <article style={{border:'1px solid #e3eaf1',borderRadius:10,padding:16}}>
-        <div className="eyebrow">2 • SELEÇÃO DA FIBRA</div><h3 style={{fontSize:15,color:'#203a54'}}>Ponto de teste</h3>
-        <label className="import-field">Fibra selecionada<select value={fiber} onChange={e=>setFiber(e.target.value)}><option>FO-01</option><option>FO-02</option><option>FO-03</option><option>FO-04</option></select></label>
-        <label className="import-field" style={{marginTop:12}}>POP / DIO<input placeholder="Vincular ao DIO do POP" /></label>
-        <label className="import-field" style={{marginTop:12}}>Porta da chave óptica<input placeholder="Não configurada" readOnly/></label>
-      </article>
-      <article style={{border:'1px solid #e3eaf1',borderRadius:10,padding:16}}>
-        <div className="eyebrow">3 • PARÂMETROS</div><h3 style={{fontSize:15,color:'#203a54'}}>Configuração do ensaio</h3>
-        <label className="import-field">Comprimento de onda<select value={wavelength} onChange={e=>setWavelength(e.target.value)}><option value="1310">1310 nm</option><option value="1550">1550 nm</option><option value="1625">1625 nm</option><option value="1650">1650 nm</option></select></label>
-        <label className="import-field" style={{marginTop:12}}>Faixa de distância<select value={range} onChange={e=>setRange(e.target.value)}><option>Auto</option><option>5 km</option><option>10 km</option><option>25 km</option><option>50 km</option><option>100 km</option></select></label>
-        <label className="import-field" style={{marginTop:12}}>Largura do pulso<select value={pulse} onChange={e=>setPulse(e.target.value)}><option>Auto</option><option>5 ns</option><option>10 ns</option><option>30 ns</option><option>100 ns</option><option>300 ns</option><option>1 μs</option></select></label>
-        <label className="import-field" style={{marginTop:12}}>Tempo de média<select value={averaging} onChange={e=>setAveraging(e.target.value)}><option>Auto</option><option>15 s</option><option>30 s</option><option>60 s</option><option>180 s</option></select></label>
-        <label className="import-field" style={{marginTop:12}}>Conector de referência<select value={connector} onChange={e=>setConnector(e.target.value)}><option>SC/APC</option><option>SC/UPC</option><option>FC/APC</option><option>FC/UPC</option></select></label>
+
+      <article style={card}>
+        <div className="eyebrow">UNIDADE REMOTA • POP</div>
+        <h3 style={{fontSize:16,color:'#203a54',margin:'8px 0'}}>Anritsu MT9090A</h3>
+        <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:10}}><span style={tag}>Equipamento complementar</span><span style={tag}>Medição no POP</span></div>
+        <label style={label}>POP onde ficará instalado<input style={field} value={anritsuPop} onChange={e=>setAnritsuPop(e.target.value)} placeholder="Informe o nome do POP"/></label>
+        <label style={label}>Módulo μOTDR instalado<input style={field} value={anritsuModule} onChange={e=>setAnritsuModule(e.target.value)} placeholder="Ex.: MU909014B1"/></label>
+        <label style={label}>Endereço IP (se houver)<input style={field} value={anritsuAddress} onChange={e=>setAnritsuAddress(e.target.value)} placeholder="IP de gerenciamento"/></label>
+        <label style={label}>Comprimentos de onda<select style={field} value={anritsuWavelength} onChange={e=>setAnritsuWavelength(e.target.value)}><option>1310 / 1550</option><option>1625</option><option>1650</option><option>A confirmar no módulo</option></select></label>
+        <div style={{borderTop:'1px solid #edf1f5',paddingTop:10,marginTop:10,fontSize:12}}><b>Condição:</b> <span style={{color:'#a66a12'}}>Módulo e interface remota não validados</span></div>
       </article>
     </div>
-    <section style={{border:'1px solid #e3eaf1',borderRadius:10,padding:16,marginTop:16}}>
-      <div className="panel-head"><div><h3 style={{fontSize:15}}>Resumo do teste solicitado</h3><p>Parâmetros selecionados nesta tela; ainda não enviados ao equipamento</p></div><span className="tag">NÃO EXECUTADO</span></div>
-      <div className="module-list">
-        <div className="module-row"><b>Fibra</b><span>{fiber}</span></div>
-        <div className="module-row"><b>Comprimento de onda</b><span>{wavelength} nm</span></div>
-        <div className="module-row"><b>Faixa / pulso / média</b><span>{range} • {pulse} • {averaging}</span></div>
-        <div className="module-row"><b>Conector</b><span>{connector}</span></div>
-        <div className="module-row"><b>Estado da conexão</b><span style={{color:'#b7791f',fontWeight:700}}>Não conectado</span></div>
+
+    <section style={{...card,marginTop:15}}>
+      <div className="panel-head"><div><h3 style={{fontSize:15}}>Topologia óptica entre Guarulhos e o POP</h3><p>Defina como a fibra chegará ao equipamento central.</p></div><span className="tag">PLANEJAMENTO</span></div>
+      <label style={label}>Caminho físico das fibras<select style={field} value={opticalPath} onChange={e=>setOpticalPath(e.target.value)}><option value="guarulhos">As fibras monitoradas chegam fisicamente a Guarulhos</option><option value="dedicated">Há fibras dedicadas de retorno entre o POP e Guarulhos</option><option value="separate">As fibras ficam somente no POP remoto</option><option value="unknown">Ainda não definido</option></select></label>
+      <div style={{marginTop:13,padding:13,borderRadius:8,background:opticalPath==='separate'?'#fff5e8':'#f2f7fb',color:opticalPath==='separate'?'#8b5b16':'#34536e',fontSize:12,lineHeight:1.55}}>
+        {opticalPath==='separate' ? <><b>Atenção:</b> se a fibra termina somente no POP remoto, o EXFO em Guarulhos não consegue testá-la diretamente. Será necessário instalar uma unidade de teste/chave óptica nesse POP ou criar um caminho óptico dedicado até Guarulhos.</> : opticalPath==='unknown' ? 'A topologia física ainda precisa ser levantada antes de definir portas e chaves ópticas.' : 'O teste centralizado só funcionará nas fibras efetivamente conectadas ao ponto de teste em Guarulhos, com a chave óptica e os acopladores adequados.'}
       </div>
-      <label className="import-field" style={{marginTop:14}}>Observações do operador<textarea rows="3" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Ex.: suspeita de rompimento, trecho ou referência do chamado..."/></label>
-      <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:16}}>
-        <button className="refresh import-button" type="button" disabled title="Aguardando integração e validação do hardware">Executar teste OTDR</button>
-        <button className="refresh" type="button" onClick={()=>{setFiber('FO-01');setWavelength('1310');setRange('Auto');setPulse('Auto');setAveraging('Auto');setConnector('SC/APC');setNotes('');}}>Restaurar configuração</button>
-      </div>
-      <p className="module-message" style={{paddingBottom:0}}>A execução será habilitada somente após confirmar o módulo μOTDR instalado, o método de comunicação com o MT9090A e a chave óptica remota. Antes disso, a tela não envia comandos nem apresenta resultados fictícios.</p>
     </section>
-    <section style={{marginTop:16,padding:16,background:'#f7f9fb',borderRadius:10}}>
-      <h3 style={{fontSize:14,color:'#203a54',marginTop:0}}>Resultado da medição</h3>
-      <div style={{height:180,border:'1px dashed #cbd5df',borderRadius:8,display:'grid',placeItems:'center',textAlign:'center',color:'#8493a3',padding:16}}>
-        <div><Cable size={28}/><b style={{display:'block',marginTop:8}}>Nenhum traço OTDR disponível</b><small>O gráfico, eventos, distância e perda aparecerão somente após uma medição real importada do equipamento.</small></div>
+
+    <section style={{...card,marginTop:15}}>
+      <div className="panel-head"><div><h3 style={{fontSize:15}}>Configuração do teste solicitado</h3><p>Seleção de fibra e parâmetros; ainda não enviados a nenhum equipamento.</p></div><span className="tag">NÃO EXECUTADO</span></div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))',gap:12}}>
+        <label style={label}>Fibra<select style={field} value={fiber} onChange={e=>setFiber(e.target.value)}>{['FO-01','FO-02','FO-03','FO-04','FO-05','FO-06','FO-07','FO-08'].map(v=><option key={v}>{v}</option>)}</select></label>
+        <label style={label}>Equipamento para este teste<select style={field} defaultValue="exfo"><option value="exfo">EXFO OTH-7000 • Guarulhos</option><option value="anritsu">Anritsu MT9090A • POP cadastrado</option></select></label>
+        <label style={label}>Comprimento de onda<select style={field} value={wavelength} onChange={e=>setWavelength(e.target.value)}><option value="1310">1310 nm</option><option value="1550">1550 nm</option><option value="1625">1625 nm</option><option value="1650">1650 nm</option></select></label>
+        <label style={label}>Faixa de distância<select style={field} value={range} onChange={e=>setRange(e.target.value)}>{['Auto','5 km','10 km','25 km','50 km','100 km'].map(v=><option key={v}>{v}</option>)}</select></label>
+        <label style={label}>Largura do pulso<select style={field} value={pulse} onChange={e=>setPulse(e.target.value)}>{['Auto','5 ns','10 ns','30 ns','100 ns','300 ns','1 μs'].map(v=><option key={v}>{v}</option>)}</select></label>
+        <label style={label}>Tempo de média<select style={field} value={averaging} onChange={e=>setAveraging(e.target.value)}>{['Auto','15 s','30 s','60 s','180 s'].map(v=><option key={v}>{v}</option>)}</select></label>
+        <label style={label}>Conector de referência<select style={field} value={connector} onChange={e=>setConnector(e.target.value)}><option>SC/APC</option><option>SC/UPC</option><option>FC/APC</option><option>FC/UPC</option></select></label>
+      </div>
+      <label style={label}>Observações do operador<textarea style={{...field,minHeight:76}} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Suspeita de rompimento, chamado, trecho ou referência..."/></label>
+      <div style={{display:'flex',gap:10,flexWrap:'wrap',marginTop:14}}>
+        <button className="refresh import-button" type="button" disabled title="Aguardando integração real com a API do equipamento">Executar teste OTDR</button>
+        <button className="refresh" type="button" onClick={()=>{setFiber('FO-01');setWavelength('1310');setRange('Auto');setPulse('Auto');setAveraging('Auto');setConnector('SC/APC');setNotes('');setMessage('Parâmetros do teste restaurados.');}}>Restaurar parâmetros</button>
+      </div>
+      {message && <p className="module-message">{message}</p>}
+    </section>
+
+    <section style={{...card,marginTop:15}}>
+      <h3 style={{fontSize:15,color:'#203a54',marginTop:0}}>Próximas etapas de integração</h3>
+      <div className="module-list">
+        <div className="module-row"><b>1. EXFO</b><span>Obter IP, ativar modo Client API e validar /help/api</span></div>
+        <div className="module-row"><b>2. Chave óptica</b><span>Confirmar portas internas ou modelo externo e compatibilidade</span></div>
+        <div className="module-row"><b>3. Anritsu</b><span>Identificar módulo μOTDR, firmware e método real de comunicação</span></div>
+        <div className="module-row"><b>4. Backend SL Monitor</b><span>Criar credenciais seguras, cadastro persistente e proxy de API</span></div>
+        <div className="module-row"><b>5. Resultados</b><span>Importar .SOR real, analisar eventos e associar distância ao mapa</span></div>
+      </div>
+      <div style={{height:170,border:'1px dashed #cbd5df',borderRadius:8,display:'grid',placeItems:'center',textAlign:'center',color:'#8493a3',padding:16,marginTop:14}}>
+        <div><Cable size={28}/><b style={{display:'block',marginTop:8}}>Nenhum traço OTDR disponível</b><small>O gráfico, eventos, distância e perda só aparecerão após uma medição real.</small></div>
       </div>
     </section>
   </section>;
