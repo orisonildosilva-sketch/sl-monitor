@@ -791,39 +791,44 @@ export default function NetworkEngineering({ onBack }) {
           </select>
         </label>
       </div>
-      {selectedCeoId&&<div className="engineering-card" style={{marginTop:14}}>
-        <h4>Distribuição de cabos de saída por grupos</h4>
-        <p>Cadastre cada derivação do cabo principal. Exemplo: entrada 72 FO distribuída em três cabos de 12 FO, com fibras de entrada e saída identificadas individualmente. A configuração é editável e não cria fusões sem confirmação.</p>
-        <div className="engineering-two">
-          <label>Adicionar grupo de saída<input id="ceo-branch-name" placeholder="Ex.: Região A / Cabo 01"/></label>
-          <label>Código do cabo de saída<input id="ceo-branch-cable" placeholder="Ex.: FO-REG-A-12F"/></label>
-          <label>Primeira fibra da entrada<input id="ceo-branch-in" type="number" min="1" max="576" defaultValue="1"/></label>
-          <label>Primeira fibra do cabo de saída<input id="ceo-branch-out" type="number" min="1" max="576" defaultValue="1"/></label>
-          <label>Quantidade de fibras<input id="ceo-branch-count" type="number" min="1" max="576" defaultValue="12"/></label>
+      {selectedCeoId&&<section className="ceo-branch-panel">
+        <div className="ceo-branch-title"><span className="ceo-step">1</span><div><h4>Distribuição dos cabos</h4><p>Informe para onde cada grupo de fibras do cabo principal será direcionado.</p></div></div>
+        <div className="ceo-branch-example"><b>Exemplo de configuração</b><span>Cabo principal 72 FO → Norte 12 FO · Sul 12 FO · Leste 12 FO</span><small>Você define as fibras de entrada e de saída. Nenhuma fusão é criada automaticamente.</small></div>
+        <div className="ceo-branch-form">
+          <label>Nome da região / derivação<input id="ceo-branch-name" placeholder="Ex.: Região Norte"/></label>
+          <label>Código do cabo de saída<input id="ceo-branch-cable" placeholder="Ex.: FO-NORTE-12F"/></label>
+          <label>FO inicial no cabo principal<input id="ceo-branch-in" type="number" min="1" max={ceoPlan.fiber_count} defaultValue="1"/></label>
+          <label>FO inicial no cabo de saída<input id="ceo-branch-out" type="number" min="1" max="12" defaultValue="1"/></label>
+          <label>Quantidade de fibras neste grupo<input id="ceo-branch-count" type="number" min="1" max="12" defaultValue="12"/></label>
         </div>
-        <button type="button" className="refresh" onClick={()=>{
+        <button type="button" className="ceo-branch-add" onClick={()=>{
           const name=document.getElementById('ceo-branch-name')?.value?.trim();
           const cable=document.getElementById('ceo-branch-cable')?.value?.trim();
           const inputStart=Number(document.getElementById('ceo-branch-in')?.value||1);
           const outputStart=Number(document.getElementById('ceo-branch-out')?.value||1);
           const count=Number(document.getElementById('ceo-branch-count')?.value||12);
-          if(!name||!cable||!Number.isInteger(inputStart)||!Number.isInteger(outputStart)||!Number.isInteger(count)||inputStart<1||outputStart<1||count<1){setError('Informe grupo, código do cabo e faixas válidas.');return;}
-          if(inputStart+count-1>ceoPlan.fiber_count){setError('A faixa de entrada ultrapassa a quantidade de fibras do cabo principal. Aumente a capacidade antes de adicionar o grupo.');return;}
-          if(outputStart+count-1>12){setError('A faixa de saída ultrapassa as 12 fibras deste cabo.');return;}
+          if(!name||!cable||!Number.isInteger(inputStart)||!Number.isInteger(outputStart)||!Number.isInteger(count)||inputStart<1||outputStart<1||count<1){setError('Preencha o nome, o código e as faixas de fibras.');return;}
+          if(inputStart+count-1>ceoPlan.fiber_count){setError('A faixa de entrada ultrapassa a capacidade do cabo principal.');return;}
+          if(outputStart+count-1>12){setError('A faixa de saída ultrapassa as 12 fibras do cabo derivado.');return;}
           const overlap=(ceoPlan.branches||[]).some(b=>inputStart<=b.input_start+b.fiber_count-1&&inputStart+count-1>=b.input_start);
-          if(overlap){setError('Essa faixa de fibras de entrada já está atribuída a outro cabo de saída.');return;}
+          if(overlap){setError('Uma ou mais fibras de entrada já estão atribuídas a outro grupo.');return;}
           const branch={id:'BR-'+Date.now(),name,cable_code:cable,input_start:inputStart,output_start:outputStart,fiber_count:count};
           setCeoPlan(old=>({...old,branches:[...(old.branches||[]),branch]}));
           ['ceo-branch-name','ceo-branch-cable'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-          setMessage('Grupo de saída adicionado. Confira as faixas antes de salvar o plano.');
-        }}>Adicionar cabo / grupo</button>
-        {(ceoPlan.branches||[]).map(branch=><div key={branch.id} className="engineering-record">
-          <b>{branch.name} · {branch.cable_code}</b>
-          <span>Entrada FO {branch.input_start}–{branch.input_start+branch.fiber_count-1} → Saída FO {branch.output_start}–{branch.output_start+branch.fiber_count-1} · {branch.fiber_count} fibras</span>
-          <button type="button" className="refresh" onClick={()=>setCeoPlan(old=>({...old,branches:old.branches.filter(x=>x.id!==branch.id)}))}>Remover grupo</button>
-        </div>)}
-        <button type="button" className="ceo-generate-button" onClick={()=>setCeoPlan(old=>({...old,fiber_count:Math.max(old.fiber_count,72),fibers:Array.from({length:Math.max(old.fiber_count,72)},(_,i)=>old.fibers?.[i]||({number:i+1,status:'UNKNOWN',cable_in:'',fiber_in:'',cable_out:'',fiber_out:'',splice_notes:''}))}))}>Preparar entrada de 72 fibras</button>
-      </div>}
+          setMessage('Derivação adicionada. Confira a distribuição antes de salvar o plano.');
+        }}>+ Adicionar derivação</button>
+        <div className="ceo-branch-list">
+          <div className="ceo-branch-list-head"><b>Derivações cadastradas</b><span>{(ceoPlan.branches||[]).length} grupo(s)</span></div>
+          {(ceoPlan.branches||[]).length===0?<div className="ceo-branch-empty">Nenhuma derivação cadastrada. Preencha os campos acima para começar.</div>:(ceoPlan.branches||[]).map((branch,index)=><div key={branch.id} className="ceo-branch-item">
+            <span className="ceo-branch-index">{String(index+1).padStart(2,'0')}</span>
+            <div className="ceo-branch-item-info"><b>{branch.name}</b><span>{branch.cable_code}</span><small>Entrada FO {branch.input_start}–{branch.input_start+branch.fiber_count-1} <b>→</b> Saída FO {branch.output_start}–{branch.output_start+branch.fiber_count-1} · {branch.fiber_count} fibras</small></div>
+            <button type="button" className="ceo-branch-remove" onClick={()=>setCeoPlan(old=>({...old,branches:old.branches.filter(x=>x.id!==branch.id)}))}>Remover</button>
+          </div>)}
+        </div>
+        <div className="ceo-branch-next"><div><b>Próxima etapa: identificar cada fusão</b><span>Depois de cadastrar os grupos, confira as fibras individualmente no diagrama abaixo.</span></div>
+          {ceoPlan.fiber_count<72&&<button type="button" onClick={()=>setCeoPlan(old=>({...old,fiber_count:72,fibers:Array.from({length:72},(_,i)=>old.fibers?.[i]||({number:i+1,status:'UNKNOWN',cable_in:'',fiber_in:'',cable_out:'',fiber_out:'',splice_notes:''}))}))}>Ajustar cabo principal para 72 FO</button>}
+        </div>
+      </section>}
       {selectedCeoId&&<div className="ceo-fusion-diagram">
         <div className="ceo-diagram-head"><b>{ceoAssets.find(c=>c.id===selectedCeoId)?.code} — {ceoAssets.find(c=>c.id===selectedCeoId)?.name}</b><span>{ceoPlan.fiber_count} FO · {ceoPlan.tray_count} bandeja(s)</span></div>
         {Array.from({length:ceoPlan.tray_count},(_,tray)=><div className="ceo-tray" key={tray}>
