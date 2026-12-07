@@ -305,7 +305,7 @@ export default function NetworkEngineering({ onBack }) {
       try{
         await loadGoogleMaps(KEY);
         if(cancelled||!mapRef.current)return;
-        map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'satellite',streetViewControl:false,mapTypeControl:true,fullscreenControl:true});
+        map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'satellite',streetViewControl:false,mapTypeControl:true,fullscreenControl:true,gestureHandling:'greedy',scrollwheel:true});
         setReady(true);
       }catch(e){if(!cancelled)setMapNotice('Google Maps não carregou. Confira chave, faturamento e restrições. Os cadastros continuam disponíveis.');}
     };
