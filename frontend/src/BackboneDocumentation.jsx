@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ClipboardList, Save, Search, Copy, Trash2, Pencil, Printer, X, RadioTower, Cable, CheckCircle2 } from 'lucide-react';
+import { ClipboardList, Save, Search, Copy, Trash2, Pencil, Printer, X } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_URL || 'https://sl-monitor-development.up.railway.app').replace(/\/$/, '');
 const blank = {
@@ -9,9 +9,6 @@ const blank = {
   capacity_mbps:'', committed_mbps:'', distance_km:'', vlan:'', mtu:'1500',
   ip_a:'', ip_b:'', subnet:'', gateway_a:'', gateway_b:'',
   fiber_cable:'', fiber_count:'', fiber_number:'', fiber_color:'', connector_a:'SC/APC', connector_b:'SC/APC',
-  radio_brand:'', radio_model:'', frequency_ghz:'', channel_mhz:'', bandwidth_mhz:'',
-  polarization:'', tx_power_dbm:'', antenna_gain_dbi:'', height_a_m:'', height_b_m:'',
-  modulation:'', signal_a_dbm:'', signal_b_dbm:'', expected_capacity_mbps:'',
   redundancy:'NENHUMA', protection_path:'', sla:'', support_contact:'',
   provider:'', contract_id:'', installation_date:'', review_date:'',
   topology_notes:'', operational_notes:'', change_history:'', attachments_notes:''
@@ -34,26 +31,17 @@ const sections = [
     ['fiber_cable','Identificação do cabo'],['fiber_count','Quantidade de fibras','number'],['fiber_number','Número da fibra'],['fiber_color','Cor da fibra'],
     ['connector_a','Conector ponta A'],['connector_b','Conector ponta B']
   ]},
-  {title:'Rádio PTP', fields:[
-    ['radio_brand','Fabricante do rádio'],['radio_model','Modelo do rádio'],['frequency_ghz','Frequência (GHz)','number'],
-    ['channel_mhz','Canal (MHz)','number'],['bandwidth_mhz','Largura do canal (MHz)','number'],['polarization','Polarização'],
-    ['tx_power_dbm','Potência TX (dBm)','number'],['antenna_gain_dbi','Ganho da antena (dBi)','number'],
-    ['height_a_m','Altura antena A (m)','number'],['height_b_m','Altura antena B (m)','number'],
-    ['modulation','Modulação'],['signal_a_dbm','Sinal recebido A (dBm)','number'],['signal_b_dbm','Sinal recebido B (dBm)','number'],
-    ['expected_capacity_mbps','Capacidade esperada (Mbps)','number']
-  ]},
   {title:'Redundância, contrato e manutenção', fields:[
     ['redundancy','Tipo de redundância'],['protection_path','Rota / caminho de proteção'],['provider','Operadora / fornecedor'],
     ['contract_id','Contrato / pedido'],['installation_date','Data de ativação','date'],['review_date','Próxima revisão','date'],['support_contact','Contato de suporte']
   ]}
 ];
 const selectOptions = {
-  service_type:['FIBRA','RADIO','MISTO','ETHERNET'],
+  service_type:['FIBRA','MISTO','ETHERNET'],
   status:['PLANEJADO','EM_IMPLANTACAO','ATIVO','DEGRADADO','MANUTENCAO','DESATIVADO'],
   priority:['BAIXA','NORMAL','ALTA','CRITICA'],
   connector_a:['SC/APC','SC/UPC','LC/UPC','LC/APC','E2000/APC','OUTRO'],
   connector_b:['SC/APC','SC/UPC','LC/UPC','LC/APC','E2000/APC','OUTRO'],
-  polarization:['HORIZONTAL','VERTICAL','DUAL','NAO_APLICAVEL'],
   redundancy:['NENHUMA','ANEL','ROTA_ALTERNATIVA','EQUIPAMENTO_REDUNDANTE','DUPLA_ABORDAGEM']
 };
 const labels = Object.fromEntries(sections.flatMap(s=>s.fields.map(f=>[f[0],f[1]])));
@@ -75,7 +63,7 @@ export default function BackboneDocumentation({docs=[],assets=[],onReload=()=>{}
     const hay=[d.title,d.document_type,d.data?.circuit_id,d.data?.origin,d.data?.destination,d.data?.status,d.data?.service_type].join(' ').toLowerCase();
     return hay.includes(query.toLowerCase())&&(filter==='TODOS'||d.data?.status===filter);
   }),[docs,query,filter]);
-  const counts=useMemo(()=>({total:records.length,active:records.filter(x=>x.data?.status==='ATIVO').length,radio:records.filter(x=>x.data?.service_type==='RADIO').length,fiber:records.filter(x=>x.data?.service_type==='FIBRA').length}),[records]);
+  const counts=useMemo(()=>({total:records.length,active:records.filter(x=>x.data?.status==='ATIVO').length,fiber:records.filter(x=>x.data?.service_type==='FIBRA').length}),[records]);
   const set=(key,value)=>setForm(old=>({...old,[key]:value}));
   function reset(){setForm(blank);setTitle('');setEditingId('');setError('');}
   function edit(doc){setForm({...blank,...(doc.data||{})});setTitle(doc.title||'');setDocType(doc.document_type);setEditingId(doc.id);setMessage('Registro carregado. Revise os campos e salve as alterações.');document.getElementById('backbone-doc-editor')?.scrollIntoView({behavior:'smooth',block:'start'});}
@@ -113,7 +101,7 @@ export default function BackboneDocumentation({docs=[],assets=[],onReload=()=>{}
   }
   return <section className="engineering-card fiber-tools" id="backbone-doc-editor" style={{scrollMarginTop:80}}>
     <h3><ClipboardList size={18}/> Engenharia PTP / FTTx — documentação profissional de backbone</h3>
-    <p>Ficha técnica centralizada para enlaces de fibra, rádio PTP e circuitos Ethernet. Registre as duas pontas, interfaces, endereçamento, capacidade, meio físico, redundância e dados de operação.</p>
+    <p>Ficha técnica centralizada para enlaces de fibra e circuitos Ethernet. Registre as duas pontas, interfaces, endereçamento, capacidade, meio físico, redundância e dados de operação.</p>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:8,margin:'12px 0'}}>
       {[['Registros',counts.total],['Ativos',counts.active],['Fibra',counts.fiber],['Rádio',counts.radio]].map(([k,v])=><div key={k} style={{...cardStyle,margin:0}}><small>{k}</small><div style={{fontSize:23,fontWeight:800}}>{v}</div></div>)}
     </div>
