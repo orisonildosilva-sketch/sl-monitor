@@ -657,3 +657,43 @@ Correções compatíveis e pequenas melhorias incrementam o PATCH (ex.: 1.0.1 �
 - Incluído guia operacional em etapas: POPs/equipamentos, percurso e cabos, caixas CEO/SUB, DIOs, plano de fusão, enlaces SFP e topologia física.
 - Adicionado exemplo de caminho óptico ponta a ponta e alerta para não presumir fusões ou conexões não confirmadas.
 - Atualizada a Wiki exibida no frontend e o documento docs/WIKI.md.
+
+
+# Tutorial prático — cadastrar um backbone do zero
+
+Este roteiro é um procedimento operacional de exemplo para documentar um caminho óptico entre dois POPs. Use sempre os dados confirmados no projeto e em campo; os nomes e números abaixo são ilustrativos.
+
+## Antes de começar
+Reúna o KMZ/projeto, identificação dos POPs e equipamentos, códigos e capacidades dos cabos, percurso, localização e tipo das caixas, DIOs/portas, plano de fusão e identificação dos módulos SFP. A documentação de fibra deve registrar o caminho de cada fibra, as interconexões e os resultados de teste disponíveis; isso facilita manutenção e localização de falhas. Referência técnica: [FOA — Fiber Optic Installation](https://thefoa.org/tech/ref/OSP/install.html).
+
+## Procedimento passo a passo
+
+1. **Preparar o mapa.** Abra Mapa da rede ou Engenharia de Rede. Se necessário, carregue o KMZ somente como referência visual de linhas. A camada de referência não cria ativos no inventário.
+2. **Cadastrar os POPs.** Crie ou confirme POP de origem e destino, com códigos únicos, nomes padronizados e posições corretas.
+3. **Cadastrar equipamentos.** Associe roteadores/switches aos POPs. Confira host, IP de gerência e interfaces recebidas do Zabbix. O cadastro não altera a configuração dos equipamentos.
+4. **Cadastrar cabos.** Em Cabos e fibras, informe código, capacidade real, origem, destino, comprimento e estado. Desenhe ou associe o traçado correto. Documente trechos separados quando houver caixas intermediárias.
+5. **Cadastrar caixas CEO/SUB.** Registre cada caixa na localização correta, com tipo, código e capacidade. Use CEO para o ponto de emenda e SUB para a caixa subterrânea conforme o inventário.
+6. **Cadastrar DIOs e portas.** Registre o DIO, rack/posição, portas e conectores. Associe cabo/fibra a cada porta somente quando a terminação estiver confirmada.
+7. **Registrar fusões.** Abra o plano da CEO correta, configure capacidade e bandejas e registre cada fusão individualmente, com fibra de entrada e fibra de saída. Confira a identificação por cores e números. Grupos de saída não criam fusões automaticamente.
+8. **Cadastrar enlaces SFP.** Informe equipamento, interface/porta e módulo nas duas pontas. Confirme tipo de fibra e comprimento de onda na etiqueta ou ficha técnica.
+9. **Associar RX do Zabbix.** Selecione somente o item que representa RX/Receive da porta correta e cuja unidade esteja validada em dBm. Sem item válido, mantenha Sem dados/Não coletado.
+10. **Conferir a topologia.** Registre as conexões físicas conhecidas e use Traçar caminho. Compare o caminho exibido com o projeto e o levantamento de campo. Corrija divergências antes de finalizar.
+
+## Checklist de conclusão
+
+- [ ] POPs de origem e destino conferidos.
+- [ ] Equipamentos associados aos POPs corretos.
+- [ ] Cabos com capacidade real, códigos e percurso revisados.
+- [ ] Caixas CEO/SUB cadastradas e classificadas corretamente.
+- [ ] DIOs, portas e terminações conferidos.
+- [ ] Fusões registradas fibra por fibra.
+- [ ] SFPs identificados nas duas pontas.
+- [ ] Item RX validado em dBm ou marcado como não coletado.
+- [ ] Caminho físico conferido com a documentação de campo.
+
+## Exemplo ilustrativo
+
+`POP A → equipamento A/porta 1 → DIO A/porta 1 → cabo FO-001/fibra 01 → CEO-001 (fusão 01↔01) → cabo FO-002/fibra 01 → DIO B/porta 1 → equipamento B/porta 1 → POP B`.
+
+Substitua códigos e numerações pelos dados reais. Se uma informação não estiver confirmada, deixe-a pendente e registre uma observação. Um desenho, um grupo de saída ou um vínculo de monitoramento não comprovam isoladamente a continuidade física.
+
