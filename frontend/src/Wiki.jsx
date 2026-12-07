@@ -129,6 +129,13 @@ const sections = [
     'Importação falhou: confira extensão KML/KMZ, integridade do arquivo, tamanho e se há geometrias válidas. Arquivos KMZ devem conter um KML.',
     'Durante desenho do mapa, não troque de ferramenta antes de concluir ou cancelar o traçado. Se o mapa for atualizado, verifique se o modo de edição continua ativo.'
   ]},
+  { id:'versao', title:'Versões e atualizações', icon:RefreshCw, content:[
+    'Toda atualização funcional deve incrementar a versão em frontend/package.json e atualizar a versão exibida no rodapé da aplicação, com a data da atualização.',
+    'Use versionamento semântico: PATCH para correções e ajustes compatíveis (1.0.1 para 1.0.2), MINOR para novas funcionalidades compatíveis (1.0.1 para 1.1.0) e MAJOR para mudanças incompatíveis (1.0.1 para 2.0.0).',
+    'Atualize também docs/WIKI.md e este manual interno com as mudanças entregues e o histórico de alterações.',
+    'Faça build e deploy primeiro em develop. Só considere concluído depois de confirmar o deploy e validar o fluxo no ambiente DEV.',
+    'A branch main/produção permanece intocada até autorização explícita.'
+  ]},
   { id:'desenvolvimento', title:'Atualizações e validação', icon:RefreshCw, content:[
     'Toda mudança funcional deve atualizar esta Wiki e o documento docs/WIKI.md. A documentação deve refletir o que existe no código, não funcionalidades apenas planejadas.',
     'Após mudança de frontend, executar build. Após mudança de backend, executar testes correspondentes. Conferir workflows e deploy do ambiente DEV.',
@@ -177,6 +184,6 @@ export default function Wiki() {
         <div className="sl-wiki-note"><ShieldCheck size={16}/><span>Use sempre dados confirmados em campo. Funções em desenvolvimento ou sem telemetria recebida estão identificadas no manual; não trate dados ausentes como falhas confirmadas.</span></div>
       </article>
     </div>
-    <div className="sl-wiki-footer">Manual do SL Monitor • Conteúdo baseado nas funções identificadas na branch develop • Revisão: 07/12/2026</div>
+    <div className="sl-wiki-footer">Manual do SL Monitor • SL Monitor v1.0.1 • Conteúdo baseado nas funções identificadas na branch develop • Revisão: 07/12/2026</div>
   </section>;
 }
