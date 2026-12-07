@@ -583,3 +583,9 @@ Correções compatíveis e pequenas melhorias incrementam o PATCH (ex.: 1.0.1 �
 ## Versão 1.0.5 — 07/12/2026
 - Corrigido o layout do menu lateral de engenharia para reservar espaço horizontal para os formulários e a área de trabalho, evitando sobreposição dos campos.
 - Em telas menores, o conteúdo volta a ocupar toda a largura disponível.
+
+
+## Versão 1.0.6 — 07/12/2026
+- Menu principal lateral fixo durante a navegação no desktop.
+- Rolagem vertical independente no conteúdo principal e, quando necessário, dentro do próprio menu.
+- Mantida a navegação móvel e excluída a tela de mapa em tela cheia desse comportamento global.
