@@ -13,6 +13,7 @@ const emptyTech = {fiber_count:'24',cable_type:'ASU/ADSS',origin:'',destination:
 
 export default function NetworkEngineering({ onBack }) {
   const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), referenceOverlays=useRef([]), renderFrame=useRef(null), drawListener=useRef(null), drawFinishListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null), pointPreview=useRef(null);
+  const mapWheelCleanup=useRef(null);
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState(''), [mapNotice,setMapNotice]=useState('');
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
   const [selectedEdit,setSelectedEdit]=useState(null);
@@ -305,11 +306,22 @@ export default function NetworkEngineering({ onBack }) {
       try{
         await loadGoogleMaps(KEY);
         if(cancelled||!mapRef.current)return;
-        map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'satellite',streetViewControl:false,mapTypeControl:true,fullscreenControl:true,gestureHandling:'greedy',scrollwheel:true});
+        map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'satellite',streetViewControl:false,mapTypeControl:true,fullscreenControl:true,gestureHandling:'greedy',scrollwheel:false});
+        // Zoom mais rápido pela roda do mouse, sem Ctrl.
+        const mapElement=mapRef.current;
+        const handleMapWheel=(event)=>{
+          event.preventDefault();
+          event.stopPropagation();
+          const currentZoom=map.current?.getZoom?.()??11;
+          const nextZoom=currentZoom+(event.deltaY<0?2:-2);
+          map.current?.setZoom(Math.max(3,Math.min(21,nextZoom)));
+        };
+        mapElement.addEventListener('wheel',handleMapWheel,{passive:false});
+        mapWheelCleanup.current=()=>mapElement.removeEventListener('wheel',handleMapWheel);
         setReady(true);
       }catch(e){if(!cancelled)setMapNotice('Google Maps não carregou. Confira chave, faturamento e restrições. Os cadastros continuam disponíveis.');}
     };
-    start(); return()=>{cancelled=true;if(window.gm_authFailure===authFailure)delete window.gm_authFailure;};
+    start(); return()=>{cancelled=true;mapWheelCleanup.current?.();mapWheelCleanup.current=null;if(window.gm_authFailure===authFailure)delete window.gm_authFailure;};
   },[]);
   useEffect(()=>{
     // Não recria os overlays enquanto o usuário estiver desenhando, editando ou preenchendo um novo elemento.
