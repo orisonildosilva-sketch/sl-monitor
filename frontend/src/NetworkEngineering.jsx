@@ -156,7 +156,7 @@ export default function NetworkEngineering({ onBack }) {
                 if(button)button.onclick=async()=>{await editAsset(item);info.close();};
               });
             }
-            openInfo();
+            info.open({anchor:marker,map:map.current});
           };
           marker.addListener('click',()=>{
             if(isCeo){
