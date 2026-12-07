@@ -598,3 +598,9 @@ Correções compatíveis e pequenas melhorias incrementam o PATCH (ex.: 1.0.1 �
 
 ## Versão 1.0.8 — 07/12/2026
 - Adicionadas dicas contextuais ao passar o mouse nos grupos e subitens do menu de engenharia, explicando a finalidade de cada opção e a ação esperada.
+
+
+## Versão 1.0.9 — 07/12/2026
+- A inclusão de derivação agora exige todos os cinco campos preenchidos.
+- Campos vazios ou inválidos ficam destacados em vermelho, o foco vai para o primeiro campo pendente e uma mensagem explica como corrigir.
+- Valores vazios não são mais convertidos silenciosamente para números padrão.
