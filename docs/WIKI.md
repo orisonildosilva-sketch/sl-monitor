@@ -247,9 +247,9 @@ Sempre que uma alteração for feita no projeto:
 
 ### Histórico de alterações
 
-| 07/12/2026 | `847c5e7`, `962e24f`, `04a0672` | Criada a biblioteca profissional de documentação de backbone com formulários por categoria, campos de fibra/rádio/IP/VLAN/interfaces, busca, filtros, detalhes, edição, duplicação, impressão e exclusão confirmada; integrada à tela de Engenharia. |
 | Data | Commit | Alteração |
 |---|---|---|
+| 07/12/2026 | `847c5e7`, `962e24f`, `04a0672` | Criada a biblioteca profissional de documentação de backbone com formulários por categoria, campos de fibra/rádio/IP/VLAN/interfaces, busca, filtros, detalhes, edição, duplicação, impressão e exclusão confirmada; integrada à tela de Engenharia. |
 | 06/12/2026 | Inicial | Criação da Wiki técnica consolidando arquitetura, inventário backbone, DIO, plano de fusão, Zabbix, APIs e fluxo de desenvolvimento. |
 | 06/12/2026 | Em desenvolvimento | Adicionada edição do nome do elemento diretamente pela janela aberta ao clicar no marcador do mapa; atualização restrita ao campo nome. |
 | 06/12/2026 | `89ccb9eff423fbae2b6e83aa1ed3931f715a49c1` | Barra superior do mapa reorganizada com botões nomeados, ícones legíveis, quebra automática de linha e instruções de uso para pontos e traçados. |
