@@ -66,6 +66,11 @@
 
 # Histórico de versões — SL Monitor
 
+## Rack — miniaturas nas ligações
+- As caixas de origem e destino em “Ligações e patch cords” exibem miniaturas dos equipamentos cadastrados quando há foto associada ao modelo.
+- Equipamentos sem fotografia disponível mantêm o ícone padrão. Portas, interfaces e patch cords permanecem visíveis.
+
+
 ## 1.2.7 — 08/12/2026 — Fotografias de equipamentos identificados em DEV
 - Fotografias de produto para modelos identificados: Huawei S6730-H48X6C/H24X6C, Huawei NE40E/NE20E, ZTE C320/C350, FiberHome AN5516-01, A10 Thunder TH1060 e DIO 72 fibras UPC.
 - A imagem é exibida somente quando o modelo cadastrado corresponde ao identificador reconhecido; variantes genéricas permanecem configuráveis.
