@@ -1,0 +1,17 @@
+// Catálogo extensível de famílias para documentação visual de racks.
+// Os perfis são modelos de configuração, não desenhos certificados de part numbers.
+// Nenhuma porta é pré-criada: o operador cadastra rótulos conforme o equipamento instalado.
+export const RACK_EQUIPMENT_CATALOG = [
+ { id:'dio', label:'DIO', family:'Distribuição óptica', profileStatus:'template', views:['FRONT','REAR'], notes:'Bandejas, adaptadores e capacidade dependem do modelo instalado.' },
+ { id:'huawei-s6730', label:'Huawei S6730', family:'Switch', profileStatus:'template', views:['FRONT','REAR'], notes:'Selecionar part number exato antes de definir portas, fontes e slots.' },
+ { id:'olt-huawei', label:'OLT Huawei', family:'OLT', profileStatus:'template', views:['FRONT','REAR'], notes:'Portas PON/uplink variam conforme chassi e placas.' },
+ { id:'olt-zte', label:'OLT ZTE', family:'OLT', profileStatus:'template', views:['FRONT','REAR'], notes:'Portas PON/uplink variam conforme chassi e placas.' },
+ { id:'huawei-ne20', label:'Huawei NE20', family:'Roteador', profileStatus:'template', views:['FRONT','REAR'], notes:'Interfaces e módulos dependem da variante/part number.' },
+ { id:'huawei-ne40', label:'Huawei NE40', family:'Roteador', profileStatus:'template', views:['FRONT','REAR'], notes:'Interfaces e módulos dependem da variante/part number.' },
+ { id:'mikrotik-ccr', label:'MikroTik CCR', family:'Roteador', profileStatus:'template', views:['FRONT','REAR'], notes:'Portas e layout devem seguir o modelo CCR exato.' },
+ { id:'a10', label:'A10', family:'ADC / segurança', profileStatus:'template', views:['FRONT','REAR'], notes:'Interfaces e fontes dependem do appliance.' },
+ { id:'dell-server', label:'Servidor Dell', family:'Servidor', profileStatus:'template', views:['FRONT','REAR'], notes:'Frente/traseira variam por PowerEdge e configuração.' },
+ { id:'patch-panel', label:'Patch panel', family:'Cabeamento', profileStatus:'template', views:['FRONT','REAR'], notes:'Cadastrar identificação física das posições.' },
+ { id:'media-converter', label:'Conversor óptico', family:'Conversor', profileStatus:'template', views:['FRONT','REAR'], notes:'Cadastrar portas conforme o equipamento.' },
+ { id:'custom', label:'Outro / personalizado', family:'Personalizado', profileStatus:'custom', views:['FRONT','REAR'], notes:'Desenho esquemático configurável pelo operador.' }
+];
