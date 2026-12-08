@@ -154,52 +154,79 @@ function GoogleNetworkMap() {
         if (!sitesRes.ok || !linksRes.ok || !assetsRes.ok) throw new Error('Não foi possível carregar POPs, enlaces e elementos geográficos. Verifique a API e o banco.');
         const sites = sitesData.items || [], links = linksData.items || [], assets = assetsData.items || [];
         const bounds = new window.google.maps.LatLngBounds();
-        let points = 0, routes = 0, assetPoints = 0, assetLines = 0;
+        const overlays = [];
         const safe = value => String(value ?? '').replace(/[&<>"]/g,'');
-        sites.forEach(site => {
-          if (site.latitude == null || site.longitude == null) return;
-          const position = {lat:Number(site.latitude),lng:Number(site.longitude)};
-          if (!Number.isFinite(position.lat) || !Number.isFinite(position.lng)) return;
-          const marker = new window.google.maps.Marker({position,map,title:site.name,label:{text:'P',color:'#fff'}});
-          const info = new window.google.maps.InfoWindow({content:'<strong>'+safe(site.name)+'</strong><br>'+safe(site.code || '')});
-          marker.addListener('click',()=>info.open({anchor:marker,map}));
-          bounds.extend(position); points++;
-        });
-        links.forEach(link => {
-          const geometry = link.route_geojson;
-          if (!geometry?.coordinates) return;
-          const coords = geometry.type === 'MultiLineString' ? geometry.coordinates.flat() : geometry.coordinates;
-          const path = coords.map(([lng,lat])=>({lat:Number(lat),lng:Number(lng)})).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng));
-          if (path.length < 2) return;
-          new window.google.maps.Polyline({path,map,geodesic:true,strokeColor:'#ff8a24',strokeOpacity:.95,strokeWeight:4});
-          path.forEach(p=>bounds.extend(p)); routes++;
+        const validPoint = (lng,lat) => Number.isFinite(Number(lat)) && Number.isFinite(Number(lng))
+          ? {lat:Number(lat),lng:Number(lng)} : null;
+        const simplifyPath = (path, tolerance) => {
+          if (path.length <= 2 || tolerance <= 0) return path;
+          const sqTolerance = tolerance * tolerance;
+          const getSqSegDist = (p, p1, p2) => {
+            let x=p1.lng, y=p1.lat, dx=p2.lng-x, dy=p2.lat-y;
+            if (dx!==0 || dy!==0) { const t=((p.lng-x)*dx+(p.lat-y)*dy)/(dx*dx+dy*dy); if(t>1){x=p2.lng;y=p2.lat;} else if(t>0){x+=dx*t;y+=dy*t;} }
+            dx=p.lng-x; dy=p.lat-y; return dx*dx+dy*dy;
+          };
+          const simplify = (pts, first, last, sqTol, out) => {
+            let max=sqTol, index;
+            for(let i=first+1;i<last;i++){const d=getSqSegDist(pts[i],pts[first],pts[last]);if(d>max){max=d;index=i;}}
+            if(max>sqTol && index!==undefined){if(index-first>1)simplify(pts,first,index,sqTol,out);out.push(pts[index]);if(last-index>1)simplify(pts,index,last,sqTol,out);}
+          };
+          const out=[path[0]]; simplify(path,0,path.length-1,sqTolerance,out); out.push(path[path.length-1]); return out;
+        };
+        const getSegments = geometry => geometry?.type==='MultiLineString' ? geometry.coordinates : geometry?.type==='LineString' ? [geometry.coordinates] : [];
+        const geometryIntersects = (segments, view) => {
+          let south=90,north=-90,west=180,east=-180,found=false;
+          segments.forEach(segment=>(segment||[]).forEach(pair=>{const p=validPoint(pair?.[0],pair?.[1]);if(!p)return;found=true;south=Math.min(south,p.lat);north=Math.max(north,p.lat);west=Math.min(west,p.lng);east=Math.max(east,p.lng);}));
+          if(!found)return false;
+          const sw=view.getSouthWest(), ne=view.getNorthEast();
+          return !(north<sw.lat()||south>ne.lat()||east<sw.lng()||west>ne.lng());
+        };
+        let points=0,routes=0,assetPoints=0,assetLines=0;
+        sites.forEach(site=>{const p=validPoint(site.longitude,site.latitude);if(p){bounds.extend(p);points++;}});
+        links.forEach(link=>getSegments(link.route_geojson).forEach(segment=>{if(segment?.length){const a=segment[0],b=segment[segment.length-1];const p1=validPoint(a?.[0],a?.[1]),p2=validPoint(b?.[0],b?.[1]);if(p1)bounds.extend(p1);if(p2)bounds.extend(p2);routes++;}}));
+        assets.forEach(asset=>{
+          const g=asset.geometry;
+          if(g?.type==='Point'){const p=validPoint(g.coordinates?.[0],g.coordinates?.[1]);if(p){bounds.extend(p);assetPoints++;}}
+          else getSegments(g).forEach(segment=>{if(segment?.length){const a=segment[0],b=segment[segment.length-1];const p1=validPoint(a?.[0],a?.[1]),p2=validPoint(b?.[0],b?.[1]);if(p1)bounds.extend(p1);if(p2)bounds.extend(p2);assetLines++;}});
         });
         const assetColors={FIBER_CABLE:'#ff8a24',PTP_LINK:'#a855f7',POP:'#0e8a65',OLT:'#2563eb',CTO:'#0e8a65',SPLITTER:'#0891b2',RADIO:'#7c3aed',CUSTOMER:'#64748b',MANHOLE:'#a16207',OTHER:'#64748b'};
-        assets.forEach(asset=>{
-          const geometry=asset.geometry, type=asset.asset_type||'OTHER', color=assetColors[type]||'#64748b';
-          if(!geometry?.coordinates) return;
-          if(geometry.type==='Point'){
-            const [lng,lat]=geometry.coordinates;
-            const position={lat:Number(lat),lng:Number(lng)};
-            if(!Number.isFinite(position.lat)||!Number.isFinite(position.lng)) return;
-            const marker=new window.google.maps.Marker({position,map,title:asset.name||type,icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:7,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
-            const props=asset.properties||{};
-            const details=Object.entries(props).slice(0,12).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>');
-            const info=new window.google.maps.InfoWindow({content:'<strong>'+safe(asset.name||type)+'</strong><br>'+safe(asset.code||'')+'<br>'+safe(type)+(details?'<br>'+details:'')});
-            marker.addListener('click',()=>info.open({anchor:marker,map}));
-            bounds.extend(position); assetPoints++;
-          } else if(geometry.type==='LineString'||geometry.type==='MultiLineString'){
-            const segments=geometry.type==='MultiLineString'?geometry.coordinates:[geometry.coordinates];
-            segments.forEach(segment=>{
-              const path=segment.map(([lng,lat])=>({lat:Number(lat),lng:Number(lng)})).filter(p=>Number.isFinite(p.lat)&&Number.isFinite(p.lng));
-              if(path.length<2)return;
-              new window.google.maps.Polyline({path,map,geodesic:true,strokeColor:color,strokeOpacity:.95,strokeWeight:type==='PTP_LINK'?5:4});
-              path.forEach(p=>bounds.extend(p));assetLines++;
-            });
-          }
-        });
+        let renderTimer=null;
+        const renderVisible = () => {
+          overlays.forEach(item=>item.setMap(null)); overlays.length=0;
+          const view=map.getBounds(); if(!view)return;
+          const zoom=map.getZoom()||10;
+          const tolerance=zoom<9?0.0025:zoom<12?0.00045:zoom<15?0.00008:0.000015;
+          const addLine=(raw,color,weight)=>{
+            const path=(raw||[]).map(pair=>validPoint(pair?.[0],pair?.[1])).filter(Boolean);
+            if(path.length<2)return;
+            const lineBounds=new window.google.maps.LatLngBounds();path.forEach(p=>lineBounds.extend(p));
+            if(!lineBounds.intersects(view))return;
+            const line=new window.google.maps.Polyline({path:simplifyPath(path,tolerance),map,geodesic:true,strokeColor:color,strokeOpacity:.95,strokeWeight:weight});
+            overlays.push(line);
+          };
+          sites.forEach(site=>{
+            const p=validPoint(site.longitude,site.latitude);if(!p||!view.contains(p))return;
+            const marker=new window.google.maps.Marker({position:p,map,title:site.name,label:{text:'P',color:'#fff'}});
+            const info=new window.google.maps.InfoWindow({content:'<strong>'+safe(site.name)+'</strong><br>'+safe(site.code||'')});
+            marker.addListener('click',()=>info.open({anchor:marker,map}));overlays.push(marker);
+          });
+          links.forEach(link=>getSegments(link.route_geojson).forEach(segment=>addLine(segment,'#ff8a24',4)));
+          assets.forEach(asset=>{
+            const g=asset.geometry,type=asset.asset_type||'OTHER',color=assetColors[type]||'#64748b';
+            if(g?.type==='Point'){
+              const p=validPoint(g.coordinates?.[0],g.coordinates?.[1]);if(!p||!view.contains(p))return;
+              const marker=new window.google.maps.Marker({position:p,map,title:asset.name||type,icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:6,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:1.5}});
+              const props=asset.properties||{},details=Object.entries(props).slice(0,12).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>');
+              const info=new window.google.maps.InfoWindow({content:'<strong>'+safe(asset.name||type)+'</strong><br>'+safe(asset.code||'')+'<br>'+safe(type)+(details?'<br>'+details:'')});
+              marker.addListener('click',()=>info.open({anchor:marker,map}));overlays.push(marker);
+            } else getSegments(g).forEach(segment=>addLine(segment,color,type==='PTP_LINK'?5:4));
+          });
+        };
+        const scheduleRender=()=>{if(renderTimer)clearTimeout(renderTimer);renderTimer=setTimeout(renderVisible,140);};
+        if(!bounds.isEmpty())map.fitBounds(bounds);
+        map.addListener('idle',scheduleRender);
+        renderVisible();
         setMapCounts({pops:points,links:routes,cables:assetLines,assetPoints});
-        if (points || routes) map.fitBounds(bounds);
         setMapReady(true);
       } catch (err) { if (!cancelled) await activateFallback(err.message || 'erro ao carregar Google Maps'); }
     };
