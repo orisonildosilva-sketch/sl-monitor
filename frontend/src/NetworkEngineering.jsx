@@ -101,6 +101,15 @@ export default function NetworkEngineering({ onBack }) {
     overlays.current.forEach(o=>o.setMap(null)); overlays.current=[];
     const statusByAsset=new Map(fiberMonitorStatuses.map(x=>[x.asset_id,x]));
     const statusColors={UP:'#159957',DEGRADED:'#e0a000',DOWN:'#dc3545',UNKNOWN:'#8b929a',MAINTENANCE:'#2563eb'};
+    const zoneFolder=(item)=>String(item?.properties?.original_folder||item?.properties?.classification||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    const isNorthRoute=(item)=>item?.asset_type==='FIBER_CABLE'&&zoneFolder(item).includes('zona norte');
+    const northRouteDown=(items||[]).some(item=>{
+      if(!isNorthRoute(item))return false;
+      const status=statusByAsset.get(item.id)?.status;
+      const props=item.properties||{};
+      const manuallyBroken=props.operational_status==='BROKEN'||(Array.isArray(props.ruptures)&&props.ruptures.some(r=>String(r.status||'OPEN').toUpperCase()==='OPEN'));
+      return status==='DOWN'||manuallyBroken;
+    });
     const zoom=map.current?.getZoom?.()??11;
     // Renderiza somente elementos dentro da área visível (com margem), evitando desenhar
     // toda a rede a cada movimento do mapa.
@@ -153,7 +162,8 @@ export default function NetworkEngineering({ onBack }) {
         const monitored=statusByAsset.get(item.id);
         const safe=(v)=>String(v??'').replace(/[&<>"]/g,'');
         const manuallyBroken=item.asset_type==='FIBER_CABLE'&&(props.operational_status==='BROKEN'||(Array.isArray(props.ruptures)&&props.ruptures.some(r=>String(r.status||'OPEN').toUpperCase()==='OPEN')));
-        const color=manuallyBroken?'#dc3545':monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65');
+        const northRouteAlert=isNorthRoute(item)&&northRouteDown;
+        const color=northRouteAlert?'#dc3545':manuallyBroken?'#dc3545':monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65');
         if(item.__cluster){
           const marker=new window.google.maps.Marker({
             map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},
