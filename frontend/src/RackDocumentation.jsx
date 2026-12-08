@@ -11,6 +11,7 @@ const emptyLink=()=>({id:uid(),label:'',kind:'Fibra óptica',from_device:'',from
 export default function RackDocumentation(){
  const [items,setItems]=useState([]),[selected,setSelected]=useState(''),[rack,setRack]=useState(fresh()),[editing,setEditing]=useState(false);
  const [device,setDevice]=useState(emptyDevice()),[link,setLink]=useState(emptyLink()),[tab,setTab]=useState('rack');
+ const [devicePrefix,setDevicePrefix]=useState('');
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  async function load(){
   setLoading(true);setError('');
@@ -33,23 +34,21 @@ export default function RackDocumentation(){
   try{const r=await fetch(API+'/api/v1/network/engineering/racks/'+selected,{method:'DELETE'});const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao remover.');setSelected('');setRack(fresh());setEditing(false);setNotice('Rack removido.');await load();}
   catch(e){setError(e.message||'Falha ao remover.');}
  }
- const equipmentPrefix=(type)=>{
-  const prefixes={'DIO':'DIO','Switch Huawei S6730':'SW-HUAWEI-S6730','OLT':'OLT','Huawei NE20':'RTR-HUAWEI-NE20','Huawei NE40':'RTR-HUAWEI-NE40','MikroTik CCR1009':'RTR-MIKROTIK-CCR1009','A10':'LB-A10','Servidor Dell':'SRV-DELL','Patch panel':'PP','Conversor óptico':'CONV-OPT','Outro':'EQP'};
-  return prefixes[type]||'EQP';
- };
- const suggestedEquipmentId=(type=device.type)=>{
-  const prefix=equipmentPrefix(type);
+ const suggestedEquipmentId=(rawPrefix=devicePrefix)=>{
+  const prefix=String(rawPrefix||'').trim().toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'');
+  if(!prefix)return '';
   const all=[...items.flatMap(x=>x.data?.equipment||[]),...(rack.equipment||[])];
-  const re=new RegExp('^'+prefix+'-(\\d+)$','i');
-  const used=all.map(x=>String(x.name||'').trim()).map(name=>name.match(re)).filter(Boolean).map(match=>Number(match[1]));
-  return prefix+'-'+String(Math.max(0,...used)+1).padStart(3,'0');
+  const used=all.map(x=>String(x.name||'').trim().toUpperCase()).filter(name=>name.startsWith(prefix+'-')).map(name=>Number(name.slice(prefix.length+1))).filter(n=>Number.isInteger(n)&&n>0);
+  return prefix+'-'+String(Math.max(0,...used)+1).padStart(2,'0');
  };
  function addDevice(){
-  const identification=String(device.name||'').trim()||suggestedEquipmentId();
+  const prefix=String(devicePrefix||'').trim().toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'');
+  if(!prefix){setError('Informe uma abreviação, por exemplo DUTRA.');return;}
+  const identification=String(device.name||'').trim()||suggestedEquipmentId(prefix);
   const all=[...items.flatMap(x=>x.data?.equipment||[]),...(rack.equipment||[])];
-  if(all.some(x=>String(x.name||'').trim().toLowerCase()===identification.toLowerCase())){setError('Esta identificação já está cadastrada em outro equipamento. Gere outro ID ou informe uma identificação exclusiva.');return;}
+  if(all.some(x=>String(x.name||'').trim().toLowerCase()===identification.toLowerCase())){setError('Esta identificação já está cadastrada. Gere outro ID ou informe uma identificação exclusiva.');return;}
   if(device.ru_start<1||Number(device.ru_start)+Number(device.ru_height)-1>Number(rack.rack_units)){setError('A posição U do equipamento ultrapassa a altura do rack.');return;}
-  setRack(v=>({...v,equipment:[...v.equipment,{...device,name:identification}]}));setDevice(emptyDevice());setError('');
+  setRack(v=>({...v,equipment:[...v.equipment,{...device,name:identification}]}));setDevice(emptyDevice());setDevicePrefix('');setError('');
  }
  function addLink(){
   if(!link.label.trim()||!link.from_device||!link.to_device||!link.from_port.trim()||!link.to_port.trim()){setError('Preencha identificação, equipamento e porta de origem e destino.');return;}
@@ -74,7 +73,7 @@ export default function RackDocumentation(){
       {tab==='rack' ? <div className="rackdoc-racktab">
        <div className="rackdoc-visual"><div className="rackdoc-visual-title"><b>{rack.title||'Rack sem identificação'}</b><span>{rack.rack_units}U · Vista frontal</span></div><div className="rackdoc-frame">{units.map(u=>{const placed=rack.equipment.find(e=>u>=Number(e.ru_start)&&u<Number(e.ru_start)+Number(e.ru_height));return <div className="rackdoc-unit" key={u}><span>U{u}</span><div className={placed?'occupied':''}>{placed&&u===Number(placed.ru_start)?<b>{placed.name}<small>{placed.type} · {placed.model}</small></b>:null}</div></div>})}</div></div>
        <div className="rackdoc-equipment"><h4>Equipamentos instalados</h4>{rack.equipment.map(e=><div className="rackdoc-equipment-row" key={e.id}><Server size={16}/><span><b>{e.name}</b><small>{e.type} · U{e.ru_start} · {e.ru_height}U</small></span>{editing&&<button className="rackdoc-icon-btn" onClick={()=>setRack(v=>({...v,equipment:v.equipment.filter(x=>x.id!==e.id),connections:v.connections.filter(c=>c.from_device!==e.id&&c.to_device!==e.id)}))}><Trash2 size={15}/></button>}</div>)}
-       {editing&&<div className="rackdoc-add-card"><h4>Adicionar equipamento</h4><div className="rackdoc-form-grid">{field('Identificação',<div className="rackdoc-id-field"><input type="text" value={device.name||suggestedEquipmentId()} placeholder="ID automático" onChange={e=>setDevice(x=>({...x,name:e.target.value}))}/><button type="button" className="refresh" title="Gerar novo ID" onClick={()=>setDevice(x=>({...x,name:suggestedEquipmentId(x.type)}))}><RefreshCw size={14}/> Gerar ID</button></div>)}{field('Tipo',select(device.type,v=>setDevice(x=>({...x,type:v,name:suggestedEquipmentId(v)})),TYPES))}{field('Modelo',input(device.model,v=>setDevice(x=>({...x,model:v}))))}{field('Posição U',input(device.ru_start,v=>setDevice(x=>({...x,ru_start:v})),'1','number'))}{field('Altura U',input(device.ru_height,v=>setDevice(x=>({...x,ru_height:v})),'1','number'))}{field('Lado',select(device.side,v=>setDevice(x=>({...x,side:v})),['FRONT','REAR']))}{field('Portas',input(device.ports,v=>setDevice(x=>({...x,ports:v})),'Ex.: 48x SFP+'))}</div><button className="rackdoc-primary" onClick={addDevice}><Plus size={15}/> Adicionar equipamento</button></div>}</div>
+       {editing&&<div className="rackdoc-add-card"><h4>Adicionar equipamento</h4><div className="rackdoc-form-grid">{field('Abreviação',<input type="text" value={devicePrefix} placeholder="Ex.: DUTRA" maxLength={20} onChange={e=>{const p=e.target.value.toUpperCase().replace(/[^A-Z0-9]+/g,'-').replace(/^-|-$/g,'');setDevicePrefix(p);setDevice(x=>({...x,name:suggestedEquipmentId(p)}));}}/>)}{field('Identificação',<div className="rackdoc-id-field"><input type="text" value={device.name||suggestedEquipmentId()} placeholder="Ex.: DUTRA-01" onChange={e=>setDevice(x=>({...x,name:e.target.value.toUpperCase()}))}/><button type="button" className="refresh" title="Gerar próximo ID" onClick={()=>setDevice(x=>({...x,name:suggestedEquipmentId()}))}><RefreshCw size={14}/> Gerar ID</button></div>)}{field('Tipo',select(device.type,v=>setDevice(x=>({...x,type:v})),TYPES))}{field('Modelo',input(device.model,v=>setDevice(x=>({...x,model:v}))))}{field('Posição U',input(device.ru_start,v=>setDevice(x=>({...x,ru_start:v})),'1','number'))}{field('Altura U',input(device.ru_height,v=>setDevice(x=>({...x,ru_height:v})),'1','number'))}{field('Lado',select(device.side,v=>setDevice(x=>({...x,side:v})),['FRONT','REAR']))}{field('Portas',input(device.ports,v=>setDevice(x=>({...x,ports:v})),'Ex.: 48x SFP+'))}</div><button className="rackdoc-primary" onClick={addDevice}><Plus size={15}/> Adicionar equipamento</button></div>}</div>
       </div> : <div className="rackdoc-connections"><h4>Ligações e patch cords</h4>{rack.connections.map(c=><div className="rackdoc-equipment-row" key={c.id}><Cable size={16}/><span><b>{c.label}</b><small>{equipmentName(c.from_device)} · {c.from_port} → {equipmentName(c.to_device)} · {c.to_port}</small><small>{c.kind} · {c.cable_color} · {c.status}</small></span>{editing&&<button className="rackdoc-icon-btn" onClick={()=>setRack(v=>({...v,connections:v.connections.filter(x=>x.id!==c.id)}))}><Trash2 size={15}/></button>}</div>)}
        {rack.connections.length===0&&<p className="muted">Nenhuma ligação registrada neste rack.</p>}
        {editing&&<div className="rackdoc-add-card"><h4>Registrar ligação / patch cord</h4><div className="rackdoc-form-grid">{field('Etiqueta',input(link.label,v=>setLink(x=>({...x,label:v})),'PC-FO-001'))}{field('Tipo',select(link.kind,v=>setLink(x=>({...x,kind:v})),['Fibra óptica','Ethernet / UTP','DAC / AOC','Console','Alimentação']))}{field('Origem',select(link.from_device,v=>setLink(x=>({...x,from_device:v})),[{value:'',label:'Selecione'},...rack.equipment.map(e=>({value:e.id,label:equipmentName(e.id)}))]))}{field('Porta de origem',input(link.from_port,v=>setLink(x=>({...x,from_port:v}))))}{field('Destino',select(link.to_device,v=>setLink(x=>({...x,to_device:v})),[{value:'',label:'Selecione'},...rack.equipment.map(e=>({value:e.id,label:equipmentName(e.id)}))]))}{field('Porta de destino',input(link.to_port,v=>setLink(x=>({...x,to_port:v}))))}{field('Cor',select(link.cable_color,v=>setLink(x=>({...x,cable_color:v})),['Amarelo','Azul','Laranja','Verde','Vermelho','Preto','Branco','Aqua','Roxo']))}{field('Fibra',select(link.fiber_type,v=>setLink(x=>({...x,fiber_type:v})),['Monomodo','Multimodo','OS2','OM3','OM4','Não se aplica']))}{field('Status',select(link.status,v=>setLink(x=>({...x,status:v})),['Conectado','Desconectado','Reserva','A verificar']))}</div><button className="rackdoc-primary" onClick={addLink}><Plus size={15}/> Registrar ligação</button></div>}</div>}
