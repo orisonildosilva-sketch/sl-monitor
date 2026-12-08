@@ -834,3 +834,49 @@ tbody tr:hover{background:#f6f9fc}
 
 /* Indicadores de conexão: verde quando ativo e âmbar quando aguardando. */
 .status-strip .good{color:#159563;font-weight:800}.status-strip .warn{color:#bd7b18;font-weight:800}.module-row .good{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:#e9f7f0;color:#168456;font-weight:800}.module-row .warn{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:#fff4e5;color:#a96a12;font-weight:700}
+
+
+/* SL Monitor: camadas recolhidas por padrão, com abertura sob demanda em desktop e mobile */
+.engineering-workspace{position:relative}
+.engineering-workspace>.engineering-filters{
+  position:absolute;
+  z-index:24;
+  top:0;
+  bottom:0;
+  left:48px;
+  width:min(285px,calc(100% - 58px));
+  max-width:calc(100% - 58px);
+  flex:0 0 auto;
+  border:1px solid var(--sl-border,#cbd5dc);
+  border-radius:0 12px 12px 0;
+  box-shadow:0 8px 28px rgba(15,23,42,.22);
+}
+.engineering-workspace>.engineering-filter-rail{position:relative;z-index:25}
+.mobile-engineering-menu{
+  display:flex!important;
+  position:absolute;
+  z-index:30;
+  top:10px;
+  left:10px;
+  align-items:center;
+  gap:7px;
+  border:1px solid var(--sl-border,#d4dfe2);
+  border-radius:9px;
+  background:var(--sl-surface,#fff);
+  color:var(--sl-blue,#174eaa);
+  padding:10px 12px;
+  box-shadow:0 2px 10px rgba(15,23,42,.16);
+  font-size:13px;
+  font-weight:700;
+  cursor:pointer;
+}
+@media(max-width:600px){
+  .engineering-workspace>.engineering-filters{
+    left:8px;
+    top:58px;
+    bottom:68px;
+    width:min(84vw,330px);
+    max-width:330px;
+    border-radius:12px;
+  }
+}
