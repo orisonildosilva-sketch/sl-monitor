@@ -32,7 +32,7 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
  const genericPorts=[...new Set([...ponPorts.map(p=>p.label),...labels])];
  return <div className="rackdoc-device-panel rackdoc-generic-device">
   <div className="rackdoc-generic-art">
-   <svg className="rackdoc-generic-svg" viewBox="0 0 1200 360" role="img" aria-label="Desenho genérico de equipamento" xmlns="http://www.w3.org/2000/svg">
+   <svg className="rackdoc-generic-svg" viewBox="0 0 1200 360" role="img" aria-label="Ilustração do equipamento" xmlns="http://www.w3.org/2000/svg">
     <defs>
      <linearGradient id="genericBody" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#31577f"/><stop offset=".5" stopColor="#102d4d"/><stop offset="1" stopColor="#071a31"/></linearGradient>
      <linearGradient id="genericFace" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#09213d"/><stop offset=".6" stopColor="#123d68"/><stop offset="1" stopColor="#061a33"/></linearGradient>
@@ -49,8 +49,6 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
      <path d="M120 150h18m-18 45h18m-18 36h18"/><circle cx="188" cy="150" r="5" fill="#f2f8ff"/><circle cx="188" cy="195" r="5" fill="#f2f8ff"/>
     </g>
     <path d="M260 126v132" stroke="#12aaff" strokeWidth="5"/>
-    <text x="302" y="190" fill="#fff" fontFamily="Arial,sans-serif" fontSize="54" fontWeight="700">Equipamento</text>
-    <text x="304" y="235" fill="#c8ddf2" fontFamily="Arial,sans-serif" fontSize="34">Genérico</text>
     <g fontFamily="Arial,sans-serif" fontSize="22" fontWeight="700" fill="#e9f4ff">
      <circle cx="910" cy="146" r="13" fill="#20e56b" stroke="#8dffb8" strokeWidth="3"/><text x="938" y="154">PWR</text>
      <circle cx="910" cy="190" r="13" fill="#ffc928" stroke="#ffe58c" strokeWidth="3"/><text x="938" y="198">ALM</text>
@@ -59,7 +57,7 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
     <g fill="#081a2d" stroke="#7293b4" strokeWidth="2"><rect x="1060" y="130" width="78" height="18" rx="5"/><rect x="1060" y="158" width="78" height="18" rx="5"/><rect x="1060" y="186" width="78" height="18" rx="5"/></g>
    </svg>
   </div>
-  <div className="rackdoc-device-profile"><b>{device.name||device.model||device.type||'Equipamento'}</b><small>Representação visual genérica. Identificação, cadastro de portas e conexões permanecem vinculados ao equipamento.</small></div>
+  <div className="rackdoc-device-profile"><b>{device.name||device.model||device.type||'Equipamento'}</b><small>Identificação, cadastro de portas e conexões permanecem vinculados ao equipamento.</small></div>
   {genericPorts.length>0?<div className="rackdoc-device-ports">{genericPorts.map((port,i)=><button key={port+'-'+i} type="button" className="rackdoc-port" title={`Selecionar porta ${port}`} disabled={disabled} onClick={()=>onPortClick(device,port)}><span className="rackdoc-port-led"/><span>{port}</span></button>)}</div>:<div className="rackdoc-port-empty">Cadastre os rótulos das portas reais para habilitar as conexões.</div>}
  </div>;
  const isZteC320=/C320/i.test(modelText);
