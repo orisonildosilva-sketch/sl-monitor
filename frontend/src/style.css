@@ -995,3 +995,7 @@ tbody tr:hover{background:#f6f9fc}
 .rackdoc-real-device .rackdoc-device-profile{align-items:flex-start}
 .rackdoc-real-device .rackdoc-device-profile small{text-align:left;max-width:72%}
 @media(max-width:600px){.rackdoc-real-device .rackdoc-device-profile{flex-direction:column}.rackdoc-real-device .rackdoc-device-profile small{max-width:100%}}
+
+.rackdoc-real-device-image{min-height:145px}
+.rackdoc-real-device-image img{max-width:100%;width:auto;height:auto;max-height:210px;object-fit:contain}
+.rackdoc-real-device .rackdoc-device-ports{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
