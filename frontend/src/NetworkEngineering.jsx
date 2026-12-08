@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import BackboneDocumentation from './BackboneDocumentation.jsx';
 import { loadGoogleMaps } from './googleMapsLoader.js';
 import { getMapSettings, applyGoogleBaseMap, MAP_PROVIDERS } from './mapProviders.js';
-import { AlertTriangle, Cable, Download, MapPin, Save, Upload, ClipboardList, Menu, X, MousePointer2, Route, Box, Warehouse, Server, Network, Search, Check } from 'lucide-react';
+import { AlertTriangle, Cable, Download, MapPin, Save, Upload, ClipboardList, Menu, X, MousePointer2, Route, Box, Warehouse, Server, Network, Search, Check, Boxes } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_URL || 'https://sl-monitor-development.up.railway.app').replace(/\/$/, '');
 const KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -13,7 +13,7 @@ const TYPES = [
 ];
 const emptyTech = {fiber_count:'24',cable_type:'ASU/ADSS',origin:'',destination:'',olt:'',pon_port:'',splitter_ratio:'1:8',cto_capacity:'16',cto_used:'0',fiber_number:'',attenuation_db:'',radio_brand:'',radio_model:'',frequency_ghz:'',channel_mhz:'',polarization:'',tx_power_dbm:'',antenna_gain_dbi:'',height_m:'',distance_km:'',capacity_mbps:'',ip_a:'',ip_b:'',vlan:'',notes:''};
 
-export default function NetworkEngineering({ onBack }) {
+export default function NetworkEngineering({ onBack, onOpenRacks }) {
   const mapSettings=getMapSettings();
   const googleKey=mapSettings.keys.google||KEY;
   // Ajustes de renderização restritos ao Firefox; os demais navegadores mantêm o comportamento atual.
@@ -904,7 +904,7 @@ export default function NetworkEngineering({ onBack }) {
 <button type="button" title="Posicionar ONU" aria-label="Posicionar ONU" className={mapMode==="desenhar"&&kind==="OTHER"&&drawSubtype==="ONU"?"active":""} onClick={()=>{setDrawSubtype("ONU");setKind("OTHER");startDraw("OTHER");}}><Server size={19}/></button>
 <button type="button" title="Buscar elemento cadastrado" aria-label="Buscar elemento cadastrado" onClick={()=>setToolPanel("Buscar elemento")}><Search size={19}/></button>
 {drawCount>0&&<><button type="button" title="Desfazer último ponto" aria-label="Desfazer último ponto" onClick={undoLastVertex}>↶</button><button type="button" title="Cancelar desenho" aria-label="Cancelar desenho" onClick={cancelDrawing}>×</button><button type="button" title={`Concluir traçado com ${drawCount} pontos`} aria-label="Concluir traçado" className="finish-drawing" onClick={finishLine}><Check size={19}/></button></>}
-</div><div className="engineering-map" ref={mapRef}/>
+</div><button type="button" className="rackdoc-map-shortcut" title="Abrir Documentação de Racks" aria-label="Abrir Documentação de Racks" onClick={()=>onOpenRacks?.()}><Boxes size={19}/><span>Racks</span></button><div className="engineering-map" ref={mapRef}/>
 {mapMode==="editar"&&<div style={{position:"absolute",top:12,left:58,zIndex:20,display:"flex",alignItems:"center",gap:10,background:"rgba(255,255,255,.96)",color:"#172033",padding:"7px 10px",borderRadius:8,boxShadow:"0 2px 10px rgba(0,0,0,.18)",fontSize:12}}><b>{selectedEdit?(selectedEdit.code||selectedEdit.name):"Modo de edição"}</b><span>{selectedEdit?"Arraste a linha ou os pontos":"Selecione um cabo no mapa"}</span>{selectedEdit&&<><button type="button" onClick={saveMapEdit}>Salvar</button><button type="button" onClick={undoMapEdit}>Desfazer</button><button type="button" onClick={cancelMapEdit}>Cancelar</button></>}</div>}{mapNotice&&<div role="status" style={{margin:10,padding:12,borderRadius:8,background:"rgba(217,119,6,.12)",border:"1px solid rgba(217,119,6,.35)",fontSize:13}}>{mapNotice}</div>}<div className="fiberdocs-bottom-tools"><button onClick={()=>setToolPanel("Medir distância")}>／</button><button onClick={()=>map.current?.setZoom((map.current.getZoom()||10)+1)}>⌖</button><button onClick={()=>setMenuSection("Árvore")}>♧</button><button onClick={()=>setToolPanel("Equipe técnica")}>♟</button><button onClick={()=>setFiltersOpen(v=>!v)}>▱</button><button onClick={loadData}>↻</button></div><div className="engineering-map-actions"><button type="button" onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?'Ocultar filtros':'Mostrar filtros'}</button><button type="button" onClick={()=>{map.current?.getStreetView()?.setVisible(false);map.current?.setZoom(11);map.current?.setCenter({lat:-23.4543,lng:-46.5337});}}>Centralizar mapa</button></div></div></div>
     <div className="map-legend"><span><i className="map-line"/> Cabo de fibra</span><span style={{color:'#a855f7'}}>━ Enlace PTP</span><span>● POP / DIO / Caixas de emenda e subterrâneas / MPLS</span><small>{assets.length} elementos cadastrados</small></div>
     <div className="engineering-grid" id="engineering-grid">
