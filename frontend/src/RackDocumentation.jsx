@@ -29,6 +29,14 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
  const ponSlots=String(device.pon_slots||'').split(',').map(x=>Number(x.trim())).filter(n=>Number.isInteger(n)&&n>=1&&n<=12);
  const ponPorts=ponSlots.flatMap(slot=>Array.from({length:16},(_,i)=>({slot,port:i+1,label:`SLOT ${slot}/PON ${String(i+1).padStart(2,'0')}`})));
  const modelText=String(device.name||'')+' '+String(device.model||'')+' '+String(device.type||'');
+ const genericPorts=[...new Set([...ponPorts.map(p=>p.label),...labels])];
+ return <div className="rackdoc-device-panel rackdoc-generic-device">
+  <div className="rackdoc-generic-art">
+   <img src="/equipment/equipamento-generico.svg?v=20261208-1" alt="Ilustração genérica de equipamento" loading="lazy"/>
+  </div>
+  <div className="rackdoc-device-profile"><b>{device.name||device.model||device.type||'Equipamento'}</b><small>Representação visual genérica. Identificação, cadastro de portas e conexões permanecem vinculados ao equipamento.</small></div>
+  {genericPorts.length>0?<div className="rackdoc-device-ports">{genericPorts.map((port,i)=><button key={port+'-'+i} type="button" className="rackdoc-port" title={`Selecionar porta ${port}`} disabled={disabled} onClick={()=>onPortClick(device,port)}><span className="rackdoc-port-led"/><span>{port}</span></button>)}</div>:<div className="rackdoc-port-empty">Cadastre os rótulos das portas reais para habilitar as conexões.</div>}
+ </div>;
  const isZteC320=/C320/i.test(modelText);
  const isZteC350=/C350/i.test(modelText);
  const isMa5800X7=/MA5800.?X7|SmartAX X7/i.test(modelText);
