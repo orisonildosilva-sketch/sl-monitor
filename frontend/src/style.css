@@ -858,18 +858,24 @@ tbody tr:hover{background:#f6f9fc}
   z-index:30;
   top:10px;
   left:10px;
+  width:42px;
+  height:42px;
+  min-width:42px;
+  padding:0;
   align-items:center;
-  gap:7px;
+  justify-content:center;
+  gap:0;
+  overflow:hidden;
   border:1px solid var(--sl-border,#d4dfe2);
   border-radius:9px;
   background:var(--sl-surface,#fff);
   color:var(--sl-blue,#174eaa);
-  padding:10px 12px;
   box-shadow:0 2px 10px rgba(15,23,42,.16);
-  font-size:13px;
+  font-size:0;
   font-weight:700;
   cursor:pointer;
 }
+.mobile-engineering-menu svg{width:20px;height:20px;flex:0 0 20px}
 @media(max-width:600px){
   .engineering-workspace>.engineering-filters{
     left:8px;
