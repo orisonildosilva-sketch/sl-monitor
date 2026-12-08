@@ -370,7 +370,7 @@ export default function NetworkEngineering({ onBack }) {
   useEffect(()=>{loadData();},[]);
 
   useEffect(()=>{
-    if(!KEY){setMapNotice('Mapa indisponível: configure VITE_GOOGLE_MAPS_API_KEY. Os cadastros, fichas técnicas e inventário continuam funcionando.');return;}
+    if(!googleKey){setMapNotice('Mapa indisponível: configure VITE_GOOGLE_MAPS_API_KEY. Os cadastros, fichas técnicas e inventário continuam funcionando.');return;}
     let cancelled=false;\n    let streetViewRightClickListener=null;
     const authFailure=()=>{if(!cancelled)setMapNotice('Google recusou a autenticação do mapa. Verifique faturamento, Maps JavaScript API e restrição HTTP referrer. O restante da Engenharia continua disponível.');};
     window.gm_authFailure=authFailure;
