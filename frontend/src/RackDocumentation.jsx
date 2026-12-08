@@ -32,29 +32,25 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
  const genericPorts=[...new Set([...ponPorts.map(p=>p.label),...labels])];
  return <div className="rackdoc-device-panel rackdoc-generic-device">
   <div className="rackdoc-generic-art">
-   <svg className="rackdoc-generic-svg" viewBox="0 0 1200 360" role="img" aria-label="Ilustração do equipamento" xmlns="http://www.w3.org/2000/svg">
+   <svg className="rackdoc-generic-svg" viewBox="0 0 1200 220" role="img" aria-label="Ilustração neutra do equipamento" xmlns="http://www.w3.org/2000/svg">
     <defs>
-     <linearGradient id="genericBody" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#31577f"/><stop offset=".5" stopColor="#102d4d"/><stop offset="1" stopColor="#071a31"/></linearGradient>
-     <linearGradient id="genericFace" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#09213d"/><stop offset=".6" stopColor="#123d68"/><stop offset="1" stopColor="#061a33"/></linearGradient>
+     <linearGradient id="genericTop" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#31577f"/><stop offset="1" stopColor="#102d4d"/></linearGradient>
+     <linearGradient id="genericFace" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#123d68"/><stop offset=".55" stopColor="#092b4d"/><stop offset="1" stopColor="#061a33"/></linearGradient>
+     <linearGradient id="genericWave" x1="0" y1="0" x2="1" y2="0"><stop stopColor="#0755b8"/><stop offset=".55" stopColor="#19aaff"/><stop offset="1" stopColor="#0755b8"/></linearGradient>
     </defs>
-    <ellipse cx="600" cy="326" rx="520" ry="16" fill="#183a5c" opacity=".18"/>
-    <path d="M92 74 176 22h848l84 52v214H92z" fill="url(#genericBody)" stroke="#07182b" strokeWidth="5"/>
-    <path d="M176 22h848l84 52H92z" fill="#29496c" stroke="#456b91" strokeWidth="3"/>
-    <rect x="16" y="78" width="1168" height="206" rx="17" fill="#061a30" stroke="#4e7195" strokeWidth="4"/>
-    <rect x="28" y="90" width="1144" height="182" rx="12" fill="url(#genericFace)" stroke="#0c75c8" strokeWidth="3"/>
-    <path d="M30 102h1140v9H30z" fill="#16aaff" opacity=".8"/>
-    <path d="M30 254c210 20 370 8 520-18 188-32 360-44 620-8v44H30z" fill="#0877d8" opacity=".95"/>
-    <g fill="none" stroke="#f2f8ff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round">
-     <rect x="100" y="132" width="112" height="36" rx="10"/><rect x="100" y="177" width="112" height="36" rx="10"/><rect x="100" y="222" width="112" height="30" rx="10"/>
-     <path d="M120 150h18m-18 45h18m-18 36h18"/><circle cx="188" cy="150" r="5" fill="#f2f8ff"/><circle cx="188" cy="195" r="5" fill="#f2f8ff"/>
+    <path d="M105 28 145 8h910l40 20v22H105z" fill="url(#genericTop)" stroke="#29496c" strokeWidth="2"/>
+    <rect x="52" y="48" width="1096" height="145" rx="12" fill="#071a31" stroke="#31577f" strokeWidth="3"/>
+    <rect x="62" y="57" width="1076" height="127" rx="8" fill="url(#genericFace)" stroke="#17639d" strokeWidth="2"/>
+    <path d="M64 164c235 17 412 7 572-9 180-18 326-25 500-5v32H64z" fill="url(#genericWave)" opacity=".92"/>
+    <path d="M64 65h1072" stroke="#73caff" strokeWidth="2" opacity=".55"/>
+    <g fill="#0b2744" stroke="#52789a" strokeWidth="2">
+     <path d="M18 52h36v132H18q-8 0-8-8V60q0-8 8-8z"/>
+     <path d="M1146 52h36q8 0 8 8v116q0 8-8 8h-36z"/>
     </g>
-    <path d="M260 126v132" stroke="#12aaff" strokeWidth="5"/>
-    <g fontFamily="Arial,sans-serif" fontSize="22" fontWeight="700" fill="#e9f4ff">
-     <circle cx="910" cy="146" r="13" fill="#20e56b" stroke="#8dffb8" strokeWidth="3"/><text x="938" y="154">PWR</text>
-     <circle cx="910" cy="190" r="13" fill="#ffc928" stroke="#ffe58c" strokeWidth="3"/><text x="938" y="198">ALM</text>
-     <circle cx="910" cy="234" r="13" fill="#22baff" stroke="#9be5ff" strokeWidth="3"/><text x="938" y="242">SYS</text>
+    <g fill="none" stroke="#8fb4d3" strokeWidth="3">
+     <rect x="20" y="72" width="25" height="13" rx="6"/><rect x="20" y="150" width="25" height="13" rx="6"/>
+     <rect x="1155" y="72" width="25" height="13" rx="6"/><rect x="1155" y="150" width="25" height="13" rx="6"/>
     </g>
-    <g fill="#081a2d" stroke="#7293b4" strokeWidth="2"><rect x="1060" y="130" width="78" height="18" rx="5"/><rect x="1060" y="158" width="78" height="18" rx="5"/><rect x="1060" y="186" width="78" height="18" rx="5"/></g>
    </svg>
   </div>
   <div className="rackdoc-device-profile"><b>{device.name||device.model||device.type||'Equipamento'}</b><small>Identificação, cadastro de portas e conexões permanecem vinculados ao equipamento.</small></div>
