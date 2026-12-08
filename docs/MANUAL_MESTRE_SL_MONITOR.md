@@ -515,3 +515,9 @@ No painel do Huawei MA5800-X7, o cadastro permite informar os números dos slots
 
 ### Catálogo OLT ZTE C320, ZTE C350 e FiberHome — versão 1.2.4
 Foram adicionados perfis configuráveis para ZTE C320, ZTE C350 e OLT FiberHome. Os perfis não presumem quantidade ou disposição de slots, placas, fontes ou interfaces. Antes de representar fielmente o painel, deve-se confirmar a revisão/part number e a configuração física instalada. O cadastro de placas PON deve seguir a capacidade real da placa; o padrão de 16 portas pode ser usado quando confirmado para a placa instalada.
+
+
+### Painéis ZTE ZXA10 C320 e C350 — versão 1.2.5
+**C320:** painel frontal esquemático 2U; duas posições de serviço (slots 2 e 3), posições 0 e 1 para controle/switching e alimentação conforme variante, e unidade FAN 4. O C320 aceita placas GPON GTGH de 16 portas e GTGO de 8 portas; o painel de 16 PON é gerado somente quando o operador configura GTGH em um slot de serviço.
+
+**C350:** painel frontal esquemático 6U; posições 0–1 para uplink, 2–5 e 8–10 para serviço (slot 10 também pode receber placa comum), 6–7 para controle, 11–12 para alimentação e unidade FAN. A GTGH fornece 16 portas GPON; somente slots configurados como GTGH exibem as 16 portas clicáveis. A posição do slot e os módulos instalados devem ser confirmados na unidade real antes de considerar o desenho validado.
