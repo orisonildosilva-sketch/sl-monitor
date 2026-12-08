@@ -1,3 +1,10 @@
+## 1.2.14 — 08/12/2026 — Aplicação do padrão visual aprovado para equipamentos de rack
+- Aplicado o modelo visual azul, comprido e uniforme aprovado pelo usuário nos cartões de equipamentos.
+- Mantidos o nome e os dados de cada equipamento acima da ilustração.
+- Ilustração sem LEDs, indicadores ou portas desenhadas; fixações laterais discretas.
+- Preservados os registros, posições U, portas funcionais e conexões.
+- Alteração restrita à branch `develop`; produção não foi alterada.
+
 ## 1.2.13 — 08/12/2026 — Desenho do equipamento mais largo e sem indicadores
 - Ampliada a largura visual do módulo genérico no cartão do rack.
 - Removidos do desenho os LEDs, indicadores e formas de portas/conectores.
