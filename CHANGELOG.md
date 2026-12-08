@@ -1,3 +1,9 @@
+## 1.2.13 — 08/12/2026 — Desenho do equipamento mais largo e sem indicadores
+- Ampliada a largura visual do módulo genérico no cartão do rack.
+- Removidos do desenho os LEDs, indicadores e formas de portas/conectores.
+- Mantidas as funções de cadastro e seleção das portas reais fora da ilustração, bem como as conexões já cadastradas.
+- Alteração restrita à branch `develop`; produção não foi alterada.
+
 ## 1.2.12 — 08/12/2026 — Ajuste de tamanho da ilustração e moldura do rack
 - Reduzida a ilustração genérica nos cartões de equipamentos.
 - Afinada a moldura e reduzidos espaçamentos internos para deixar o cartão mais discreto.
