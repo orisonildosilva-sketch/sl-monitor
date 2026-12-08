@@ -1,3 +1,10 @@
+## 1.2.8 — 08/12/2026 — Correção de identificação da fotografia Huawei NE20F
+- A identificação do modelo para as fotografias do rack agora considera também o campo **Identificação/Nome**, além dos campos Modelo e Tipo.
+- Equipamentos cadastrados como NE20F no nome passam a receber a fotografia própria do NE20, mesmo quando o campo Modelo estiver vazio ou com outro texto.
+- Atualizada a referência de cache das fotografias NE20 e NE40 para evitar reaproveitamento de miniaturas antigas.
+- Mantidos os arquivos de fotografia independentes: `huawei-ne20-user-photo.webp` e `huawei-ne40-user-photo.webp`.
+- Alteração restrita à branch `develop`; produção não foi alterada.
+
 ## 1.2.5 — 08/12/2026 — Painéis ZTE C320 e C350
 - Painel esquemático do ZXA10 C320 com posições frontais: slots 0–1 para controle/switching e alimentação conforme variante, slots 2–3 de serviço e FAN 4.
 - Painel esquemático do ZXA10 C350 com uplink 0–1, serviço 2–5 e 8–10, controle 6–7, alimentação 11–12 e FAN.
