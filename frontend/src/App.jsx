@@ -332,13 +332,6 @@ function GoogleNetworkMap() {
     </form>
     {addressMessage && <p className="module-message" role="status">{addressMessage}</p>}
     <div ref={mapRef} className={`network-map${drawMode ? " is-drawing" : ""}`} />
-    <div className="map-tools">
-      <label className="draw-route-color">Cor da nova rota<input aria-label="Cor da nova rota de fibra" type="color" value={drawColor} onChange={e=>setDrawColor(e.target.value)} disabled={drawMode}/><span>{drawColor.toUpperCase()}</span></label>
-      <label className="draw-route-weight">Espessura<select value={drawWeight} onChange={e=>setDrawWeight(e.target.value)} disabled={drawMode}><option value="2">Fina</option><option value="4">Normal</option><option value="6">Grossa</option><option value="8">Muito grossa</option></select></label>
-      <button className="refresh" type="button" onClick={toggleDrawing} disabled={!mapReady}>{drawMode ? 'Finalizar desenho' : 'Desenhar rota de fibra'}</button>
-      <button className="refresh" type="button" onClick={exportDrawnKml}>Exportar desenho KML</button>
-      <span className="module-message">{drawMode ? 'Modo desenho ativo: cursor em mira. Clique para marcar os pontos do cabo e finalize com duplo clique.' : 'Escolha a cor e a espessura antes de clicar em “Desenhar rota de fibra”.'} Desenhos novos são exportados como KML; para persistir no inventário, importe o arquivo abaixo.</span>
-    </div>
     <div className="import-tool">
       <label className="import-field">Importar arquivo KML / KMZ<input type="file" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" onChange={e=>setFile(e.target.files?.[0] || null)}/></label>
       <label className="import-field">Fibras por cabo<select value={fiberCount} onChange={e=>setFiberCount(e.target.value)}>{[12,24,36,48,60,72].map(n=><option key={n} value={n}>{n} fibras</option>)}</select></label>
