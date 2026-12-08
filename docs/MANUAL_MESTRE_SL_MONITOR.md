@@ -4,7 +4,7 @@
 **Revisão:** 08/12/2026  
 **Repositório:** `orisonildosilva-sketch/sl-monitor`  
 **Branch de desenvolvimento:** `develop`  
-**Versão funcional registrada no frontend:** `1.2.12`  
+**Versão funcional registrada no frontend:** `1.2.13`  
 **Ambiente de validação:** Railway `development`
 
 > Este manual consolida as decisões e os detalhes técnicos confirmados no código e nas configurações do repositório. Ele não substitui os segredos guardados no Railway nem o arquivo de configuração privado do computador que executa o conector. Não armazenar senhas, tokens ou chaves neste documento.
@@ -22,6 +22,9 @@ A ilustração não exibe mais os termos “Equipamento” ou “Genérico”. O
 
 ## Atualização 1.2.12 — compactação visual do rack
 A ilustração genérica foi reduzida e a moldura dos cartões ficou mais fina, com menor espaçamento interno. Os dados funcionais dos equipamentos permanecem inalterados.
+
+## Atualização 1.2.13 — ilustração neutra do rack
+O módulo ilustrado foi alargado e não apresenta LEDs, indicadores nem portas/conectores. Os controles de cadastro e seleção das portas reais permanecem funcionais e separados da ilustração.
 
 ## 1. Regras fundamentais do projeto
 
