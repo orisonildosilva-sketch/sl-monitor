@@ -3,7 +3,7 @@ import NetworkEngineering from './NetworkEngineering.jsx';
 import Wiki from './Wiki.jsx';
 import { loadGoogleMaps } from './googleMapsLoader.js';
 import { MAP_PROVIDERS, getMapSettings, saveMapSettings, getProviderTile, applyGoogleBaseMap } from './mapProviders.js';
-import { Activity, Cable, Server, ShieldCheck, AlertTriangle, RadioTower, RefreshCw, Wifi, Search, ChevronDown, Router, Network, Clock3, Menu, X, BookOpen, MapPin, Database, Download, LockKeyhole } from 'lucide-react';
+import { Activity, Cable, Server, ShieldCheck, AlertTriangle, RadioTower, RefreshCw, Wifi, Search, ChevronDown, Router, Network, Clock3, Menu, X, BookOpen, MapPin, Database, Download, LockKeyhole, Upload, History, ShieldAlert, CheckCircle2, FileCheck2 } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_URL || 'https://sl-monitor-development.up.railway.app').replace(/\/$/, '');
 
@@ -647,45 +647,139 @@ function ManualBackupPanel() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('info');
+  const [history, setHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [restoreFile, setRestoreFile] = useState(null);
+  const [validation, setValidation] = useState(null);
+  const [restoring, setRestoring] = useState(false);
+
+  async function request(path, options={}) {
+    const response = await fetch(API + path, {
+      ...options,
+      headers: { ...(options.headers || {}), 'X-Backup-Token': token.trim() },
+      cache: 'no-store'
+    });
+    if (!response.ok) {
+      let detail = 'Não foi possível concluir a operação.';
+      try { const payload = await response.json(); detail = typeof payload.detail === 'string' ? payload.detail : (payload.detail?.message || JSON.stringify(payload.detail) || detail); } catch {}
+      throw new Error(detail);
+    }
+    return response;
+  }
+
+  async function loadHistory() {
+    if (!token.trim()) return;
+    setHistoryLoading(true);
+    try {
+      const response = await request('/api/v1/admin/backup/history');
+      const payload = await response.json();
+      setHistory(payload.items || []);
+    } catch (err) {
+      setMessage(err.message || 'Falha ao consultar o histórico.');
+      setMessageType('error');
+    } finally { setHistoryLoading(false); }
+  }
+
   async function createBackup() {
     if (!token.trim()) { setMessage('Informe o token de segurança do backup.'); setMessageType('error'); return; }
     setBusy(true); setMessage('');
     try {
-      const response = await fetch(API + '/api/v1/admin/backup', {
-        method: 'GET', headers: { 'X-Backup-Token': token.trim() }, cache: 'no-store'
-      });
-      if (!response.ok) {
-        let detail = 'Não foi possível gerar o backup.';
-        try { const payload = await response.json(); detail = payload.detail || detail; } catch {}
-        throw new Error(detail);
-      }
+      const response = await request('/api/v1/admin/backup');
       const blob = await response.blob();
-      const disposition = response.headers.get('Content-Disposition') || '';
-      const filename = disposition.match(/filename="([^"]+)"/)?.[1] || 'sl-monitor-backup.zip';
+      const filename = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] || 'sl-monitor-backup.zip';
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href = url; link.download = filename;
-      document.body.appendChild(link); link.click(); link.remove();
+      link.href = url; link.download = filename; document.body.appendChild(link); link.click(); link.remove();
       window.URL.revokeObjectURL(url);
-      setMessage('Backup gerado e enviado para a pasta de downloads deste computador.');
+      setMessage('Backup gerado, registrado no histórico e baixado no computador.');
       setMessageType('success');
+      await loadHistory();
     } catch (err) {
       setMessage(err.message || 'Falha ao gerar o backup.');
       setMessageType('error');
     } finally { setBusy(false); }
   }
+
+  async function downloadHistory(id, filename) {
+    try {
+      const response = await request('/api/v1/admin/backup/history/' + id + '/download');
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = filename || 'sl-monitor-backup.zip';
+      document.body.appendChild(link); link.click(); link.remove(); window.URL.revokeObjectURL(url);
+      setMessage('Backup do histórico baixado.');
+      setMessageType('success');
+    } catch (err) { setMessage(err.message || 'Falha ao baixar backup.'); setMessageType('error'); }
+  }
+
+  async function validateFile() {
+    if (!restoreFile) { setMessage('Selecione um arquivo ZIP para validar.'); setMessageType('error'); return; }
+    setBusy(true); setMessage(''); setValidation(null);
+    try {
+      const body = new FormData(); body.append('file', restoreFile);
+      const response = await request('/api/v1/admin/backup/validate', { method: 'POST', body });
+      const payload = await response.json();
+      setValidation(payload);
+      setMessage('Arquivo validado. A compatibilidade com o banco também será verificada antes da restauração.');
+      setMessageType('success');
+    } catch (err) {
+      setMessage(err.message || 'Arquivo inválido.');
+      setMessageType('error');
+    } finally { setBusy(false); }
+  }
+
+  async function restoreBackup() {
+    if (!restoreFile || !validation?.valid) return;
+    const approved = window.confirm('ATENÇÃO: a restauração substituirá os dados atuais do SL Monitor pelos dados deste backup. Esta operação pode causar perda de alterações feitas depois da data do backup. Deseja continuar?');
+    if (!approved) return;
+    setRestoring(true); setMessage('');
+    try {
+      const body = new FormData(); body.append('file', restoreFile); body.append('confirm', 'true');
+      const response = await request('/api/v1/admin/backup/restore', { method: 'POST', body });
+      const payload = await response.json();
+      setMessage(payload.message + ' Tabelas: ' + payload.restored_tables + ' • Registros: ' + payload.restored_rows + '.');
+      setMessageType('success');
+      setValidation(null); setRestoreFile(null);
+      const input = document.getElementById('sl-backup-restore-file'); if (input) input.value = '';
+      await loadHistory();
+    } catch (err) {
+      setMessage(err.message || 'Falha ao restaurar o backup.');
+      setMessageType('error');
+    } finally { setRestoring(false); }
+  }
+
   return <section className="panel module-view backup-panel">
-    <div className="panel-head"><div><h2>Backup manual do sistema</h2><p>Gere uma cópia dos dados cadastrados no banco do SL Monitor e baixe no computador.</p></div><span className="tag"><Database size={14}/> CÓPIA MANUAL</span></div>
+    <div className="panel-head"><div><h2>Central de backup e restauração</h2><p>Gere cópias, consulte o histórico, valide arquivos e restaure os dados do SL Monitor.</p></div><span className="tag"><Database size={14}/> PROTEÇÃO DE DADOS</span></div>
+    <label className="backup-token-label"><LockKeyhole size={16}/> Token de segurança
+      <input type="password" autoComplete="off" value={token} onChange={e=>{setToken(e.target.value);setHistory([]);setValidation(null);}} onBlur={loadHistory} placeholder="Digite o BACKUP_ADMIN_TOKEN configurado no servidor"/>
+    </label>
     <div className="backup-intro">
       <div className="backup-icon"><Database size={25}/></div>
-      <div><b>Backup do banco de dados</b><p>Inclui os registros das tabelas do sistema: POPs, equipamentos, portas, fibras, enlaces, engenharia, emendas, DIOs, configurações e demais dados armazenados no banco.</p></div>
+      <div><b>Fazer backup agora</b><p>Gera um ZIP com data e hora, registra a cópia no histórico do banco e baixa o arquivo no computador.</p>
+        <button className="refresh backup-action" type="button" onClick={createBackup} disabled={busy || !token.trim()}><Download size={16}/>{busy ? 'Preparando backup...' : 'Fazer backup agora'}</button>
+      </div>
     </div>
-    <label className="backup-token-label"><LockKeyhole size={16}/> Token de segurança
-      <input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)} placeholder="Digite o BACKUP_ADMIN_TOKEN configurado no servidor"/>
-    </label>
-    <button className="refresh backup-action" type="button" onClick={createBackup} disabled={busy || !token.trim()}><Download size={16}/>{busy ? 'Preparando backup...' : 'Gerar backup e baixar ZIP'}</button>
+    <section className="backup-section">
+      <div className="backup-section-head"><div><History size={18}/><div><b>Histórico de backups</b><small>Últimas 100 cópias registradas no servidor</small></div></div><button className="refresh" type="button" onClick={loadHistory} disabled={historyLoading || !token.trim()}><RefreshCw size={14} className={historyLoading?'spin':''}/> Atualizar</button></div>
+      {!history.length ? <p className="backup-empty">{historyLoading ? 'Carregando histórico...' : 'Nenhum backup registrado nesta instalação ou informe o token para consultar.'}</p> :
+        <div className="backup-history-list">{history.map(item=><div className="backup-history-row" key={item.id}>
+          <div><b>{item.filename}</b><small>{new Date(item.created_at).toLocaleString('pt-BR')} • {item.tables_count} tabelas • {item.total_rows} registros • {(item.archive_size/1024/1024).toFixed(2)} MB</small></div>
+          <button className="refresh" type="button" onClick={()=>downloadHistory(item.id,item.filename)}><Download size={14}/> Baixar</button>
+        </div>)}</div>}
+    </section>
+    <section className="backup-section">
+      <div className="backup-section-head"><div><Upload size={18}/><div><b>Restaurar backup</b><small>Selecione um arquivo ZIP salvo no computador</small></div></div></div>
+      <label className="backup-file-label">Arquivo de backup (.zip)
+        <input id="sl-backup-restore-file" type="file" accept=".zip,application/zip" onChange={e=>{setRestoreFile(e.target.files?.[0] || null);setValidation(null);setMessage('');}}/>
+      </label>
+      <button className="refresh backup-action" type="button" onClick={validateFile} disabled={!restoreFile || busy || !token.trim()}><FileCheck2 size={16}/>{busy ? 'Validando arquivo...' : 'Validar arquivo'}</button>
+      {validation?.valid && <div className="backup-validation"><CheckCircle2 size={18}/><div><b>Arquivo íntegro e reconhecido</b><small>Data: {validation.created_at ? new Date(validation.created_at).toLocaleString('pt-BR') : 'Não informada'} • {validation.tables_count} tabelas • {validation.total_rows} registros</small></div></div>}
+      <div className="backup-warning"><ShieldAlert size={20}/><div><b>Confirmação de segurança</b><p>A restauração substitui os dados atuais pelos dados do arquivo. A API verifica se tabelas e colunas são compatíveis antes de iniciar. Não feche a página durante a operação.</p></div></div>
+      <button className="refresh backup-restore-action" type="button" onClick={restoreBackup} disabled={!validation?.valid || restoring || !token.trim()}><ShieldAlert size={16}/>{restoring ? 'Restaurando dados...' : 'Confirmar restauração e substituir dados atuais'}</button>
+    </section>
     {message && <div className={'backup-message '+messageType} role="status">{message}</div>}
-    <div className="backup-notes"><b>Importante:</b><ul><li>O arquivo ZIP é baixado diretamente neste computador; guarde também uma cópia em outro local seguro.</li><li>O backup contém dados internos da rede. Não compartilhe o arquivo publicamente.</li><li>Esta primeira versão gera a cópia de segurança. A restauração assistida será adicionada em uma próxima etapa.</li></ul></div>
+    <div className="backup-notes"><b>Importante:</b><ul><li>Os arquivos contêm informações internas da rede. Guarde-os em local seguro.</li><li>O histórico fica armazenado no banco de dados do servidor e mantém até 100 cópias visíveis.</li><li>Antes de restaurar, faça um backup atual para preservar o estado presente do sistema.</li></ul></div>
   </section>;
 }
 
