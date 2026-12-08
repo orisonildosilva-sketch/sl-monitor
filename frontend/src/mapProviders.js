@@ -32,5 +32,5 @@ export function applyGoogleBaseMap(map,settings) {
   }
   const tile=getProviderTile(settings); if(!tile)return false;
   const type=new window.google.maps.ImageMapType({tileSize:new window.google.maps.Size(256,256),maxZoom:tile.maxZoom,name:MAP_PROVIDERS.find(p=>p.id===settings.provider)?.name||settings.provider,alt:tile.attribution,getTileUrl:(coord,z)=>tile.url.replace('{z}',String(z)).replace('{x}',String(coord.x)).replace('{y}',String(coord.y))});
-  map.mapTypes.set('sl-external-provider',type); map.setMapTypeId('sl-external-provider'); map.setOptions({streetViewControl:false,mapTypeControl:false}); return true;
+  map.mapTypes.set('sl-external-provider',type); map.setMapTypeId('sl-external-provider'); map.setOptions({streetViewControl:true,streetViewControlOptions:{position:window.google.maps.ControlPosition.TOP_RIGHT},mapTypeControl:true,mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','terrain','sl-external-provider'],position:window.google.maps.ControlPosition.BOTTOM_LEFT,style:window.google.maps.MapTypeControlStyle.DROPDOWN_MENU}}); return true;
 }
