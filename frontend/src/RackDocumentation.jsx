@@ -14,7 +14,7 @@ function equipmentPhoto(device){
  const m=(String(device?.model||'')+' '+String(device?.type||'')).toUpperCase();
  if(/CCR2116-12G-4S\+/.test(m))return '/equipment/mikrotik-ccr2116.webp';
  if(/S6730/.test(m))return '/equipment/huawei-s6730-reference.webp';
- if(/NE40/.test(m))return 'https://www.dewuit.com/Uploads/5c7bda056544d7906.jpg';
+ if(/NE40/.test(m))return '/equipment/huawei-ne40-user-photo.webp';
  if(/NE20/.test(m))return 'https://image.made-in-china.com/2f0j00YiroWwTAJtpD/Network-Router-Ne20e-S8-Cr2b0bkp0811-Chassis-Components-AC-Ethernet-Enterprise-Router.jpg';
  if(/C320/.test(m))return 'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C320-OLT.jpg';
  if(/C350/.test(m))return 'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C350-OLT.jpg';
