@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, date, time, timezone
 import logging
 import hmac
 import os
@@ -466,7 +466,7 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
 
 
 def _backup_json_value(value):
-    if isinstance(value, (datetime,)):
+    if isinstance(value, (datetime, date, time)):
         return value.isoformat()
     if isinstance(value, (Decimal, UUID)):
         return str(value)
