@@ -1,5 +1,15 @@
 # Histórico de versões — SL Monitor
 
+## 1.1.5 — 08/12/2026 — Aplicativo móvel instalável em DEV
+### iPhone e Android
+- Preparada instalação do SL Monitor na tela inicial dos dois sistemas por meio de PWA.
+- Adicionado manifesto, ícone do aplicativo, metadados iOS e service worker.
+- Recursos estáticos podem ser reutilizados em cache; endpoints da API não são armazenados, preservando dados atualizados e segurança operacional.
+- Adicionada tela informativa para ausência de conexão.
+- Criado guia de instalação para iPhone e Android em `docs/MOBILE_APP.md`.
+- Primeira etapa é instalação direta pelo navegador; publicação nas lojas oficiais depende de empacotamento nativo e aprovação das lojas.
+- Alterações somente na branch `develop`; produção permanece intocada.
+
 Este arquivo registra as alterações funcionais e as publicações do SL Monitor. As versões e datas abaixo se referem ao frontend e ao ambiente DEV, salvo indicação expressa.
 
 ## 1.1.4 — 08/12/2026 — Em desenvolvimento
