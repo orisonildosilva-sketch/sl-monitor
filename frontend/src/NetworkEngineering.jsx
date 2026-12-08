@@ -19,7 +19,7 @@ export default function NetworkEngineering({ onBack }) {
   // Ajustes de renderização restritos ao Firefox; os demais navegadores mantêm o comportamento atual.
   const isFirefox = typeof navigator !== 'undefined' && /firefox/i.test(navigator.userAgent);
   const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), referenceOverlays=useRef([]), renderFrame=useRef(null), drawListener=useRef(null), drawFinishListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null), pointPreview=useRef(null);
-  const mapWheelCleanup=useRef(null);
+  const mapWheelCleanup=useRef(null), mapViewportCleanup=useRef(null);
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState(''), [mapNotice,setMapNotice]=useState('');
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
   const [selectedEdit,setSelectedEdit]=useState(null);
@@ -404,6 +404,36 @@ export default function NetworkEngineering({ onBack }) {
         if(cancelled||!mapRef.current)return;
         map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'roadmap',streetViewControl:true,streetViewControlOptions:{position:window.google.maps.ControlPosition.TOP_RIGHT},mapTypeControl:true,mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid','terrain'],position:window.google.maps.ControlPosition.TOP_LEFT,style:window.google.maps.MapTypeControlStyle.DROPDOWN_MENU},fullscreenControl:true,gestureHandling:'greedy',scrollwheel:false});
         applyGoogleBaseMap(map.current,mapSettings);
+        // iOS Safari/PWA pode inicializar o mapa dentro de uma janela com viewport variável.
+        // Recalcula o canvas quando a janela volta ao foco, muda de orientação ou tamanho.
+        const refreshMapViewport=()=>{
+          if(!map.current||!window.google?.maps)return;
+          const center=map.current.getCenter();
+          const typeId=map.current.getMapTypeId();
+          window.google.maps.event.trigger(map.current,'resize');
+          if(center)map.current.setCenter(center);
+          if(typeId)map.current.setMapTypeId(typeId);
+        };
+        let viewportFrame=0;
+        const scheduleMapViewport=()=>{
+          if(viewportFrame)window.cancelAnimationFrame(viewportFrame);
+          viewportFrame=window.requestAnimationFrame(()=>{viewportFrame=0;refreshMapViewport();});
+        };
+        window.addEventListener('resize',scheduleMapViewport);
+        window.addEventListener('orientationchange',scheduleMapViewport);
+        window.addEventListener('pageshow',scheduleMapViewport);
+        document.addEventListener('visibilitychange',scheduleMapViewport);
+        window.visualViewport?.addEventListener('resize',scheduleMapViewport);
+        window.visualViewport?.addEventListener('scroll',scheduleMapViewport);
+        mapViewportCleanup.current=()=>{
+          if(viewportFrame)window.cancelAnimationFrame(viewportFrame);
+          window.removeEventListener('resize',scheduleMapViewport);
+          window.removeEventListener('orientationchange',scheduleMapViewport);
+          window.removeEventListener('pageshow',scheduleMapViewport);
+          document.removeEventListener('visibilitychange',scheduleMapViewport);
+          window.visualViewport?.removeEventListener('resize',scheduleMapViewport);
+          window.visualViewport?.removeEventListener('scroll',scheduleMapViewport);
+        };
         // Botão direito do mouse abre o Street View no ponto selecionado.
         streetViewRightClickListener=map.current.addListener('rightclick',(event)=>{
           if(!event?.latLng)return;
@@ -440,7 +470,7 @@ export default function NetworkEngineering({ onBack }) {
         setReady(true);
       }catch(e){if(!cancelled)setMapNotice('Google Maps não carregou. Confira chave, faturamento e restrições. Os cadastros continuam disponíveis.');}
     };
-    start(); return()=>{cancelled=true;streetViewRightClickListener?.remove();mapWheelCleanup.current?.();mapWheelCleanup.current=null;if(window.gm_authFailure===authFailure)delete window.gm_authFailure;};
+    start(); return()=>{cancelled=true;streetViewRightClickListener?.remove();mapWheelCleanup.current?.();mapWheelCleanup.current=null;mapViewportCleanup.current?.();mapViewportCleanup.current=null;if(window.gm_authFailure===authFailure)delete window.gm_authFailure;};
   },[]);
   useEffect(()=>{
     // Não recria os overlays enquanto o usuário estiver desenhando, editando ou preenchendo um novo elemento.
