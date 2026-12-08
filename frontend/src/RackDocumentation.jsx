@@ -18,7 +18,7 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
  const isZteC320=/C320/i.test(modelText);
  const isZteC350=/C350/i.test(modelText);
  const isMa5800X7=/MA5800.?X7|SmartAX X7/i.test(modelText);
- if(/CCR2116-12G-4S\\+/i.test(modelText)){
+ if(/CCR2116-12G-4S\+/i.test(modelText)){
   return <div className="rackdoc-device-panel rackdoc-real-device">
    <div className="rackdoc-real-device-image">
     <img src="https://cdn.mikrotik.com/web-assets/rb_images/2625_lg.webp" alt="MikroTik CCR2116-12G-4S+ — imagem oficial do fabricante" loading="lazy"/>
