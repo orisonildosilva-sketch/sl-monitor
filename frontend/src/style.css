@@ -1173,3 +1173,7 @@ tbody tr:hover{background:#f6f9fc}
  font-size:10px!important;
  line-height:1.2!important;
 }
+
+/* Ilustração neutra mais larga, sem LEDs nem portas desenhadas */
+.rackdoc-generic-art{min-height:64px!important;height:64px!important;padding:2px 3px!important}
+.rackdoc-generic-svg{width:98%!important;max-width:760px!important;height:60px!important;max-height:60px!important}
