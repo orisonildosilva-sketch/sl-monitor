@@ -290,37 +290,28 @@ Cuidados:
 ### 8.3 Documentação de Racks
 
 Arquivo principal: `frontend/src/RackDocumentation.jsx`  
+Catálogo de famílias: `frontend/src/rackEquipmentCatalog.js`  
 API: `/api/v1/network/engineering/racks`  
 Persistência: `network_engineering_documents`, JSONB.
 
-Recursos do módulo:
-- Cadastro do local/POP, identificação do rack e altura em U.
-- Vista frontal do rack e posicionamento de equipamentos.
-- Cadastro de equipamentos como DIO, Huawei S6730, OLT, Huawei NE20/NE40, MikroTik CCR1009, A10, servidor Dell, patch panel, conversor óptico e outros.
-- Cadastro de ligações/patch cords entre dois equipamentos.
-- Etiqueta, origem, porta, interface, destino, porta, interface, tipo de cabo, cor, tipo de fibra, status e observações.
-- Diagrama que representa a conexão entre o equipamento de origem e o equipamento de destino.
-- Edição e exclusão de equipamentos e conexões, com confirmação para excluir quando implementado na versão ativa.
+Recursos:
+- Cadastro de POP/datacenter, identificação do rack, altura em U e posicionamento dos equipamentos.
+- Famílias disponíveis: DIO, Huawei S6730, OLT Huawei/ZTE, Huawei NE20/NE40, MikroTik CCR, A10, servidor Dell, patch panel, conversor óptico e equipamento personalizado.
+- Painel frontal esquemático por equipamento, com identificação, LEDs e ventilação ilustrativos.
+- Cadastro manual dos rótulos físicos das portas; cada rótulo cadastrado aparece como controle clicável.
+- Ao selecionar uma porta no painel, ela é preenchida como origem no formulário de ligação/patch cord; o usuário completa equipamento/porta de destino e demais dados.
+- Ligações preservam etiqueta, interface de origem/destino, tipo de cabo, cor, tipo de fibra, status e observações.
+- Novos campos são opcionais no JSON existente; documentos antigos continuam legíveis sem migração de banco.
 
-Tipos de interface presentes no código consultado:
-- SFP 100/1000 Mbps (FE/GE)
-- SFP 1G
-- SFP+ 10G
-- SFP28 25G
-- XFP 10G
-- QSFP+ 40G
-- QSFP28 100G
-- QSFP-DD 400G
-- RJ45 10/100/1000 Mbps
-- RJ45 2.5G
-- RJ45 10G
-- DAC/AOC 10G, 40G e 100G
-- Porta óptica PON
-- Outro
+**Limite técnico importante:** os perfis atuais são modelos visuais configuráveis, não réplicas certificadas de cada part number. O painel é esquemático; LEDs, ventilação e aparência são ilustrativos. Não são inferidos quantidade, posição ou tipo de portas, fontes, slots, dimensões nem layout traseiro. O operador deve cadastrar rótulos conforme a etiqueta/manual do hardware real. Para tornar um perfil fiel ao equipamento, é necessário informar fabricante, modelo completo e part number/revisão, além de validar a documentação técnica correspondente.
 
-**Regra de cadastro:** a interface de origem e a interface de destino são selecionadas separadamente. A identificação da porta física deve ser preenchida conforme o equipamento real, por exemplo `1/0/1`. Não presumir que a mesma velocidade ou tipo de transceptor existe nas duas pontas.
+Tipos de interface existentes:
+- SFP 100/1000 Mbps (FE/GE), SFP 1G, SFP+ 10G, SFP28 25G, XFP 10G.
+- QSFP+ 40G, QSFP28 100G, QSFP-DD 400G.
+- RJ45 10/100/1000 Mbps, RJ45 2.5G e RJ45 10G.
+- DAC/AOC 10G, 40G e 100G; porta óptica PON; outro.
 
-**Nota de compatibilidade:** conexões antigas podem não possuir os campos novos de interface. Elas devem aparecer como “Interface não informada” até serem editadas e completadas; não atribuir interface automaticamente.
+As portas e interfaces das duas pontas são cadastradas separadamente. Nunca presumir equivalência entre portas ou compatibilidade de transceptores. A identificação deve seguir o equipamento real.
 
 ### 8.4 Integração Zabbix na interface
 
