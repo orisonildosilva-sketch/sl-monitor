@@ -1,3 +1,9 @@
+## 1.2.12 — 08/12/2026 — Ajuste de tamanho da ilustração e moldura do rack
+- Reduzida a ilustração genérica nos cartões de equipamentos.
+- Afinada a moldura e reduzidos espaçamentos internos para deixar o cartão mais discreto.
+- Mantidas a identificação, as posições U, as portas e as conexões cadastradas.
+- Alteração restrita à branch `develop`; produção não foi alterada.
+
 ## 1.2.11 — 08/12/2026 — Remoção do texto genérico da ilustração do rack
 - Removidos da ilustração os textos “Equipamento” e “Genérico”.
 - Removida a descrição visível “Representação visual genérica”; permanece somente a identificação real cadastrada no equipamento.
