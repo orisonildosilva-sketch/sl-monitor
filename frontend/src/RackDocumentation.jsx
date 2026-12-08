@@ -37,7 +37,7 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
   // Quando o cadastro informa apenas a família, mostrar referência visual identificada como tal.
   if(/CCR2116-12G-4S\+/.test(m))return {src:'https://cdn.mikrotik.com/web-assets/rb_images/2625_lg.webp',alt:'MikroTik CCR2116-12G-4S+',caption:'Imagem oficial · CCR2116-12G-4S+'};
   if(/S6730/.test(m))return {src:'/equipment/huawei-s6730-reference.webp',alt:'Huawei S6730 — fotografia enviada pelo usuário',caption:'Fotografia de referência enviada pelo usuário · confirme o part number'};
-  if(/NE40/.test(m))return {src:'https://www.dewuit.com/Uploads/5c7bda056544d7906.jpg',alt:'Huawei NE40E',caption:/NE40E/.test(m)?'Imagem de produto · família NE40E':'Imagem de referência Huawei NE40 · confirme o modelo'};
+  if(/NE40/.test(m))return {src:'/equipment/huawei-ne40-user-photo.webp',alt:'Huawei NE40 — fotografia enviada pelo usuário',caption:'Fotografia enviada pelo usuário · Huawei NE40'};
   if(/NE20/.test(m))return {src:'https://image.made-in-china.com/2f0j00YiroWwTAJtpD/Network-Router-Ne20e-S8-Cr2b0bkp0811-Chassis-Components-AC-Ethernet-Enterprise-Router.jpg',alt:'Huawei NE20E-S8',caption:/NE20E-S8/.test(m)?'Imagem de produto · NE20E-S8':'Imagem de referência Huawei NE20 · confirme a variante'};
   if(/C320/.test(m))return {src:'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C320-OLT.jpg',alt:'ZTE C320 OLT',caption:'Imagem de referência do ZTE C320'};
   if(/C350/.test(m))return {src:'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C350-OLT.jpg',alt:'ZTE C350 OLT',caption:'Imagem de referência do ZTE C350'};
