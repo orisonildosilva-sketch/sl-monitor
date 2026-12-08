@@ -986,3 +986,12 @@ tbody tr:hover{background:#f6f9fc}
 .zte-c350-layout{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:9px 2px}.zte-c350-layout .zte-slot{min-height:68px}.zte-c350-fan{grid-column:1/-1;padding:5px;text-align:center;background:#65717a;border:1px solid #34434d;color:#f1f5f7;font-size:9px;font-weight:800;letter-spacing:2px}
 .zte-foot{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #7c8992;padding:6px 3px 1px;font-size:7px;font-weight:800;color:#344653}
 @media(max-width:620px){.zte-c350-layout{grid-template-columns:repeat(4,minmax(0,1fr))}.zte-c350-layout .zte-slot{min-height:58px}.zte-c320-layout{grid-template-columns:.5fr 2fr 1fr;gap:3px}.zte-slot{padding:3px}}
+
+/* Imagem fotográfica oficial para equipamento com modelo confirmado */
+.rackdoc-real-device{background:#edf2f6;border-color:#b9c8d5}
+.rackdoc-real-device-image{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:130px;padding:12px;background:linear-gradient(180deg,#f9fbfd,#e4ebf1);border:1px solid #c5d1dc;border-radius:6px}
+.rackdoc-real-device-image img{display:block;width:100%;max-width:760px;max-height:180px;object-fit:contain}
+.rackdoc-real-device-image span{font-size:8px;color:#617487;font-weight:700}
+.rackdoc-real-device .rackdoc-device-profile{align-items:flex-start}
+.rackdoc-real-device .rackdoc-device-profile small{text-align:left;max-width:72%}
+@media(max-width:600px){.rackdoc-real-device .rackdoc-device-profile{flex-direction:column}.rackdoc-real-device .rackdoc-device-profile small{max-width:100%}}
