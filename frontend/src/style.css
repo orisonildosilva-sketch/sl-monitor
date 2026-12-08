@@ -926,3 +926,8 @@ tbody tr:hover{background:#f6f9fc}
 .rackdoc-link-cable small{font-size:10px;color:#64748b;overflow-wrap:anywhere}
 .rackdoc-link-delete{position:absolute;top:8px;right:8px}
 @media(max-width:640px){.rackdoc-link-visual{grid-template-columns:1fr;gap:10px;padding:14px 38px 14px 12px}.rackdoc-link-device{min-height:66px}.rackdoc-link-wire{width:72%;height:7px}.rackdoc-link-cable{padding:4px 0}}
+
+
+.rackdoc-color-picker{display:flex;align-items:center;gap:9px}
+.rackdoc-color-picker select{flex:1;min-width:0}
+.rackdoc-color-preview{display:inline-block;flex:0 0 25px;width:25px;height:25px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #94a3b8}
