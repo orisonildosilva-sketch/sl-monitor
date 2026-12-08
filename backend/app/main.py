@@ -10,7 +10,7 @@ from decimal import Decimal
 from uuid import UUID
 from fastapi.responses import StreamingResponse
 from psycopg import sql
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, File, Form, Header, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
 from app.zabbix import ZabbixClient, ZabbixError
