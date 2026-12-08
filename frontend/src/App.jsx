@@ -258,7 +258,7 @@ function GoogleNetworkMap() {
   }
 
   return <section className="panel module-view map-panel">
-    <div className="panel-head"><div><h2>Mapa geográfico da rede</h2><p>Satélite • POPs • enlaces • cabos e pontos importados do KML/KMZ • desenho de rotas</p></div><span className="tag">MAPA DA REDE • GOOGLE / OPENSTREETMAP</span></div>
+    <div className="panel-head"><div><h2>Mapa geográfico da rede</h2><p>Satélite • POPs • enlaces • cabos e pontos importados do KML/KMZ • desenho de rotas</p></div><span className="tag">MAPA DA REDE • {MAP_PROVIDERS.find(p=>p.id===mapSettings.provider)?.name||"OpenStreetMap"}</span></div>
     {mapError && <div className="error-banner"><AlertTriangle size={16}/>{mapError}</div>}
     <form onSubmit={searchMapAddress} className="map-address-search" style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',margin:'12px 0'}}>
       <input aria-label="Buscar endereço no mapa" value={addressQuery} onChange={e=>setAddressQuery(e.target.value)} placeholder="Buscar endereço, rua, bairro, cidade ou CEP..." style={{flex:'1 1 320px',minWidth:220}}/>
