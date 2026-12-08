@@ -2,6 +2,13 @@
 
 Este arquivo registra as alterações funcionais e as publicações do SL Monitor. As versões e datas abaixo se referem ao frontend e ao ambiente DEV, salvo indicação expressa.
 
+## 1.1.4 — 08/12/2026 — Em desenvolvimento
+### Integração Zabbix
+- Mensagem de status corrigida para informar que o conector local está ativo quando há dados recebidos.
+- Exibição da data e hora da última comunicação do conector na tela Integrações.
+- Mensagem de espera mantida somente quando ainda não houve comunicação do conector.
+- Alterações realizadas somente na branch `develop`; produção permanece sem alterações.
+
 ## 1.1.3 — 07/12/2026 — Em desenvolvimento
 ### Inteligência de falhas de fibra
 - Separação visual entre o trecho com falha (vermelho) e os demais cabos da mesma pasta/zona KMZ impactada (laranja).
