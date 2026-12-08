@@ -12,7 +12,7 @@ const emptyLink=()=>({id:uid(),label:'',kind:'Fibra óptica',from_device:'',from
 
 function DeviceFrontPanel({device,onPortClick,disabled=false}) {
  const labels=String(device.port_labels||'').split(',').map(x=>x.trim()).filter(Boolean);
- const ponSlots=String(device.pon_slots||'').split(',').map(x=>Number(x.trim())).filter(n=>Number.isInteger(n)&&n>=1&&n<=7);
+ const ponSlots=String(device.pon_slots||'').split(',').map(x=>Number(x.trim())).filter(n=>Number.isInteger(n)&&n>=1&&n<=12);
  const ponPorts=ponSlots.flatMap(slot=>Array.from({length:16},(_,i)=>({slot,port:i+1,label:`SLOT ${slot}/PON ${String(i+1).padStart(2,'0')}`})));
  const modelText=String(device.model||'')+' '+String(device.type||'');
  const isZteC320=/C320/i.test(modelText);
