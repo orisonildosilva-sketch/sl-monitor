@@ -1217,3 +1217,26 @@ tbody tr:hover{background:#f6f9fc}
  height:76px!important;
  max-height:76px!important;
 }
+
+/* Vista frontal realista dos equipamentos dentro das unidades U */
+.rackdoc-frame{position:relative;overflow:auto}
+.rackdoc-unit{position:relative;isolation:isolate}
+.rackdoc-unit>div{position:relative;overflow:visible;z-index:1}
+.rackdoc-unit>div.occupied{background:transparent!important;border-radius:0!important}
+.rackdoc-rack-device{
+ position:absolute;left:0;right:0;top:0;z-index:8;
+ display:flex;align-items:center;justify-content:center;
+ overflow:hidden;box-sizing:border-box;
+ border:1px solid #71869a;border-radius:3px;
+ background:linear-gradient(180deg,#23384d,#0d1e30);
+ box-shadow:inset 0 1px 0 #ffffff35,0 1px 3px #06152555;
+}
+.rackdoc-rack-device>img{display:block;width:100%;height:100%;max-width:100%;object-fit:contain;object-position:center;background:#101c2a}
+.rackdoc-rack-device-generic{
+ display:flex;align-items:center;justify-content:center;width:100%;height:100%;
+ padding:0 8px;box-sizing:border-box;color:#eaf4ff;font-size:10px;font-weight:800;
+ text-align:center;overflow:hidden;
+ background:linear-gradient(180deg,#174a78,#071d35);
+ border-top:2px solid #4da9ec;border-bottom:2px solid #071426;
+}
+.rackdoc-rack-device-generic span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
