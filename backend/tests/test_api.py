@@ -1,17 +1,24 @@
+import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
 from app.main import app
+from app import network_engineering as engineering
 
 client = TestClient(app)
+
 
 def test_health_endpoint():
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json()["status"] == "ok"
 
+
 def test_dashboard_marks_data_as_demo():
     response = client.get("/api/v1/dashboard/summary")
     assert response.status_code == 200
     assert response.json()["source_connected"] is False
+
 
 def test_zabbix_status_uses_local_connector_and_is_not_configured():
     response = client.get("/api/v1/integrations/zabbix/status")
@@ -19,3 +26,121 @@ def test_zabbix_status_uses_local_connector_and_is_not_configured():
     assert response.json()["mode"] == "local-connector"
     assert response.json()["configured"] is False
     assert response.json()["connected"] is False
+
+
+def test_openapi_exposes_engineering_crud_routes():
+    schema = client.get("/openapi.json").json()
+    paths = schema["paths"]
+    expected = {
+        "/api/v1/network/engineering/assets": {"get", "post"},
+        "/api/v1/network/engineering/assets/{asset_id}": {"patch", "delete"},
+        "/api/v1/network/engineering/documents": {"get", "post"},
+        "/api/v1/network/engineering/fiber/cables": {"get", "post"},
+        "/api/v1/network/engineering/fiber/boxes": {"get", "post"},
+        "/api/v1/network/engineering/fiber/fusions": {"get", "post"},
+        "/api/v1/network/engineering/fiber/optical-links": {"get", "post"},
+        "/api/v1/network/engineering/topology/connections": {"get", "post"},
+        "/api/v1/network/engineering/topology/connections/{connection_id}": {"delete"},
+    }
+    for path, methods in expected.items():
+        assert path in paths, f"Rota ausente: {path}"
+        assert methods.issubset(paths[path]), f"Métodos ausentes em {path}"
+
+
+def test_asset_payload_rejects_empty_code_and_name():
+    with pytest.raises(ValidationError):
+        engineering.AssetIn(code="", name="", asset_type="CEO",
+                            geometry={"type": "Point", "coordinates": [0, 0]})
+
+
+def test_asset_payload_accepts_geojson_and_defaults_properties():
+    asset = engineering.AssetIn(
+        code="CEO-001", name="CEO Central", asset_type="CEO",
+        geometry={"type": "Point", "coordinates": [-46.5, -23.4]},
+    )
+    assert asset.code == "CEO-001"
+    assert asset.properties == {}
+
+
+def test_document_payload_rejects_unknown_type():
+    with pytest.raises(ValidationError):
+        engineering.DocumentIn(document_type="INVALID", title="Documento")
+
+
+def test_fiber_cable_payload_rejects_missing_required_fields():
+    with pytest.raises(ValidationError):
+        engineering.FiberCableIn(code="FO-01", name="Cabo")
+
+
+def test_splice_box_payload_rejects_zero_capacity():
+    with pytest.raises(ValidationError):
+        engineering.SpliceBoxIn(code="CEO-01", name="Caixa", capacity=0)
+
+
+def test_fusion_payload_rejects_zero_fiber_number():
+    with pytest.raises(ValidationError):
+        engineering.FusionIn(box_id="box", cable_a_id="a", fiber_a=0,
+                             cable_b_id="b", fiber_b=1)
+
+
+def test_splitter_payload_rejects_unsupported_ratio():
+    with pytest.raises(ValidationError):
+        engineering.FiberSplitterIn(code="SPL-01", name="Splitter",
+                                    ratio="1:12", output_count=12)
+
+
+def test_physical_connection_payload_rejects_invalid_validation_status():
+    with pytest.raises(ValidationError):
+        engineering.PhysicalConnectionIn(
+            code="CON-01", name="Conexão", from_asset_id="a",
+            to_asset_id="b", validation_status="CONFIRMED",
+        )
+
+
+def test_optical_link_payload_rejects_non_positive_capacity():
+    with pytest.raises(ValidationError):
+        engineering.OpticalLinkIn(
+            code="OL-01", name="Enlace", site_a_id="a", site_b_id="b",
+            device_a_id="da", port_a_id="pa", device_b_id="db",
+            port_b_id="pb", capacity_mbps=0,
+        )
+
+
+@pytest.mark.parametrize(
+    ("path", "payload"),
+    [
+        ("/api/v1/network/engineering/assets", {
+            "code": "CEO-001", "name": "CEO Central", "asset_type": "CEO",
+            "geometry": {"type": "Point", "coordinates": [-46.5, -23.4]},
+        }),
+        ("/api/v1/network/engineering/fiber/cables", {
+            "code": "FO-001", "name": "Cabo principal", "fiber_count": 24,
+        }),
+        ("/api/v1/network/engineering/fiber/boxes", {
+            "code": "CEO-001", "name": "Caixa central", "box_type": "CEO",
+            "capacity": 24,
+        }),
+    ],
+)
+def test_create_routes_never_claim_success_without_database(monkeypatch, path, payload):
+    monkeypatch.setattr(engineering, "database_configured", lambda: False)
+    response = client.post(path, json=payload)
+    assert response.status_code == 503
+    assert "Banco" in response.json()["detail"]
+
+
+def test_update_route_never_claims_success_without_database(monkeypatch):
+    monkeypatch.setattr(engineering, "database_configured", lambda: False)
+    response = client.patch(
+        "/api/v1/network/engineering/assets/00000000-0000-0000-0000-000000000001",
+        json={"code": "CEO-002", "name": "CEO Atualizada"},
+    )
+    assert response.status_code == 503
+
+
+def test_delete_route_never_claims_success_without_database(monkeypatch):
+    monkeypatch.setattr(engineering, "database_configured", lambda: False)
+    response = client.delete(
+        "/api/v1/network/engineering/assets/00000000-0000-0000-0000-000000000001"
+    )
+    assert response.status_code == 503
