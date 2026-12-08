@@ -2,6 +2,18 @@
 
 Este arquivo registra as alterações funcionais e as publicações do SL Monitor. As versões e datas abaixo se referem ao frontend e ao ambiente DEV, salvo indicação expressa.
 
+## 1.1.3 — 07/12/2026 — Em desenvolvimento
+### Inteligência de falhas de fibra
+- Separação visual entre o trecho com falha (vermelho) e os demais cabos da mesma pasta/zona KMZ impactada (laranja).
+- Histórico persistente de alarmes ópticos, com severidade de atenção/crítico, valores RX das duas pontas e motivo da ocorrência.
+- Alarmes são abertos nas transições para RX degradado/crítico, atualizados enquanto persistirem e encerrados somente após recuperação confirmada (UP).
+- Ausência ou atraso de dados mantém o estado UNKNOWN e não é interpretado como recuperação.
+- Central de alertas na Engenharia, com identificação de POP, switch, porta SFP, RX A/B, horário e reconhecimento do alarme.
+- Tabela de eventos criada no schema idempotente do backend e aplicada no início da API.
+### Validação e publicação
+- Alterações realizadas somente na branch `develop`; produção permanece sem alterações.
+- A versão permanece em desenvolvimento até a conclusão dos testes automatizados e validação funcional no Railway DEV.
+
 ## 1.1.2 — 08/12/2026
 ### Engenharia PTP e desenho de fibra
 - Barra compacta de desenho movida para o canto inferior esquerdo do mapa de Engenharia PTP, afastada das ferramentas de medição.
