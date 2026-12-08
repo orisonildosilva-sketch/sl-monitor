@@ -937,3 +937,20 @@ tbody tr:hover{background:#f6f9fc}
 .rackdoc-row-actions .rackdoc-icon-btn{display:inline-flex;align-items:center;justify-content:center}
 .rackdoc-row-actions .rackdoc-delete-btn{color:#b42318}
 .rackdoc-form-actions{flex-wrap:wrap;margin-top:10px}
+
+/* Biblioteca visual de equipamentos de rack — perfis configuráveis */
+.rackdoc-device-panel{margin-top:10px;padding:9px;border:1px solid #cbd7e2;border-radius:9px;background:#e9eef3;max-width:100%;min-width:0}
+.rackdoc-device-face{position:relative;overflow:hidden;min-height:84px;padding:9px 10px 7px;border:1px solid #273849;border-radius:5px;background:linear-gradient(180deg,#34485b,#1b2937 58%,#101c28);box-shadow:inset 0 1px 0 #8191a0,0 2px 4px #10203035;color:#e7edf3}
+.rackdoc-device-brand{display:flex;align-items:center;gap:7px;font-size:8px;font-weight:800;letter-spacing:.7px;color:#d5e3ee;overflow-wrap:anywhere}
+.rackdoc-led,.rackdoc-port-led{display:inline-block;width:6px;height:6px;border-radius:50%;background:#25b878;box-shadow:0 0 5px #25b878}
+.rackdoc-device-vent{position:absolute;right:10px;top:10px;width:24%;height:13px;opacity:.45;background:repeating-linear-gradient(90deg,#9aa9b6 0 2px,transparent 2px 5px)}
+.rackdoc-device-ports{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 8px;min-height:24px}
+.rackdoc-port{display:inline-flex;align-items:center;gap:4px;padding:4px 5px;border:1px solid #8a9bab;border-radius:3px;background:#0b1722;color:#dce8f1;font-size:8px;cursor:pointer}
+.rackdoc-port:hover,.rackdoc-port:focus-visible{outline:2px solid #f59e0b;outline-offset:1px;background:#173e62}
+.rackdoc-port-led{width:4px;height:4px;background:#eab308;box-shadow:none}
+.rackdoc-port-empty{font-size:9px;line-height:1.45;color:#d5e0e9}
+.rackdoc-device-face-foot{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #657789;padding-top:5px;color:#aebdca;font-size:7px;font-weight:700}
+.rackdoc-device-profile{display:flex;justify-content:space-between;gap:8px;margin-top:6px;color:#36536e;font-size:9px}
+.rackdoc-device-profile small{color:#667b8e;font-size:8px;text-align:right}
+.rackdoc-equipment-row>span{width:100%}
+@media(max-width:600px){.rackdoc-device-profile{flex-direction:column}.rackdoc-device-profile small{text-align:left}.rackdoc-device-face{min-height:96px}}
