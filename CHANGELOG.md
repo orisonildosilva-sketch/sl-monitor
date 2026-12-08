@@ -1,3 +1,14 @@
+## 1.1.8 — 08/12/2026 — Documentação de Racks
+### Inventário físico e patch cords
+- Novo menu **Documentação de Racks**, separado da Engenharia FTTx / PTP.
+- Cadastro de POP/datacenter, identificação do rack e altura em unidades U.
+- Vista frontal do rack com posicionamento dos equipamentos por U e altura ocupada.
+- Cadastro de DIO, switches Huawei S6730, OLTs, Huawei NE20/NE40, MikroTik CCR1009, A10, servidores Dell e equipamentos adicionais.
+- Registro de ligações físicas entre equipamentos e portas, incluindo patch cords ópticos, Ethernet/UTP, DAC/AOC, console e alimentação.
+- Campos para etiqueta, portas de origem/destino, cor, tipo de fibra, status e observações.
+- Dados persistidos no PostgreSQL pela API do SL Monitor.
+- Alterações somente na branch `develop`; produção não foi alterada.
+
 ## 1.1.7 — 08/12/2026 — Ajuste do mapa na Engenharia PTP para iPhone
 ### Mapa base e Street View
 - Adicionado recálculo do canvas do Google Maps quando o iPhone altera o tamanho/viewport, muda orientação, retorna à página ou recupera foco.
