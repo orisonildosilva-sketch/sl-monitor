@@ -1095,3 +1095,42 @@ tbody tr:hover{background:#f6f9fc}
  .rackdoc-device-panel.rackdoc-real-device{grid-template-columns:112px minmax(0,1fr)!important;gap:7px!important;padding:7px!important}
  .rackdoc-device-panel.rackdoc-real-device > .rackdoc-real-device-image{width:112px!important;min-width:112px!important;max-width:112px!important;height:68px!important;min-height:68px!important;max-height:68px!important}
 }
+
+/* Rack: miniatura realmente pequena; foto ocupa toda a miniatura */
+.rackdoc-device-panel.rackdoc-real-device{
+ display:grid!important;
+ grid-template-columns:104px minmax(0,1fr)!important;
+ grid-template-rows:auto auto!important;
+ gap:6px 9px!important;
+ width:100%!important;
+ min-height:0!important;
+ height:auto!important;
+ padding:6px!important;
+ margin:4px 0!important;
+ box-sizing:border-box!important;
+}
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-real-device-image{
+ grid-column:1!important;grid-row:1!important;
+ width:104px!important;min-width:104px!important;max-width:104px!important;
+ height:62px!important;min-height:62px!important;max-height:62px!important;
+ padding:0!important;margin:0!important;overflow:hidden!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ border:1px solid #cbd5df!important;border-radius:5px!important;background:#fff!important;
+ box-sizing:border-box!important;
+}
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-real-device-image img{
+ width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+ object-fit:cover!important;object-position:center!important;display:block!important;
+}
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-real-device-image span{display:none!important}
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-device-profile{
+ grid-column:2!important;grid-row:1!important;min-width:0!important;margin:0!important;padding:0!important;
+}
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-device-profile b{font-size:12px!important;line-height:1.2!important;margin:0 0 2px!important}
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-device-profile small{font-size:10px!important;line-height:1.25!important}
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-device-ports,
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-port-empty{grid-column:1/-1!important;grid-row:2!important;margin:2px 0 0!important}
+@media(max-width:560px){
+ .rackdoc-device-panel.rackdoc-real-device{grid-template-columns:88px minmax(0,1fr)!important;gap:5px 7px!important}
+ .rackdoc-device-panel.rackdoc-real-device > .rackdoc-real-device-image{width:88px!important;min-width:88px!important;max-width:88px!important;height:56px!important;min-height:56px!important;max-height:56px!important}
+}
