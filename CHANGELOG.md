@@ -1,3 +1,11 @@
+## 1.2.15 — 08/12/2026 — Equipamentos individualizados na vista frontal do rack
+- A vista frontal do rack passa a exibir a imagem frontal de cada equipamento dentro da área correspondente às suas unidades U cadastradas.
+- Imagens de referência são selecionadas por modelo conhecido; fotos enviadas pelo usuário dos Huawei NE20 e NE40 são mantidas separadas.
+- Modelos sem referência confiável permanecem com representação neutra, sem atribuir indevidamente o painel de outro modelo.
+- A imagem é somente visual: não cria portas, slots, cabos ou conexões. Os registros de portas e ligações continuam independentes.
+- A lista de equipamentos instalados mantém os controles de edição e exclusão existentes.
+- Alteração restrita à branch `develop`; produção não foi alterada.
+
 ## 1.2.14 — 08/12/2026 — Aplicação do padrão visual aprovado para equipamentos de rack
 - Aplicado o modelo visual azul, comprido e uniforme aprovado pelo usuário nos cartões de equipamentos.
 - Mantidos o nome e os dados de cada equipamento acima da ilustração.
