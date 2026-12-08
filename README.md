@@ -42,6 +42,10 @@ Estrutura documental e CI inicial. Backend, frontend, migrações e deploy serã
 ## Desenvolvimento
 Consulte [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) e [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+## Manual Mestre do projeto
+
+Consulte o [Manual Mestre do SL Monitor](docs/MANUAL_MESTRE_SL_MONITOR.md) para arquitetura, infraestrutura Railway, banco de dados, Zabbix, SL Monitor Connector, instalação, operação, módulos, endpoints, diagnóstico e pendências. O documento não contém senhas ou chaves.
+
 ## Wiki e documentação técnica
 
 Consulte a [Wiki técnica do SL Monitor](docs/WIKI.md). Toda alteração funcional deve atualizar a Wiki e seu histórico no mesmo conjunto de commits.
