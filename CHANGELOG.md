@@ -1,0 +1,29 @@
+# Histórico de versões — SL Monitor
+
+Este arquivo registra as alterações funcionais e as publicações do SL Monitor. As versões e datas abaixo se referem ao frontend e ao ambiente DEV, salvo indicação expressa.
+
+## 1.1.2 — 08/12/2026
+### Engenharia PTP e desenho de fibra
+- Barra compacta de desenho movida para o canto inferior esquerdo do mapa de Engenharia PTP, afastada das ferramentas de medição.
+- Seletor de capacidade do cabo no desenho: 12FO, 24FO, 36FO, 48FO, 72FO, 96FO e 144FO; a capacidade é registrada em `fiber_count`.
+- Controles compactos para cor e espessura da rota.
+- Cursor de lápis ao ativar o desenho e cursor de mão ampliado ao arrastar o mapa; o cursor retorna ao normal ao sair do modo.
+### Monitoramento e mapa
+- Destaque de toda a rota da Zona Norte em vermelho quando um trecho monitorado da zona apresenta estado DOWN ou há ruptura manual aberta.
+- Controles de mapa restaurados: Street View e seletor de mapa (ruas, satélite e relevo), conforme o provedor configurado.
+### Backup e restauração
+- Backup manual ZIP com data/hora, cópia persistida no histórico e opção de baixar backups anteriores.
+- Validação de integridade do arquivo antes da restauração.
+- Restauração com confirmação explícita e validação da estrutura do banco.
+- Correção da ordem de restauração para respeitar dependências de chaves estrangeiras.
+### Publicação
+- Identificação visual da versão atualizada para 1.1.2 no rodapé do sistema.
+- Alterações realizadas na branch `develop` e destinadas ao ambiente DEV. Esta versão não autoriza nem representa publicação em produção.
+
+## 1.1.1 — 07/12/2026
+- Introdução do identificador de versão no rodapé do SL Monitor.
+- Exibição do ambiente ativo (desenvolvimento ou produção) para facilitar a identificação do ambiente utilizado.
+- Marco inicial do controle visível de versão da aplicação.
+
+## Critério de registro
+Cada nova versão deve atualizar o número exibido no sistema, o `frontend/package.json` e este histórico. Registrar separadamente o que foi desenvolvido, o que foi validado e em qual ambiente foi implantado. Não marcar como publicado algo que esteja apenas em desenvolvimento ou com deploy pendente.
