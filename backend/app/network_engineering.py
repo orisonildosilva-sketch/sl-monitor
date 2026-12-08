@@ -843,10 +843,67 @@ def optical_monitoring_status():
                         result.update({"status":"DEGRADED","reason":"RX abaixo do limite de degradação configurado."})
                     else:
                         result.update({"status":"UP","reason":"RX dentro dos limites configurados nas duas pontas."})
+        # Registra alarmes somente quando existe evidência RX válida e recente.
+        # UNKNOWN nunca encerra nem abre ocorrência: ausência de dados não significa recuperação.
+        if result["status"] in ("DEGRADED", "DOWN"):
+            severity = "CRITICAL" if result["status"] == "DOWN" else "WARNING"
+            with connection() as conn:
+                active = conn.execute("""SELECT id, fiber_status FROM fiber_fault_events
+                    WHERE optical_link_id=%s AND event_status IN ('OPEN','ACKNOWLEDGED')
+                    ORDER BY started_at DESC LIMIT 1""", (row["link_id"],)).fetchone()
+                if active and active["fiber_status"] == result["status"]:
+                    conn.execute("""UPDATE fiber_fault_events SET reason=%s,rx_a=%s,rx_b=%s,last_seen_at=now()
+                        WHERE id=%s""", (result["reason"],result["rx_a"],result["rx_b"],active["id"]))
+                else:
+                    if active:
+                        conn.execute("""UPDATE fiber_fault_events SET event_status='RESOLVED',resolved_at=now()
+                            WHERE id=%s""", (active["id"],))
+                    conn.execute("""INSERT INTO fiber_fault_events
+                        (optical_link_id,asset_id,severity,fiber_status,reason,rx_a,rx_b)
+                        VALUES (%s,%s,%s,%s,%s,%s,%s)""",
+                        (row["link_id"],row["asset_id"],severity,result["status"],result["reason"],result["rx_a"],result["rx_b"]))
+        elif result["status"] == "UP":
+            with connection() as conn:
+                conn.execute("""UPDATE fiber_fault_events SET event_status='RESOLVED',resolved_at=now()
+                    WHERE optical_link_id=%s AND event_status IN ('OPEN','ACKNOWLEDGED')""", (row["link_id"],))
         results.append(result)
     return {"items":results,"connector_seen":received_at,"connector_age_seconds":heartbeat_age,
             "connected":heartbeat_age is not None and heartbeat_age <= 300,
             "note":"Estados calculados exclusivamente com leituras RX SFP selecionadas e limites configurados. Sem dados recentes, o estado é UNKNOWN."}
+
+
+@router.get("/fiber/monitoring/alerts")
+def list_fiber_monitoring_alerts(limit: int = 100):
+    guard()
+    limit = max(1, min(limit, 300))
+    with connection() as conn:
+        rows = conn.execute("""SELECT e.id,e.optical_link_id,e.asset_id,e.severity,e.event_status,
+            e.fiber_status,e.reason,e.rx_a,e.rx_b,e.started_at,e.acknowledged_at,e.resolved_at,
+            e.last_seen_at,l.code,l.name,a.code AS asset_code,a.name AS asset_name,
+            sa.name AS pop_a,sb.name AS pop_b,da.display_name AS switch_a,db.display_name AS switch_b,
+            pa.port_name AS port_a,pb.port_name AS port_b
+            FROM fiber_fault_events e
+            JOIN fiber_optical_links l ON l.id=e.optical_link_id
+            LEFT JOIN network_map_assets a ON a.id=e.asset_id
+            LEFT JOIN sites sa ON sa.id=l.site_a_id LEFT JOIN sites sb ON sb.id=l.site_b_id
+            LEFT JOIN network_devices da ON da.id=l.device_a_id LEFT JOIN network_devices db ON db.id=l.device_b_id
+            LEFT JOIN device_ports pa ON pa.id=l.port_a_id LEFT JOIN device_ports pb ON pb.id=l.port_b_id
+            ORDER BY CASE e.event_status WHEN 'OPEN' THEN 0 WHEN 'ACKNOWLEDGED' THEN 1 ELSE 2 END,
+            e.started_at DESC LIMIT %s""", (limit,)).fetchall()
+    return {"items":[dict(row) for row in rows]}
+
+
+@router.post("/fiber/monitoring/alerts/{event_id}/acknowledge")
+def acknowledge_fiber_monitoring_alert(event_id: str):
+    guard()
+    with connection() as conn:
+        row = conn.execute("""UPDATE fiber_fault_events SET event_status='ACKNOWLEDGED',
+            acknowledged_at=COALESCE(acknowledged_at,now())
+            WHERE id=%s AND event_status='OPEN' RETURNING id,event_status,acknowledged_at""",
+            (event_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Alarme aberto não encontrado ou já reconhecido.")
+    return {"item":dict(row),"message":"Alarme reconhecido."}
 
 
 class OpticalLinkIn(BaseModel):
