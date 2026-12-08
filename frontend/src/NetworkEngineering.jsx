@@ -379,7 +379,7 @@ export default function NetworkEngineering({ onBack }) {
       try{
         await loadGoogleMaps(googleKey);
         if(cancelled||!mapRef.current)return;
-        map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'roadmap',streetViewControl:true,streetViewControlOptions:{position:window.google.maps.ControlPosition.TOP_RIGHT},mapTypeControl:true,mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid','terrain'],position:window.google.maps.ControlPosition.TOP_LEFT,style:window.google.maps.MapTypeControlStyle.DROPDOWN_MENU},fullscreenControl:true,gestureHandling:'greedy',scrollwheel:false});
+        map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'roadmap',streetViewControl:false,mapTypeControl:true,mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid','terrain'],position:window.google.maps.ControlPosition.TOP_LEFT,style:window.google.maps.MapTypeControlStyle.DROPDOWN_MENU},fullscreenControl:true,gestureHandling:'greedy',scrollwheel:false});
         applyGoogleBaseMap(map.current,mapSettings);
         // Botão direito do mouse abre o Street View no ponto selecionado.
         streetViewRightClickListener=map.current.addListener('rightclick',(event)=>{
