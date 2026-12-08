@@ -42,7 +42,7 @@ export default function NetworkEngineering({ onBack }) {
   const [tracedRoute,setTracedRoute]=useState(null);
   const [tracingRoute,setTracingRoute]=useState(false);
   const [topologyForm,setTopologyForm]=useState({code:'',name:'',connection_type:'FIBER',from_asset_id:'',from_port:'',from_fiber:'',to_asset_id:'',to_port:'',to_fiber:'',cable_asset_id:'',fiber_cable_id:'',validation_status:'PENDING',notes:''});
-  const [opticalLinks,setOpticalLinks]=useState([]), [fiberMonitorStatuses,setFiberMonitorStatuses]=useState([]);
+  const [opticalLinks,setOpticalLinks]=useState([]), [fiberMonitorStatuses,setFiberMonitorStatuses]=useState([]), [fiberAlerts,setFiberAlerts]=useState([]);
   const [monitorForm,setMonitorForm]=useState({link_id:'',asset_id:'',rx_itemid_a:'',rx_itemid_b:'',degraded_threshold_a:'',critical_threshold_a:'',degraded_threshold_b:'',critical_threshold_b:''});
   const [opticalTelemetry,setOpticalTelemetry]=useState({items:[],connected:false,notice:''});
   const [opticalSearch,setOpticalSearch]=useState('');
@@ -105,12 +105,19 @@ export default function NetworkEngineering({ onBack }) {
     const statusColors={UP:'#159957',DEGRADED:'#e0a000',DOWN:'#dc3545',UNKNOWN:'#8b929a',MAINTENANCE:'#2563eb'};
     const zoneFolder=(item)=>String(item?.properties?.original_folder||item?.properties?.classification||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
     const isNorthRoute=(item)=>item?.asset_type==='FIBER_CABLE'&&zoneFolder(item).includes('zona norte');
-    const northRouteDown=(items||[]).some(item=>{
-      if(!isNorthRoute(item))return false;
-      const status=statusByAsset.get(item.id)?.status;
+    // Agrupa pelo nome real da pasta/zona importada no KMZ. O ativo em falha
+    // fica vermelho; os demais cabos da mesma rota documentada ficam laranja.
+    const failedRouteGroups=new Set();
+    const failedAssetIds=new Set();
+    (items||[]).forEach(item=>{
+      if(item.asset_type!=='FIBER_CABLE')return;
       const props=item.properties||{};
       const manuallyBroken=props.operational_status==='BROKEN'||(Array.isArray(props.ruptures)&&props.ruptures.some(r=>String(r.status||'OPEN').toUpperCase()==='OPEN'));
-      return status==='DOWN'||manuallyBroken;
+      if(statusByAsset.get(item.id)?.status==='DOWN'||manuallyBroken){
+        failedAssetIds.add(item.id);
+        const group=zoneFolder(item);
+        if(group)failedRouteGroups.add(group);
+      }
     });
     const zoom=map.current?.getZoom?.()??11;
     // Renderiza somente elementos dentro da área visível (com margem), evitando desenhar
@@ -164,8 +171,9 @@ export default function NetworkEngineering({ onBack }) {
         const monitored=statusByAsset.get(item.id);
         const safe=(v)=>String(v??'').replace(/[&<>"]/g,'');
         const manuallyBroken=item.asset_type==='FIBER_CABLE'&&(props.operational_status==='BROKEN'||(Array.isArray(props.ruptures)&&props.ruptures.some(r=>String(r.status||'OPEN').toUpperCase()==='OPEN')));
-        const northRouteAlert=isNorthRoute(item)&&northRouteDown;
-        const color=northRouteAlert?'#dc3545':manuallyBroken?'#dc3545':monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?(props.route_color||'#ff8a24'):'#0e8a65');
+        const failedSegment=failedAssetIds.has(item.id)||manuallyBroken||(monitored?.status==='DOWN');
+        const impactedRoute=item.asset_type==='FIBER_CABLE'&&!failedSegment&&failedRouteGroups.has(zoneFolder(item));
+        const color=failedSegment?'#dc3545':impactedRoute?'#f97316':monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?(props.route_color||'#ff8a24'):'#0e8a65');
         if(item.__cluster){
           const marker=new window.google.maps.Marker({
             map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},
@@ -372,6 +380,8 @@ export default function NetworkEngineering({ onBack }) {
         if(!response.ok)return;
         const data=await response.json();
         setFiberMonitorStatuses(data.items||[]);
+        const alertsResponse=await fetch(API+'/api/v1/network/engineering/fiber/monitoring/alerts?limit=100');
+        if(alertsResponse.ok){const alertsData=await alertsResponse.json();setFiberAlerts(alertsData.items||[]);}
       }catch(e){/* Mantém o último estado conhecido; o backend marca dados antigos como UNKNOWN. */}
     };
     const timer=window.setInterval(refreshFiberStatus,30000);
@@ -1222,6 +1232,14 @@ export default function NetworkEngineering({ onBack }) {
       </div>
       <h4>Estado automático dos traçados</h4>
       <div className="engineering-records">{fiberMonitorStatuses.map(st=><div key={st.link_id}><b>{st.code} · {st.name} — {st.status}</b><span>{st.asset_code||'Sem traçado associado'} · RX A: {st.rx_a??'—'} dBm · RX B: {st.rx_b??'—'} dBm · {st.reason}</span></div>)}{!fiberMonitorStatuses.length&&<p>Nenhum traçado vinculado ao monitoramento RX ainda.</p>}</div>
+      <div style={{border:'1px solid var(--border-color, rgba(128,128,128,.25))',borderRadius:12,padding:14,margin:'16px 0'}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}><div><h4 style={{margin:'0 0 4px'}}>Central de alertas de fibra</h4><small>Ocorrências persistidas a partir das transições RX do Zabbix</small></div><b>{fiberAlerts.filter(a=>a.event_status!=='RESOLVED').length} em aberto</b></div>
+        <div className="engineering-records">{fiberAlerts.map(a=><div key={a.id}>
+          <b style={{color:a.severity==='CRITICAL'?'#dc3545':a.event_status==='RESOLVED'?'#159957':'#d97706'}}>{a.severity==='CRITICAL'?'CRÍTICO':'ATENÇÃO'} · {a.code} · {a.name} · {a.fiber_status}</b>
+          <span>{a.asset_code||'Traçado não identificado'} · {a.pop_a||'POP A'} / {a.switch_a||'Switch A'} / {a.port_a||'Porta A'} ↔ {a.pop_b||'POP B'} / {a.switch_b||'Switch B'} / {a.port_b||'Porta B'} · RX A {a.rx_a??'—'} dBm · RX B {a.rx_b??'—'} dBm · Início {a.started_at?new Date(a.started_at).toLocaleString('pt-BR'):'—'} · {a.reason} · Estado: {a.event_status}</span>
+          {a.event_status==='OPEN'&&<button type="button" className="refresh" onClick={async()=>{try{const r=await fetch(API+'/api/v1/network/engineering/fiber/monitoring/alerts/'+a.id+'/acknowledge',{method:'POST'});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Falha ao reconhecer alarme.');setMessage(d.message||'Alarme reconhecido.');const q=await fetch(API+'/api/v1/network/engineering/fiber/monitoring/alerts?limit=100');if(q.ok){const j=await q.json();setFiberAlerts(j.items||[]);}}catch(e){setError(e.message||'Falha ao reconhecer alarme.');}}}>Reconhecer alarme</button>}
+        </div>)}{!fiberAlerts.length&&<p>Nenhuma ocorrência registrada. Alarmes serão criados quando o RX configurado sair dos limites.</p>}</div>
+      </div>
       <h4>Localizar roteadores, switches e equipamentos MPLS pelo IP (Zabbix)</h4>
       <p>Pesquisa os equipamentos descobertos pelo conector, incluindo os endereços das interfaces de gerenciamento.</p>
       <input value={zabbixHostSearch} onChange={e=>setZabbixHostSearch(e.target.value)} placeholder="Buscar por IP, hostname ou nome do equipamento..." style={{width:'100%',marginBottom:10}}/>
