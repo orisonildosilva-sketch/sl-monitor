@@ -47,12 +47,11 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
      <path d="M18 52h36v132H18q-8 0-8-8V60q0-8 8-8z"/>
      <path d="M1146 52h36q8 0 8 8v116q0 8-8 8h-36z"/>
     </g>
-    <g fill="none" stroke="#8fb4d3" strokeWidth="3">
+    <g fill="#f8fbff" stroke="#8fb4d3" strokeWidth="2">
      <rect x="20" y="72" width="25" height="13" rx="6"/><rect x="20" y="150" width="25" height="13" rx="6"/>
      <rect x="1155" y="72" width="25" height="13" rx="6"/><rect x="1155" y="150" width="25" height="13" rx="6"/>
     </g>
-   </svg>
-  </div>
+   </svg>  </div>
   <div className="rackdoc-device-profile"><b>{device.name||device.model||device.type||'Equipamento'}</b><small>Identificação, cadastro de portas e conexões permanecem vinculados ao equipamento.</small></div>
   {genericPorts.length>0?<div className="rackdoc-device-ports">{genericPorts.map((port,i)=><button key={port+'-'+i} type="button" className="rackdoc-port" title={`Selecionar porta ${port}`} disabled={disabled} onClick={()=>onPortClick(device,port)}><span className="rackdoc-port-led"/><span>{port}</span></button>)}</div>:<div className="rackdoc-port-empty">Cadastre os rótulos das portas reais para habilitar as conexões.</div>}
  </div>;
