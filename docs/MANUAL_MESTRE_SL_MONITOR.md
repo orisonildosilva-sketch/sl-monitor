@@ -511,3 +511,7 @@ A documentação de racks apresenta um painel frontal esquemático para o MA5800
 
 ### Placas PON de 16 portas — versão 1.2.3
 No painel do Huawei MA5800-X7, o cadastro permite informar os números dos slots que possuem placa PON instalada (por exemplo, `1, 2, 3`). Cada slot informado exibe 16 portas individuais, identificadas como `SLOT n/PON 01` a `SLOT n/PON 16`. As portas são clicáveis para iniciar o registro de ligação. Slots não informados não exibem portas PON. A capacidade de 16 portas é o padrão cadastrado para este fluxo e deve ser conferida com a placa efetivamente instalada.
+
+
+### Catálogo OLT ZTE C320, ZTE C350 e FiberHome — versão 1.2.4
+Foram adicionados perfis configuráveis para ZTE C320, ZTE C350 e OLT FiberHome. Os perfis não presumem quantidade ou disposição de slots, placas, fontes ou interfaces. Antes de representar fielmente o painel, deve-se confirmar a revisão/part number e a configuração física instalada. O cadastro de placas PON deve seguir a capacidade real da placa; o padrão de 16 portas pode ser usado quando confirmado para a placa instalada.
