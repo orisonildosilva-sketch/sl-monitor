@@ -12,6 +12,26 @@ const emptyLink=()=>({id:uid(),label:'',kind:'Fibra óptica',from_device:'',from
 
 function DeviceFrontPanel({device,onPortClick,disabled=false}) {
  const labels=String(device.port_labels||'').split(',').map(x=>x.trim()).filter(Boolean);
+ const isMa5800X7=/MA5800.?X7|SmartAX X7/i.test(String(device.model||'')+' '+String(device.type||''));
+ if(isMa5800X7){
+  const slots=[{n:0,t:'Interface universal'},{n:1,t:'Serviço'},{n:2,t:'Serviço'},{n:3,t:'Serviço'},{n:4,t:'Serviço'},{n:5,t:'Serviço'},{n:6,t:'Serviço'},{n:7,t:'Serviço'},{n:8,t:'Controle'},{n:9,t:'Controle'},{n:10,t:'Alimentação'},{n:11,t:'Alimentação'}];
+  const slot=(n,t)=> <div className={'ma5800-slot ma5800-slot-'+n} key={n}><b>SLOT {n}</b><span>{t}</span><small>{n===0?'H901':n>=1&&n<=7?'Placa de serviço':n===8||n===9?'Controle': 'Power'}</small></div>;
+  return <div className="rackdoc-device-panel ma5800-panel">
+   <div className="ma5800-chassis">
+    <div className="ma5800-brand"><b>HUAWEI</b><span>SmartAX MA5800-X7 · 6U</span><i>STATUS ● RUN ● ALM</i></div>
+    <div className="ma5800-layout">
+     <div className="ma5800-universal">{slot(0,'Universal')}</div>
+     <div className="ma5800-service">{slots.filter(s=>s.n>=1&&s.n<=7).map(s=>slot(s.n,s.t))}</div>
+     <div className="ma5800-control">{slots.filter(s=>s.n===8||s.n===9).map(s=>slot(s.n,s.t))}</div>
+     <div className="ma5800-power">{slots.filter(s=>s.n===10||s.n===11).map(s=>slot(s.n,s.t))}</div>
+     <div className="ma5800-fans"><span>FAN TRAY</span><div>||||||||||||</div><small>Ventilação</small></div>
+    </div>
+    <div className="ma5800-foot"><span>MA5800-X7</span><span>VISTA FRONTAL ESQUEMÁTICA BASEADA NA DOCUMENTAÇÃO HUAWEI</span></div>
+   </div>
+   <div className="rackdoc-device-profile"><b>Layout de slots identificado</b><small>7 serviço · 2 controle · 2 alimentação · 1 universal. Placas instaladas não informadas.</small></div>
+   {labels.length>0&&<div className="rackdoc-device-ports">{labels.map((port,i)=><button key={port+'-'+i} type="button" className="rackdoc-port" disabled={disabled} onClick={()=>onPortClick(device,port)}>{port}</button>)}</div>}
+  </div>;
+ }
  return <div className="rackdoc-device-panel">
   <div className="rackdoc-device-face">
    <div className="rackdoc-device-brand"><span className="rackdoc-led"/> SEM LIMITE · {device.model||device.type}</div>
