@@ -1030,3 +1030,68 @@ tbody tr:hover{background:#f6f9fc}
 .rackdoc-device-panel.rackdoc-real-device .rackdoc-device-profile small{font-size:10px!important;line-height:1.3!important;max-width:100%!important}
 .rackdoc-device-panel.rackdoc-real-device .rackdoc-device-ports,.rackdoc-device-panel.rackdoc-real-device .rackdoc-port-empty{margin-top:5px!important}
 @media(max-width:560px){.rackdoc-device-panel.rackdoc-real-device{grid-template-columns:112px minmax(0,1fr)!important;gap:7px!important}.rackdoc-device-panel.rackdoc-real-device .rackdoc-real-device-image{width:112px!important;height:68px!important;min-height:68px!important;max-height:68px!important}}
+
+/* Layout único e compacto para TODAS as fotos da biblioteca de equipamentos */
+.rackdoc-device-panel.rackdoc-real-device{
+ display:grid!important;
+ grid-template-columns:148px minmax(0,1fr)!important;
+ grid-template-rows:auto auto!important;
+ align-items:center!important;
+ column-gap:12px!important;
+ row-gap:5px!important;
+ width:100%!important;
+ max-width:100%!important;
+ min-height:0!important;
+ height:auto!important;
+ box-sizing:border-box!important;
+ padding:8px!important;
+ margin:6px 0!important;
+}
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-real-device-image{
+ display:flex!important;
+ grid-column:1!important;
+ grid-row:1!important;
+ width:148px!important;
+ min-width:148px!important;
+ max-width:148px!important;
+ height:84px!important;
+ min-height:84px!important;
+ max-height:84px!important;
+ box-sizing:border-box!important;
+ padding:3px!important;
+ margin:0!important;
+ overflow:hidden!important;
+ align-items:center!important;
+ justify-content:center!important;
+ background:#fff!important;
+ border:1px solid #cbd5df!important;
+ border-radius:7px!important;
+}
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-real-device-image img{
+ display:block!important;
+ width:100%!important;
+ height:100%!important;
+ max-width:100%!important;
+ max-height:100%!important;
+ object-fit:contain!important;
+ object-position:center!important;
+}
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-real-device-image span{display:none!important}
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-device-profile{
+ grid-column:2!important;
+ grid-row:1!important;
+ display:block!important;
+ min-width:0!important;
+ width:auto!important;
+ max-width:none!important;
+ margin:0!important;
+ padding:0!important;
+}
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-device-profile b{display:block!important;font-size:12px!important;line-height:1.25!important;margin:0 0 3px!important}
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-device-profile small{display:block!important;font-size:10px!important;line-height:1.3!important;max-width:100%!important;text-align:left!important}
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-device-ports,
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-port-empty{grid-column:1/-1!important;grid-row:2!important;margin:3px 0 0!important}
+@media(max-width:560px){
+ .rackdoc-device-panel.rackdoc-real-device{grid-template-columns:112px minmax(0,1fr)!important;gap:7px!important;padding:7px!important}
+ .rackdoc-device-panel.rackdoc-real-device > .rackdoc-real-device-image{width:112px!important;min-width:112px!important;max-width:112px!important;height:68px!important;min-height:68px!important;max-height:68px!important}
+}
