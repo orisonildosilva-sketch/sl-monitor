@@ -4,7 +4,7 @@
 **Revisão:** 08/12/2026  
 **Repositório:** `orisonildosilva-sketch/sl-monitor`  
 **Branch de desenvolvimento:** `develop`  
-**Versão funcional registrada no frontend:** `1.1.8`  
+**Versão funcional registrada no frontend:** `1.2.1`  
 **Ambiente de validação:** Railway `development`
 
 > Este manual consolida as decisões e os detalhes técnicos confirmados no código e nas configurações do repositório. Ele não substitui os segredos guardados no Railway nem o arquivo de configuração privado do computador que executa o conector. Não armazenar senhas, tokens ou chaves neste documento.
@@ -288,6 +288,16 @@ Cuidados:
 - O mapa alternativo usa bibliotecas/tiles externos; disponibilidade e termos dos provedores também devem ser respeitados.
 
 ### 8.3 Documentação de Racks
+
+### Modelos específicos adicionados ao catálogo
+- Huawei SmartAX MA5800-X7.
+- Cisco ASR 1002-X.
+- MikroTik CCR2116-12G-4S+.
+- OLT FiberHome e ZTE ZXA10 C350/C320 permanecem no escopo aprovado da biblioteca.
+
+Os perfis específicos são referências de cadastro, não desenhos técnicos certificados. Confirmar part number, revisão e módulos instalados antes de validar portas, slots, fontes, ventilação, dimensões ou vista traseira.
+
+
 
 Arquivo principal: `frontend/src/RackDocumentation.jsx`  
 Catálogo de famílias: `frontend/src/rackEquipmentCatalog.js`  
