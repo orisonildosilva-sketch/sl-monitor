@@ -1019,3 +1019,14 @@ tbody tr:hover{background:#f6f9fc}
 .rackdoc-real-device .rackdoc-device-profile small{display:block}
 .rackdoc-real-device .rackdoc-device-ports,.rackdoc-real-device .rackdoc-port-empty{grid-column:1/-1;margin-top:4px}
 @media(max-width:560px){.rackdoc-real-device{grid-template-columns:96px minmax(0,1fr);gap:8px;padding:8px}.rackdoc-real-device .rackdoc-real-device-image{width:96px;height:62px}}
+
+/* Ajuste final da biblioteca: cartões e molduras menores, foto maior dentro da miniatura */
+.rackdoc-device-panel.rackdoc-real-device{margin:5px 0!important;padding:7px!important;border-radius:8px!important}
+.rackdoc-device-panel.rackdoc-real-device .rackdoc-real-device-image{width:148px!important;height:84px!important;min-height:84px!important;max-height:84px!important;padding:3px!important;gap:0!important;display:flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;background:#fff!important}
+.rackdoc-device-panel.rackdoc-real-device .rackdoc-real-device-image img{display:block!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important;object-position:center!important}
+.rackdoc-device-panel.rackdoc-real-device .rackdoc-real-device-image span{display:none!important}
+.rackdoc-device-panel.rackdoc-real-device .rackdoc-device-profile{padding:0!important;margin:0!important;gap:2px!important;min-width:0!important}
+.rackdoc-device-panel.rackdoc-real-device .rackdoc-device-profile b{font-size:12px!important;line-height:1.2!important}
+.rackdoc-device-panel.rackdoc-real-device .rackdoc-device-profile small{font-size:10px!important;line-height:1.3!important;max-width:100%!important}
+.rackdoc-device-panel.rackdoc-real-device .rackdoc-device-ports,.rackdoc-device-panel.rackdoc-real-device .rackdoc-port-empty{margin-top:5px!important}
+@media(max-width:560px){.rackdoc-device-panel.rackdoc-real-device{grid-template-columns:112px minmax(0,1fr)!important;gap:7px!important}.rackdoc-device-panel.rackdoc-real-device .rackdoc-real-device-image{width:112px!important;height:68px!important;min-height:68px!important;max-height:68px!important}}
