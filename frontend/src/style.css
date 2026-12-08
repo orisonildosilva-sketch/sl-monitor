@@ -1003,3 +1003,8 @@ tbody tr:hover{background:#f6f9fc}
 /* Miniaturas dos equipamentos nas ligações e patch cords */
 .rackdoc-link-device{gap:6px}
 .rackdoc-link-equipment-photo{display:block;width:100%;height:76px;object-fit:contain;background:#fff;border:1px solid #dbe3ec;border-radius:7px;padding:4px}
+
+/* Ajuste: foto do equipamento ocupa melhor a área quadrada do painel */
+.rackdoc-real-device-image{width:100%;min-height:260px;height:260px;box-sizing:border-box;padding:10px;overflow:hidden}
+.rackdoc-real-device-image img{display:block;width:100%;height:220px;max-width:100%;max-height:none;object-fit:contain;object-position:center}
+.rackdoc-real-device-image span{flex:0 0 auto}
