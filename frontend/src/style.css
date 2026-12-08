@@ -954,3 +954,14 @@ tbody tr:hover{background:#f6f9fc}
 .rackdoc-device-profile small{color:#667b8e;font-size:8px;text-align:right}
 .rackdoc-equipment-row>span{width:100%}
 @media(max-width:600px){.rackdoc-device-profile{flex-direction:column}.rackdoc-device-profile small{text-align:left}.rackdoc-device-face{min-height:96px}}
+
+
+/* Huawei SmartAX MA5800-X7 — layout frontal de slots baseado no diagrama de hardware */
+.ma5800-panel{background:#e8edf2;padding:10px}
+.ma5800-chassis{background:linear-gradient(180deg,#d9dde0,#aeb6bd);border:2px solid #687681;border-radius:5px;padding:9px;box-shadow:inset 0 1px 4px #fff,0 3px 7px #172b3b45;color:#1b2c3a}
+.ma5800-brand{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 7px 8px;border-bottom:2px solid #7c8992;font-size:10px}
+.ma5800-brand b{font-size:14px;letter-spacing:1.5px}.ma5800-brand span{font-weight:800}.ma5800-brand i{font-style:normal;font-size:8px;color:#176c4c}
+.ma5800-layout{display:grid;grid-template-columns:1fr 2.2fr 1.1fr 1.2fr 1.1fr;grid-template-rows:auto auto;gap:6px;padding:8px 2px}
+.ma5800-universal{grid-column:1;grid-row:1}.ma5800-service{grid-column:1/4;grid-row:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.ma5800-control{grid-column:4;grid-row:2;display:grid;grid-template-columns:1fr;gap:4px}.ma5800-power{grid-column:4;grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:3px}.ma5800-fans{grid-column:5;grid-row:1/3;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#65717a;border:2px solid #34434d;color:#f1f5f7;border-radius:3px;font-size:9px;font-weight:800;gap:8px}.ma5800-fans div{writing-mode:vertical-rl;letter-spacing:3px;color:#c4d0d8;font-size:13px}.ma5800-fans small{font-size:8px}
+.ma5800-slot{min-height:47px;padding:4px 3px;background:linear-gradient(145deg,#344b5d,#162938);border:1px solid #0e1d28;border-radius:2px;color:#f0f5f8;display:flex;flex-direction:column;justify-content:space-between;gap:3px;box-shadow:inset 0 1px 1px #8ca0ad;font-size:7px}.ma5800-slot b{font-size:8px;color:#f7c66b}.ma5800-slot span{font-weight:700}.ma5800-slot small{color:#b7c7d2;font-size:6px}.ma5800-slot-0{min-height:37px}.ma5800-foot{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #7c8992;padding:6px 3px 1px;font-size:7px;font-weight:800;color:#344653}
+@media(max-width:600px){.ma5800-layout{grid-template-columns:.9fr 2fr .9fr 1fr .8fr;gap:3px}.ma5800-service{grid-template-columns:repeat(2,minmax(0,1fr))}.ma5800-slot{min-height:42px}.ma5800-brand{flex-wrap:wrap}}
