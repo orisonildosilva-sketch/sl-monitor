@@ -1,3 +1,13 @@
+## 1.1.9 — 08/12/2026 — Biblioteca visual de equipamentos de rack
+### Perfis e portas configuráveis
+- Adicionada representação frontal esquemática dos equipamentos cadastrados, com identificação, indicadores visuais e ventilação ilustrativa.
+- Adicionado cadastro manual de rótulos de portas por equipamento; portas cadastradas tornam-se clicáveis e preenchem a origem da nova ligação.
+- Ampliado o catálogo de famílias para OLT Huawei/ZTE e MikroTik CCR.
+- Perfis são explicitamente configuráveis/modelos-base, não desenhos certificados de hardware. Não são geradas portas, slots, fontes ou dimensões sem confirmação do modelo/part number.
+- Corrigida a validação de identificação ao editar um equipamento, permitindo manter o próprio ID.
+- Compatibilidade mantida com documentos antigos: os novos campos são opcionais e não exigem migração de banco.
+- Alterações realizadas somente na branch `develop`; produção não foi alterada.
+
 ## 1.1.8 — 08/12/2026 — Documentação de Racks
 ### Inventário físico e patch cords
 - Novo menu **Documentação de Racks**, separado da Engenharia FTTx / PTP.
