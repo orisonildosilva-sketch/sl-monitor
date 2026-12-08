@@ -1,3 +1,10 @@
+## 1.2.16 — 08/12/2026 — Correção do encaixe visual no rack
+- Ajustado o empilhamento visual das unidades U para que equipamentos de múltiplas unidades apareçam sobre as linhas correspondentes, sem faixas de rack atravessando o aparelho.
+- Imagens frontais passam a preencher a largura e a altura reservadas ao equipamento no rack.
+- Adicionada seleção de imagem de referência para equipamentos A10 identificados pela família.
+- A imagem continua sendo apenas visual; portas, slots, altura U e conexões permanecem derivados dos registros cadastrados.
+- Alteração restrita à branch `develop`.
+
 ## 1.2.15 — 08/12/2026 — Equipamentos individualizados na vista frontal do rack
 - A vista frontal do rack passa a exibir a imagem frontal de cada equipamento dentro da área correspondente às suas unidades U cadastradas.
 - Imagens de referência são selecionadas por modelo conhecido; fotos enviadas pelo usuário dos Huawei NE20 e NE40 são mantidas separadas.
