@@ -14,8 +14,8 @@ function equipmentPhoto(device){
  const m=(String(device?.model||'')+' '+String(device?.type||'')).toUpperCase();
  if(/CCR2116-12G-4S\+/.test(m))return '/equipment/mikrotik-ccr2116.webp';
  if(/S6730/.test(m))return '/equipment/huawei-s6730-reference.webp';
- if(/NE40/.test(m))return '/equipment/huawei-ne40-user-photo.webp';
- if(/NE20/.test(m))return '/equipment/huawei-ne20-user-photo.webp';
+ if(/NE40/.test(m))return '/equipment/huawei-ne40-user-photo.webp?v=20261208-3';
+ if(/NE20/.test(m))return '/equipment/huawei-ne20-user-photo.webp?v=20261208-3';
  if(/C320/.test(m))return 'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C320-OLT.jpg';
  if(/C350/.test(m))return 'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C350-OLT.jpg';
  if(/FIBERHOME/.test(m))return 'https://www.conectwi.com.br/media/catalog/product/cache/1/image/800x/9df78eab33525d08d6e5fb8d27136e95/o/l/olt_gpon_1.jpg';
@@ -37,8 +37,8 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
   // Quando o cadastro informa apenas a família, mostrar referência visual identificada como tal.
   if(/CCR2116-12G-4S\+/.test(m))return {src:'https://cdn.mikrotik.com/web-assets/rb_images/2625_lg.webp',alt:'MikroTik CCR2116-12G-4S+',caption:'Imagem oficial · CCR2116-12G-4S+'};
   if(/S6730/.test(m))return {src:'/equipment/huawei-s6730-reference.webp',alt:'Huawei S6730 — fotografia enviada pelo usuário',caption:'Fotografia de referência enviada pelo usuário · confirme o part number'};
-  if(/NE40/.test(m))return {src:'/equipment/huawei-ne40-user-photo.webp',alt:'Huawei NE40 — fotografia enviada pelo usuário',caption:'Fotografia enviada pelo usuário · Huawei NE40'};
-  if(/NE20/.test(m))return {src:'/equipment/huawei-ne20-user-photo.webp',alt:'Huawei NE20 — fotografia enviada pelo usuário',caption:'Fotografia enviada pelo usuário · Huawei NE20'};
+  if(/NE40/.test(m))return {src:'/equipment/huawei-ne40-user-photo.webp?v=20261208-3',alt:'Huawei NE40 — fotografia enviada pelo usuário',caption:'Fotografia enviada pelo usuário · Huawei NE40'};
+  if(/NE20/.test(m))return {src:'/equipment/huawei-ne20-user-photo.webp?v=20261208-3',alt:'Huawei NE20 — fotografia enviada pelo usuário',caption:'Fotografia enviada pelo usuário · Huawei NE20'};
   if(/C320/.test(m))return {src:'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C320-OLT.jpg',alt:'ZTE C320 OLT',caption:'Imagem de referência do ZTE C320'};
   if(/C350/.test(m))return {src:'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C350-OLT.jpg',alt:'ZTE C350 OLT',caption:'Imagem de referência do ZTE C350'};
   if(/FIBERHOME/.test(m))return {src:'https://www.conectwi.com.br/media/catalog/product/cache/1/image/800x/9df78eab33525d08d6e5fb8d27136e95/o/l/olt_gpon_1.jpg',alt:'OLT FiberHome AN5116',caption:/AN5116/.test(m)?'Imagem de produto · FiberHome AN5116':'Imagem de referência da família FiberHome · confirme o modelo'};
@@ -100,7 +100,7 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
  if(realImage){
   return <div className="rackdoc-device-panel rackdoc-real-device">
    <div className="rackdoc-real-device-image"><img src={realImage.src} alt={realImage.alt} loading="lazy"/><span>{realImage.caption}</span></div>
-   <div className="rackdoc-device-profile"><b>{device.model||device.type}</b><small>Imagem de referência do modelo identificado. Portas e conexões permanecem independentes da fotografia.</small></div>
+   <div className="rackdoc-device-profile"><b>{device.model||device.type}</b><small>Fotografia enviada para este equipamento. Portas e conexões permanecem independentes da fotografia.</small></div>
    {labels.length>0&&<div className="rackdoc-device-ports">{labels.map((port,i)=><button key={port+'-'+i} type="button" className="rackdoc-port" title={`Selecionar porta ${port}`} disabled={disabled} onClick={()=>onPortClick(device,port)}><span className="rackdoc-port-led"/><span>{port}</span></button>)}</div>}
    {labels.length===0&&<div className="rackdoc-port-empty">Portas não mapeadas. Cadastre os rótulos reais para habilitar a seleção.</div>}
   </div>;
