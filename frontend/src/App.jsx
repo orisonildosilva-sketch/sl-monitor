@@ -278,6 +278,7 @@ function GoogleNetworkMap() {
   function toggleDrawing() {
     if (!mapReady || !mapInstance.current || !window.google?.maps?.drawing) return;
     if (!drawMode) {
+      mapInstance.current.setOptions({draggableCursor:'crosshair', draggingCursor:'crosshair'});
       const manager = new window.google.maps.drawing.DrawingManager({
         drawingMode: window.google.maps.drawing.OverlayType.POLYLINE,
         drawingControl: false,
@@ -293,6 +294,7 @@ function GoogleNetworkMap() {
     } else {
       const manager = drawing.current.find(item => item?.setDrawingMode);
       if (manager) manager.setDrawingMode(null);
+      mapInstance.current.setOptions({draggableCursor:null, draggingCursor:null});
       setDrawMode(false);
     }
   }
@@ -317,11 +319,11 @@ function GoogleNetworkMap() {
       <button className="refresh" type="submit" disabled={addressSearching}>{addressSearching ? 'Buscando...' : 'Buscar endereço'}</button>
     </form>
     {addressMessage && <p className="module-message" role="status">{addressMessage}</p>}
-    <div ref={mapRef} className="network-map" />
+    <div ref={mapRef} className={`network-map${drawMode ? " is-drawing" : ""}`} />
     <div className="map-tools">
       <button className="refresh" type="button" onClick={toggleDrawing} disabled={!mapReady}>{drawMode ? 'Finalizar desenho' : 'Desenhar rota de fibra'}</button>
       <button className="refresh" type="button" onClick={exportDrawnKml}>Exportar desenho KML</button>
-      <span className="module-message">Desenhos novos são exportados como KML; para persistir no inventário, importe o arquivo abaixo.</span>
+      <span className="module-message">{drawMode ? 'Modo desenho ativo: cursor em mira. Clique para marcar os pontos do cabo e finalize no botão acima.' : 'Ative “Desenhar rota de fibra” para traçar cabos no mapa.'} Desenhos novos são exportados como KML; para persistir no inventário, importe o arquivo abaixo.</span>
     </div>
     <div className="import-tool">
       <label className="import-field">Importar arquivo KML / KMZ<input type="file" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" onChange={e=>setFile(e.target.files?.[0] || null)}/></label>
