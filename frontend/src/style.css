@@ -1240,3 +1240,37 @@ tbody tr:hover{background:#f6f9fc}
  border-top:2px solid #4da9ec;border-bottom:2px solid #071426;
 }
 .rackdoc-rack-device-generic span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Ajuste visual v1.2.16: cada aparelho ocupa toda a frente das U reservadas */
+.rackdoc-frame .rackdoc-unit{position:relative;isolation:auto;z-index:1}
+.rackdoc-frame .rackdoc-unit:has(.rackdoc-rack-device){z-index:30}
+.rackdoc-frame .rackdoc-unit>div.occupied{
+ position:relative;z-index:1;
+ padding:0!important;margin:0!important;
+ background:transparent!important;border:0!important;border-radius:0!important;
+}
+.rackdoc-frame .rackdoc-unit:has(.rackdoc-rack-device)>div{
+ overflow:visible!important;
+}
+.rackdoc-frame .rackdoc-rack-device{
+ left:-8px!important;right:-8px!important;top:-1px!important;
+ width:auto!important;max-width:none!important;
+ margin:0!important;padding:0!important;
+ border:1px solid #52677c!important;border-radius:2px!important;
+ background:#101c2a!important;
+ box-shadow:inset 0 1px 0 #ffffff45,0 2px 4px #06152555!important;
+}
+.rackdoc-frame .rackdoc-rack-device>img{
+ display:block!important;width:100%!important;height:100%!important;
+ max-width:none!important;max-height:none!important;
+ object-fit:fill!important;object-position:center!important;
+ background:#101c2a!important;
+}
+.rackdoc-frame .rackdoc-rack-device-generic{
+ width:100%!important;height:100%!important;
+ background:linear-gradient(180deg,#25394d,#0b1928)!important;
+ border:0!important;border-top:1px solid #64798d!important;
+ border-bottom:1px solid #050d16!important;
+ color:#eef6ff!important;font-size:11px!important;
+}
+.rackdoc-frame .rackdoc-unit>div.occupied:empty{background:transparent!important}
