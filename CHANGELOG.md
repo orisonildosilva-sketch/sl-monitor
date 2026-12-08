@@ -1,3 +1,9 @@
+## 1.2.3 — 08/12/2026 — Placas OLT com 16 portas PON
+- Painel do Huawei MA5800-X7 agora permite informar os slots que possuem placa PON instalada.
+- Cada slot PON configurado exibe 16 portas individuais clicáveis, identificadas como `SLOT n/PON 01–16`, para iniciar o cadastro de conexões.
+- Slots sem placa PON cadastrada não exibem portas fictícias. A configuração permanece editável por equipamento.
+- Atualização restrita à branch `develop`.
+
 ## 1.2.2 — 08/12/2026 — Painel frontal do Huawei MA5800-X7
 - Adicionada representação frontal esquemática específica do MA5800-X7, com slot universal 0, slots de serviço 1–7, controle 8–9, alimentação 10–11 e bandeja de ventilação.
 - Layout baseado na documentação de hardware Huawei; placas efetivamente instaladas e interfaces PON/uplink permanecem não identificadas até cadastro da configuração física.
