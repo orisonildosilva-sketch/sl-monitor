@@ -66,6 +66,13 @@
 
 # Histórico de versões — SL Monitor
 
+## 1.2.6 — 08/12/2026 — Imagens de equipamentos em DEV
+- Atualizada a apresentação visual do MikroTik CCR2116-12G-4S+ com imagem oficial do fabricante.
+- Mantidos os rótulos de portas cadastrados, a seleção clicável e as ligações existentes; nenhuma porta foi criada automaticamente a partir da foto.
+- Equipamentos sem identificação exata continuam com perfil configurável, sem receber imagem de outro modelo ou fabricante.
+- Alteração restrita à branch `develop`; produção não foi alterada.
+
+
 ## 1.1.5 — 08/12/2026 — Aplicativo móvel instalável em DEV
 ### iPhone e Android
 - Preparada instalação do SL Monitor na tela inicial dos dois sistemas por meio de PWA.
