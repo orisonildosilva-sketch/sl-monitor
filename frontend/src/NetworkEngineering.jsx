@@ -476,6 +476,7 @@ export default function NetworkEngineering({ onBack }) {
     }
   }
   function stopDraw(){
+    if(map.current)map.current.setOptions({draggableCursor:null,draggingCursor:null});
     if(drawListener.current){window.google.maps.event.removeListener(drawListener.current);drawListener.current=null;}
     if(drawFinishListener.current){window.google.maps.event.removeListener(drawFinishListener.current);drawFinishListener.current=null;}
     if(previewLine.current){previewLine.current.setMap(null);previewLine.current=null;}
@@ -502,6 +503,7 @@ export default function NetworkEngineering({ onBack }) {
     drawPath.current=[];setDrawCount(0);setGeometry(null);setKind(targetKind);setMapMode('desenhar');
     const shape=TYPES.find(t=>t[0]===targetKind)?.[2];
     if(!shape){setError('Tipo de elemento inválido para desenho: '+targetKind);return;}
+    map.current.setOptions({draggableCursor:'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2728%27 height=%2728%27 viewBox=%270 0 28 28%27%3E%3Cpath d=%27M4 20.5 18.8 5.7l4 4L8 24.5 3 25z%27 fill=%27%23f59e0b%27 stroke=%27%231e293b%27 stroke-width=%271.5%27/%3E%3Cpath d=%27m18.8 5.7 2-2a2.8 2.8 0 0 1 4 4l-2 2z%27 fill=%27%23f8fafc%27 stroke=%27%231e293b%27 stroke-width=%271.5%27/%3E%3C/svg%3E") 3 24, crosshair',draggingCursor:'grabbing'});
     setMessage(shape==='point'?'Clique uma vez no mapa para posicionar '+(TYPES.find(t=>t[0]===targetKind)?.[1]||'o elemento')+'.':'Clique para marcar os pontos do percurso. Dê duplo clique ou use ✓ para concluir; use ↶ para remover o último ponto.');
     drawListener.current=map.current.addListener('click',ev=>{
       if(!ev?.latLng)return;
