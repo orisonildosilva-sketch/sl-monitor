@@ -905,3 +905,9 @@ tbody tr:hover{background:#f6f9fc}
 .rackdoc-connections{min-width:0}.rackdoc-table-wrap{overflow:auto}.rackdoc-table{border-collapse:collapse;width:100%;font-size:11px;min-width:650px}.rackdoc-table th,.rackdoc-table td{padding:10px 9px;border-bottom:1px solid #e8edf2;text-align:left;vertical-align:top}.rackdoc-table th{background:#f5f8fa;color:#63788d;font-size:10px}.rackdoc-table td{color:#2d4963}.rackdoc-connections-head p{margin:-5px 0 12px}.rackdoc-savebar{justify-content:flex-start;border-top:1px solid #e7edf2;margin-top:16px;padding-top:14px}.rackdoc-notice{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#edf8f2;border:1px solid #cfeada;color:#237347;border-radius:8px;font-size:12px}
 @media(max-width:900px){.rackdoc-layout{grid-template-columns:1fr}.rackdoc-list{order:2}.rackdoc-racktab{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.rackdoc-heading{align-items:flex-start}.rackdoc-heading h2{font-size:21px}.rackdoc-toolbar{padding:10px}.rackdoc-work{padding:11px}.rackdoc-racktab{grid-template-columns:1fr}.rackdoc-form-grid{grid-template-columns:1fr}.rack-field.wide{grid-column:auto}.rackdoc-tabs button{padding:10px 8px;font-size:11px}.rackdoc-editor-head{align-items:flex-start}.rackdoc-visual{max-width:100%}.rackdoc-frame{max-height:520px}}
+
+
+/* Rack documentation: automatic equipment identification */
+.rackdoc-id-field{display:flex;align-items:center;gap:8px;width:100%;}
+.rackdoc-id-field input{flex:1;min-width:0;}
+.rackdoc-id-field .refresh{white-space:nowrap;}
