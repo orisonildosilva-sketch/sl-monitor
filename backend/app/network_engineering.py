@@ -24,6 +24,77 @@ class DocumentIn(BaseModel):
     asset_id: str | None = None
     data: dict[str, Any] = Field(default_factory=dict)
 
+class RackDocumentationIn(BaseModel):
+    title: str = Field(min_length=1, max_length=180)
+    site: str = Field(default="", max_length=180)
+    rack_code: str = Field(default="", max_length=60)
+    rack_units: int = Field(default=42, ge=6, le=60)
+    notes: str = Field(default="", max_length=4000)
+    equipment: list[dict[str, Any]] = Field(default_factory=list)
+    connections: list[dict[str, Any]] = Field(default_factory=list)
+
+
+@router.get("/racks")
+def list_rack_documentation():
+    guard()
+    with connection() as conn:
+        rows = conn.execute("""
+            SELECT id,title,data,created_at,updated_at
+            FROM network_engineering_documents
+            WHERE document_type='GENERAL' AND data->>'kind'='RACK_DOCUMENTATION'
+            ORDER BY title
+        """).fetchall()
+    return {"items":[dict(row) for row in rows]}
+
+
+@router.post("/racks", status_code=201)
+def create_rack_documentation(data: RackDocumentationIn):
+    guard()
+    payload = data.model_dump()
+    payload["kind"] = "RACK_DOCUMENTATION"
+    try:
+        with connection() as conn:
+            row = conn.execute("""
+                INSERT INTO network_engineering_documents(document_type,title,data)
+                VALUES('GENERAL',%s,%s::jsonb)
+                RETURNING id,title,data,created_at,updated_at
+            """,(data.title.strip(),json.dumps(payload))).fetchone()
+        return dict(row)
+    except Exception as exc:
+        raise HTTPException(409,f"Não foi possível criar a documentação do rack. ({type(exc).__name__})")
+
+
+@router.put("/racks/{rack_id}")
+def update_rack_documentation(rack_id: str, data: RackDocumentationIn):
+    guard()
+    payload = data.model_dump()
+    payload["kind"] = "RACK_DOCUMENTATION"
+    with connection() as conn:
+        row = conn.execute("""
+            UPDATE network_engineering_documents
+            SET title=%s,data=%s::jsonb,updated_at=now()
+            WHERE id=%s AND document_type='GENERAL' AND data->>'kind'='RACK_DOCUMENTATION'
+            RETURNING id,title,data,created_at,updated_at
+        """,(data.title.strip(),json.dumps(payload),rack_id)).fetchone()
+    if not row:
+        raise HTTPException(404,"Documentação de rack não encontrada.")
+    return dict(row)
+
+
+@router.delete("/racks/{rack_id}")
+def delete_rack_documentation(rack_id: str):
+    guard()
+    with connection() as conn:
+        row = conn.execute("""
+            DELETE FROM network_engineering_documents
+            WHERE id=%s AND document_type='GENERAL' AND data->>'kind'='RACK_DOCUMENTATION'
+            RETURNING id,title
+        """,(rack_id,)).fetchone()
+    if not row:
+        raise HTTPException(404,"Documentação de rack não encontrada.")
+    return {"deleted":True,"item":dict(row)}
+
+
 def guard():
     if not database_configured():
         raise HTTPException(503, "Banco não configurado.")
