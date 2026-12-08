@@ -1177,3 +1177,43 @@ tbody tr:hover{background:#f6f9fc}
 /* Ilustração neutra mais larga, sem LEDs nem portas desenhadas */
 .rackdoc-generic-art{min-height:64px!important;height:64px!important;padding:2px 3px!important}
 .rackdoc-generic-svg{width:98%!important;max-width:760px!important;height:60px!important;max-height:60px!important}
+
+/* Padrão visual aprovado para os cartões de equipamentos do rack */
+.rackdoc-device-panel.rackdoc-generic-device{
+ border:1px solid #a9c3e8!important;
+ border-radius:10px!important;
+ background:#fff!important;
+ padding:7px 9px 5px!important;
+ margin:5px 0!important;
+ box-shadow:none!important;
+}
+.rackdoc-generic-device .rackdoc-device-profile{
+ display:flex!important;
+ align-items:baseline!important;
+ gap:8px!important;
+ padding:1px 4px 3px!important;
+ margin:0!important;
+}
+.rackdoc-generic-device .rackdoc-device-profile b{
+ color:#123b75!important;
+ font-size:15px!important;
+ font-weight:700!important;
+}
+.rackdoc-generic-device .rackdoc-device-profile small{
+ color:#40536b!important;
+ font-size:12px!important;
+ line-height:1.25!important;
+}
+.rackdoc-generic-device .rackdoc-generic-art{
+ width:100%!important;
+ min-height:78px!important;
+ height:78px!important;
+ padding:0!important;
+}
+.rackdoc-generic-device .rackdoc-generic-svg{
+ display:block!important;
+ width:100%!important;
+ max-width:none!important;
+ height:76px!important;
+ max-height:76px!important;
+}
