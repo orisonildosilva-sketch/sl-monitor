@@ -1,3 +1,9 @@
+## 1.1.7 — 08/12/2026 — Ajuste do mapa na Engenharia PTP para iPhone
+### Mapa base e Street View
+- Adicionado recálculo do canvas do Google Maps quando o iPhone altera o tamanho/viewport, muda orientação, retorna à página ou recupera foco.
+- Preserva o centro e o tipo de mapa durante a atualização visual.
+- Ajuste aplicado somente na branch `develop`. A validação de chave, faturamento e restrições da API do Google continua necessária caso as imagens do mapa não carreguem.
+
 ## 1.1.6 — 08/12/2026 — Menu de camadas recolhível
 ### Mapa e engenharia
 - O painel **Camadas e filtros** passa a iniciar oculto para ampliar a área útil do mapa.
