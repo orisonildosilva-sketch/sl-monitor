@@ -18,6 +18,7 @@ function equipmentPhoto(device){
  if(/NE20/.test(m))return '/equipment/huawei-ne20-user-photo.webp?v=20261208-4';
  if(/C320/.test(m))return 'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C320-OLT.jpg';
  if(/C350/.test(m))return 'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C350-OLT.jpg';
+ if(/TH1060|A10/.test(m))return 'https://viettuans.vn/uploads/2025/06/a10-networks-thunder-adc-th1060s-0010-adc-m.jpg';
  if(/TH1060/.test(m))return 'https://viettuans.vn/uploads/2025/06/a10-networks-thunder-adc-th1060s-0010-adc-m.jpg';
  if(/ASR.?1002.?X/.test(m))return 'https://www.etb-tech.com/media/catalog/category/Cisco_ASR1002-X_Front_Zoom.jpg';
  if(/72.*UPC|DIO.?72/.test(m))return 'https://static.wixstatic.com/media/8290b4_60c5a675128241619d6db7e73ced4532~mv2.png/v1/fill/w_500%2Ch_500%2Cal_c%2Cq_85%2Cenc_avif%2Cquality_auto/8290b4_60c5a675128241619d6db7e73ced4532~mv2.png';
