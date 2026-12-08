@@ -465,18 +465,34 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
     return {"accepted": True, "received_at": _latest_connector_report["received_at"]}
 
 
-def _backup_json_value(value):
+def _backup_json_value(value, _seen=None, _depth=0):
+    """Converte valores do PostgreSQL para JSON sem permitir referências circulares."""
+    if _seen is None:
+        _seen = set()
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
     if isinstance(value, (datetime, date, time)):
         return value.isoformat()
     if isinstance(value, (Decimal, UUID)):
         return str(value)
     if isinstance(value, (bytes, bytearray, memoryview)):
         return {"__type__": "bytea_base64", "value": base64.b64encode(bytes(value)).decode("ascii")}
-    if isinstance(value, dict):
-        return {str(k): _backup_json_value(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_backup_json_value(v) for v in value]
-    return value
+    if _depth > 40:
+        return "[MAX_DEPTH_REACHED]"
+    if isinstance(value, (dict, list, tuple)):
+        marker = id(value)
+        if marker in _seen:
+            return "[CIRCULAR_REFERENCE]"
+        _seen.add(marker)
+        try:
+            if isinstance(value, dict):
+                return {str(k): _backup_json_value(v, _seen, _depth + 1) for k, v in value.items()}
+            return [_backup_json_value(v, _seen, _depth + 1) for v in value]
+        finally:
+            _seen.remove(marker)
+    # Tipos especiais do driver ou extensões são preservados como texto,
+    # em vez de provocar falha na exportação inteira.
+    return str(value)
 
 
 @app.get("/api/v1/admin/backup", tags=["backup"])
