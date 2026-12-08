@@ -18,6 +18,19 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
  const isZteC320=/C320/i.test(modelText);
  const isZteC350=/C350/i.test(modelText);
  const isMa5800X7=/MA5800.?X7|SmartAX X7/i.test(modelText);
+ const realImage=(()=>{
+  const m=modelText.toUpperCase();
+  if(/S6730-H48X6C/.test(m))return {src:'https://aio.lv/img/cache/product/10736439/59897032_large.webp',alt:'Huawei CloudEngine S6730-H48X6C',caption:'Imagem de produto · S6730-H48X6C'};
+  if(/S6730-H24X6C/.test(m))return {src:'https://aio.lv/img/cache/product/10736439/59897032_large.webp',alt:'Huawei CloudEngine S6730-H24X6C — referência da família',caption:'Imagem de referência da família S6730 · confirme a variante'};
+  if(/NE40E/.test(m))return {src:'https://www.dewuit.com/Uploads/5c7bda056544d7906.jpg',alt:'Huawei NE40E Series Router',caption:'Imagem de produto · família NE40E'};
+  if(/NE20E/.test(m))return {src:'https://image.made-in-china.com/203f0j00UPVoADWRhfcn/CR2B0BKP0411-02350DCV-NE20E-S4-Ne20e-Series-Integrated-AC-Chassis-Components.webp',alt:'Huawei NE20E-S4',caption:'Imagem de produto · NE20E-S4'};
+  if(/C320/.test(m))return {src:'https://cdnus.globalso.com/hua-network/ZTE-C320-OLT.png',alt:'ZTE ZXA10 C320 OLT',caption:'Imagem de produto · ZTE C320'};
+  if(/C350/.test(m))return {src:'https://cdn.okvendas.com/multilaser/imagem/RE896_01.jpg',alt:'ZTE C350 OLT',caption:'Imagem de produto · ZTE C350'};
+  if(/AN5516-01/.test(m))return {src:'https://s.alicdn.com/@sc04/kf/Hecd32c40f00345f99d01e84ee8170c299/AN5516-01-OLT-with-2-HSWA-2-HU2A-16ports-Interface-Board-GCOB-C-and-C-Optical-Line-Terminal-AN5516-01-AN5516-04.png',alt:'FiberHome AN5516-01 OLT',caption:'Imagem de produto · FiberHome AN5516-01'};
+  if(/TH1060/.test(m))return {src:'https://viettuans.vn/uploads/2025/06/a10-networks-thunder-adc-th1060s-0010-adc-m.jpg',alt:'A10 Networks Thunder TH1060',caption:'Imagem de produto · Thunder TH1060'};
+  if(/72.*UPC|DIO.?72/.test(m))return {src:'https://static.wixstatic.com/media/8290b4_60c5a675128241619d6db7e73ced4532~mv2.png/v1/fill/w_500%2Ch_500%2Cal_c%2Cq_85%2Cenc_avif%2Cquality_auto/8290b4_60c5a675128241619d6db7e73ced4532~mv2.png',alt:'DIO óptico 72 fibras UPC',caption:'Imagem de produto · DIO 72 fibras'};
+  return null;
+ })();
  if(/CCR2116-12G-4S\+/i.test(modelText)){
   return <div className="rackdoc-device-panel rackdoc-real-device">
    <div className="rackdoc-real-device-image">
@@ -65,6 +78,14 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
    <div className="rackdoc-device-profile"><b>Layout de slots identificado</b><small>7 serviço · 2 controle · 2 alimentação · 1 universal. Configure os slots com placa PON abaixo.</small></div>
    {ponSlots.length>0&&<div className="ma5800-pon-area"><b>Placas PON instaladas · 16 portas por placa</b>{ponSlots.map(slot=><div className="ma5800-pon-board" key={slot}><strong>SLOT {slot} · PLACA PON</strong><div className="ma5800-pon-grid">{ponPorts.filter(p=>p.slot===slot).map(p=><button key={p.label} type="button" className="ma5800-pon-port" disabled={disabled} title={p.label} onClick={()=>onPortClick(device,p.label)}><span>{String(p.port).padStart(2,'0')}</span><small>PON</small></button>)}</div></div>)}</div>}
    {labels.length>0&&<div className="rackdoc-device-ports">{labels.map((port,i)=><button key={port+'-'+i} type="button" className="rackdoc-port" disabled={disabled} onClick={()=>onPortClick(device,port)}>{port}</button>)}</div>}
+  </div>;
+ }
+ if(realImage){
+  return <div className="rackdoc-device-panel rackdoc-real-device">
+   <div className="rackdoc-real-device-image"><img src={realImage.src} alt={realImage.alt} loading="lazy"/><span>{realImage.caption}</span></div>
+   <div className="rackdoc-device-profile"><b>{device.model||device.type}</b><small>Imagem de referência do modelo identificado. Portas e conexões permanecem independentes da fotografia.</small></div>
+   {labels.length>0&&<div className="rackdoc-device-ports">{labels.map((port,i)=><button key={port+'-'+i} type="button" className="rackdoc-port" title={`Selecionar porta ${port}`} disabled={disabled} onClick={()=>onPortClick(device,port)}><span className="rackdoc-port-led"/><span>{port}</span></button>)}</div>}
+   {labels.length===0&&<div className="rackdoc-port-empty">Portas não mapeadas. Cadastre os rótulos reais para habilitar a seleção.</div>}
   </div>;
  }
  return <div className="rackdoc-device-panel">
