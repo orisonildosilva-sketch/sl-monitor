@@ -831,3 +831,6 @@ tbody tr:hover{background:#f6f9fc}
 .backup-restore-action{margin-top:12px;background:#a83232;color:#fff;border-color:#a83232}
 .backup-restore-action:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:700px){.backup-history-row{align-items:flex-start;flex-direction:column}.backup-section-head{align-items:flex-start}.backup-file-label{max-width:none}.backup-restore-action{width:100%;justify-content:center}}
+
+/* Indicadores de conexão: verde quando ativo e âmbar quando aguardando. */
+.status-strip .good{color:#159563;font-weight:800}.status-strip .warn{color:#bd7b18;font-weight:800}.module-row .good{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:#e9f7f0;color:#168456;font-weight:800}.module-row .warn{display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;background:#fff4e5;color:#a96a12;font-weight:700}
