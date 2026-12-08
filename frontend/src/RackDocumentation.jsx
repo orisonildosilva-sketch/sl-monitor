@@ -40,11 +40,17 @@ export default function RackDocumentation(){
  const suggestedEquipmentId=(type=device.type)=>{
   const prefix=equipmentPrefix(type);
   const all=[...items.flatMap(x=>x.data?.equipment||[]),...(rack.equipment||[])];
-  const re=new RegExp('^'+prefix.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\ function addDevice(){
-  if(!device.name.trim()){setError('Informe a identificação do equipamento.');return;}
+  const re=new RegExp('^'+prefix+'-(\\d+)$','i');
+  const used=all.map(x=>String(x.name||'').trim()).map(name=>name.match(re)).filter(Boolean).map(match=>Number(match[1]));
+  return prefix+'-'+String(Math.max(0,...used)+1).padStart(3,'0');
+ };
+ function addDevice(){
+  const identification=String(device.name||'').trim()||suggestedEquipmentId();
+  const all=[...items.flatMap(x=>x.data?.equipment||[]),...(rack.equipment||[])];
+  if(all.some(x=>String(x.name||'').trim().toLowerCase()===identification.toLowerCase())){setError('Esta identificação já está cadastrada em outro equipamento. Gere outro ID ou informe uma identificação exclusiva.');return;}
   if(device.ru_start<1||Number(device.ru_start)+Number(device.ru_height)-1>Number(rack.rack_units)){setError('A posição U do equipamento ultrapassa a altura do rack.');return;}
-  setRack(v=>({...v,equipment:[...v.equipment,device]}));setDevice(emptyDevice());setError('');
- }')+'-(\\\\d+)
+  setRack(v=>({...v,equipment:[...v.equipment,{...device,name:identification}]}));setDevice(emptyDevice());setError('');
+ }
  function addLink(){
   if(!link.label.trim()||!link.from_device||!link.to_device||!link.from_port.trim()||!link.to_port.trim()){setError('Preencha identificação, equipamento e porta de origem e destino.');return;}
   if(link.from_device===link.to_device&&link.from_port===link.to_port){setError('Origem e destino não podem ser a mesma porta.');return;}
