@@ -1,3 +1,9 @@
+## 1.2.10 — 08/12/2026 — Correção da exibição da ilustração genérica
+- Corrigida a exibição do desenho genérico no painel dos equipamentos do rack.
+- A ilustração passou a ser SVG inline no componente, eliminando a dependência de carregamento de um arquivo externo.
+- Mantidas a identificação dos equipamentos, as posições U, os rótulos de portas, as portas PON configuradas e as conexões.
+- Correção restrita à branch `develop`; produção não foi alterada.
+
 ## 1.2.9 — 08/12/2026 — Identidade visual genérica única para equipamentos de rack
 - A visualização frontal dos equipamentos cadastrados passa a utilizar uma única ilustração genérica, sem marca ou semelhança com um fabricante/modelo específico.
 - Mantidos os nomes, modelos, tipos, posições U, cadastros de portas, portas PON configuradas e conexões existentes.
