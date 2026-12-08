@@ -3,7 +3,7 @@ import NetworkEngineering from './NetworkEngineering.jsx';
 import Wiki from './Wiki.jsx';
 import { loadGoogleMaps } from './googleMapsLoader.js';
 import { MAP_PROVIDERS, getMapSettings, saveMapSettings, getProviderTile, applyGoogleBaseMap } from './mapProviders.js';
-import { Activity, Cable, Server, ShieldCheck, AlertTriangle, RadioTower, RefreshCw, Wifi, Search, ChevronDown, Router, Network, Clock3, Menu, X, BookOpen, MapPin } from 'lucide-react';
+import { Activity, Cable, Server, ShieldCheck, AlertTriangle, RadioTower, RefreshCw, Wifi, Search, ChevronDown, Router, Network, Clock3, Menu, X, BookOpen, MapPin, Database, Download, LockKeyhole } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_URL || 'https://sl-monitor-development.up.railway.app').replace(/\/$/, '');
 
@@ -640,6 +640,55 @@ function OtdrRemoteTest() {
   </section>;
 }
 
+
+
+function ManualBackupPanel() {
+  const [token, setToken] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [messageType, setMessageType] = useState('info');
+  async function createBackup() {
+    if (!token.trim()) { setMessage('Informe o token de segurança do backup.'); setMessageType('error'); return; }
+    setBusy(true); setMessage('');
+    try {
+      const response = await fetch(API + '/api/v1/admin/backup', {
+        method: 'GET', headers: { 'X-Backup-Token': token.trim() }, cache: 'no-store'
+      });
+      if (!response.ok) {
+        let detail = 'Não foi possível gerar o backup.';
+        try { const payload = await response.json(); detail = payload.detail || detail; } catch {}
+        throw new Error(detail);
+      }
+      const blob = await response.blob();
+      const disposition = response.headers.get('Content-Disposition') || '';
+      const filename = disposition.match(/filename="([^"]+)"/)?.[1] || 'sl-monitor-backup.zip';
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url; link.download = filename;
+      document.body.appendChild(link); link.click(); link.remove();
+      window.URL.revokeObjectURL(url);
+      setMessage('Backup gerado e enviado para a pasta de downloads deste computador.');
+      setMessageType('success');
+    } catch (err) {
+      setMessage(err.message || 'Falha ao gerar o backup.');
+      setMessageType('error');
+    } finally { setBusy(false); }
+  }
+  return <section className="panel module-view backup-panel">
+    <div className="panel-head"><div><h2>Backup manual do sistema</h2><p>Gere uma cópia dos dados cadastrados no banco do SL Monitor e baixe no computador.</p></div><span className="tag"><Database size={14}/> CÓPIA MANUAL</span></div>
+    <div className="backup-intro">
+      <div className="backup-icon"><Database size={25}/></div>
+      <div><b>Backup do banco de dados</b><p>Inclui os registros das tabelas do sistema: POPs, equipamentos, portas, fibras, enlaces, engenharia, emendas, DIOs, configurações e demais dados armazenados no banco.</p></div>
+    </div>
+    <label className="backup-token-label"><LockKeyhole size={16}/> Token de segurança
+      <input type="password" autoComplete="off" value={token} onChange={e=>setToken(e.target.value)} placeholder="Digite o BACKUP_ADMIN_TOKEN configurado no servidor"/>
+    </label>
+    <button className="refresh backup-action" type="button" onClick={createBackup} disabled={busy || !token.trim()}><Download size={16}/>{busy ? 'Preparando backup...' : 'Gerar backup e baixar ZIP'}</button>
+    {message && <div className={'backup-message '+messageType} role="status">{message}</div>}
+    <div className="backup-notes"><b>Importante:</b><ul><li>O arquivo ZIP é baixado diretamente neste computador; guarde também uma cópia em outro local seguro.</li><li>O backup contém dados internos da rede. Não compartilhe o arquivo publicamente.</li><li>Esta primeira versão gera a cópia de segurança. A restauração assistida será adicionada em uma próxima etapa.</li></ul></div>
+  </section>;
+}
+
 export default function App() {
   const [summary, setSummary] = useState(null);
   const [zabbix, setZabbix] = useState(null);
@@ -740,7 +789,7 @@ export default function App() {
     <aside className={"sidebar "+(mobileNavOpen ? "mobile-nav-open" : "")}>
       <div className="brand"><div className="brand-mark"><Activity size={27}/></div><div className="brand-generic-name"><b>SL MONITOR</b><span>NETWORK OPERATIONS</span></div></div>
       <div className="nav-label">OPERAÇÃO</div>
-      <button type="button" className={'nav ' + (activePage === 'overview' ? 'active' : '')} onClick={() => openPage('overview')}><Activity size={18}/> Visão geral</button><button type="button" className={'nav ' + (activePage === 'sites' || activePage === 'devices' ? 'active' : '')} onClick={() => openPage('sites')}><RadioTower size={18}/> POPs e equipamentos</button><button type="button" className={'nav ' + (activePage === 'links' ? 'active' : '')} onClick={() => openPage('links')}><Cable size={18}/> Fibras e enlaces</button><button type="button" className={'nav ' + (activePage === 'backbone' ? 'active' : '')} onClick={() => openPage('backbone')}><Activity size={18}/> Backbone P2P</button><button type="button" className={'nav ' + (activePage === 'otdr' ? 'active' : '')} onClick={() => openPage('otdr')}><Cable size={18}/> Teste OTDR remoto</button><button type="button" className={'nav ' + (activePage === 'map' ? 'active' : '')} onClick={() => openPage('map')}><RadioTower size={18}/> Mapa da rede</button><button type="button" className={'nav ' + (activePage === 'mapsettings' ? 'active' : '')} onClick={() => openPage('mapsettings')}><MapPin size={18}/> Configuração de mapas</button><button type="button" className={'nav ' + (activePage === 'engineering' ? 'active' : '')} onClick={() => openPage('engineering')}><Cable size={18}/> Engenharia FTTx / PTP</button><button type="button" className={'nav ' + (activePage === 'import' ? 'active' : '')} onClick={() => openPage('import')}><Network size={18}/> Importar KML / KMZ</button><button type="button" className={'nav ' + (activePage === 'events' ? 'active' : '')} onClick={() => openPage('events')}><AlertTriangle size={18}/> Alarmes e eventos</button><button type="button" className={'nav ' + (activePage === 'integrations' ? 'active' : '')} onClick={() => openPage('integrations')}><Server size={18}/> Integrações</button><button type="button" className={'nav ' + (activePage === 'wiki' ? 'active' : '')} onClick={() => openPage('wiki')}><BookOpen size={18}/> Manual</button>
+      <button type="button" className={'nav ' + (activePage === 'overview' ? 'active' : '')} onClick={() => openPage('overview')}><Activity size={18}/> Visão geral</button><button type="button" className={'nav ' + (activePage === 'sites' || activePage === 'devices' ? 'active' : '')} onClick={() => openPage('sites')}><RadioTower size={18}/> POPs e equipamentos</button><button type="button" className={'nav ' + (activePage === 'links' ? 'active' : '')} onClick={() => openPage('links')}><Cable size={18}/> Fibras e enlaces</button><button type="button" className={'nav ' + (activePage === 'backbone' ? 'active' : '')} onClick={() => openPage('backbone')}><Activity size={18}/> Backbone P2P</button><button type="button" className={'nav ' + (activePage === 'otdr' ? 'active' : '')} onClick={() => openPage('otdr')}><Cable size={18}/> Teste OTDR remoto</button><button type="button" className={'nav ' + (activePage === 'map' ? 'active' : '')} onClick={() => openPage('map')}><RadioTower size={18}/> Mapa da rede</button><button type="button" className={'nav ' + (activePage === 'mapsettings' ? 'active' : '')} onClick={() => openPage('mapsettings')}><MapPin size={18}/> Configuração de mapas</button><button type="button" className={'nav ' + (activePage === 'engineering' ? 'active' : '')} onClick={() => openPage('engineering')}><Cable size={18}/> Engenharia FTTx / PTP</button><button type="button" className={'nav ' + (activePage === 'import' ? 'active' : '')} onClick={() => openPage('import')}><Network size={18}/> Importar KML / KMZ</button><button type="button" className={'nav ' + (activePage === 'events' ? 'active' : '')} onClick={() => openPage('events')}><AlertTriangle size={18}/> Alarmes e eventos</button><button type="button" className={'nav ' + (activePage === 'integrations' ? 'active' : '')} onClick={() => openPage('integrations')}><Server size={18}/> Integrações</button><button type="button" className={'nav ' + (activePage === 'wiki' ? 'active' : '')} onClick={() => openPage('wiki')}><BookOpen size={18}/> Manual</button><button type="button" className={'nav ' + (activePage === 'backup' ? 'active' : '')} onClick={() => openPage('backup')}><Database size={18}/> Backup</button>
       <div className="sidebar-bottom"><ShieldCheck size={17}/><span>{window.location.hostname.includes('development') || window.location.hostname.includes('localhost') ? 'Ambiente de desenvolvimento' : 'Ambiente de produção'}<br/><small>Conector local • Zabbix</small><span className="app-version" title="v1.1.1 • 07/12/2026&#10;Controle inicial de versão e identificação do ambiente">SL Monitor v1.1.1 • 07/12/2026</span></span></div>
     </aside>
     <main className={"main main-page-"+activePage}><button type="button" className="global-mobile-menu" aria-label="Abrir menu principal" aria-expanded={mobileNavOpen} onClick={()=>setMobileNavOpen(v=>!v)}>{mobileNavOpen ? <X size={21}/> : <Menu size={21}/>}<span>{mobileNavOpen ? "Fechar menu" : "Menu"}</span></button>{mobileNavOpen && <button type="button" className="mobile-nav-backdrop" aria-label="Fechar menu" onClick={()=>setMobileNavOpen(false)}/>}
@@ -748,7 +797,7 @@ export default function App() {
       <div className="status-strip"><span className={'status-dot ' + (connected ? 'online' : 'offline')}></span><b>{connected ? 'Conector recebendo dados' : 'Aguardando conector'}</b><span className="muted">{summary?.notice || zabbix?.message || 'Consultando API do SL Monitor.'}</span><span className="spacer"/><span className="version">ZABBIX {summary?.source_version || zabbix?.expected_version || '—'}</span></div>
       {error && <div className="error-banner"><AlertTriangle size={17}/>{error}</div>}
       {downHosts.length > 0 && <div className="error-banner" role="alert"><AlertTriangle size={18}/><b>ALERTA: {downHosts.length} equipamento(s) fora do ar.</b> {downHosts.slice(0,3).map(h=>h.name||h.host).join(', ')}{downHosts.length>3?' e outros':''}</div>}
-      {activePage === 'mapsettings' ? <MapProviderSettings/> : activePage === 'otdr' ? <OtdrRemoteTest/> : activePage === 'wiki' ? <Wiki/> : activePage === 'backbone' ? <BackboneP2PDashboard/> : activePage === 'engineering' ? <NetworkEngineering onBack={() => openPage('overview')}/> : activePage === 'map' ? <GoogleNetworkMap/> : activePage === 'import' ? <section className="panel module-view"><div className="panel-head"><div><h2>Importar mapa do Google Earth</h2><p>Envie um arquivo KML ou KMZ para carregar POPs e traçados de fibra no inventário.</p></div></div><div className="import-tool"><label className="import-field">Arquivo KML ou KMZ<input type="file" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" onChange={e => {setImportFile(e.target.files?.[0] || null);setImportResult(null);setImportError('');}}/></label><label className="import-field">Fibras por cabo importado<select value={fiberCount} onChange={e => setFiberCount(e.target.value)}>{[12,24,36,48,60,72].map(n => <option key={n} value={n}>{n} fibras</option>)}</select></label><button className="refresh import-button" type="button" disabled={!importFile || importing} onClick={async () => {setImporting(true);setImportError('');setImportResult(null);try{const body=new FormData();body.append('file',importFile);const response=await fetch(API + '/api/v1/network/import/google-earth?fiber_count=' + fiberCount,{method:'POST',body});const payload=await response.json();if(!response.ok)throw new Error(payload.detail || 'Falha na importação.');setImportResult(payload);}catch(err){setImportError(err.message || 'Falha na importação.');}finally{setImporting(false);}}}>{importing ? 'Importando...' : 'Importar para o inventário'}</button></div>{importError && <div className="error-banner"><AlertTriangle size={16}/>{importError}</div>}{importResult && <div className="import-result"><h3>Importação concluída</h3><div className="import-stats"><span><b>{importResult.pontos_importados}</b> POPs importados</span><span><b>{importResult.linhas_importadas}</b> traçados importados</span><span><b>{importResult.elementos_ignorados}</b> elementos ignorados</span></div><p>{importResult.aviso}</p></div>}<p className="module-message">Os pontos viram POPs. As linhas viram cabos com status Planejado e a quantidade de fibras selecionada. A importação não cria enlaces lógicos entre POPs automaticamente.</p></section> : activePage !== 'overview' ? <section className="panel module-view">
+      {activePage === 'backup' ? <ManualBackupPanel/> : activePage === 'mapsettings' ? <MapProviderSettings/> : activePage === 'otdr' ? <OtdrRemoteTest/> : activePage === 'wiki' ? <Wiki/> : activePage === 'backbone' ? <BackboneP2PDashboard/> : activePage === 'engineering' ? <NetworkEngineering onBack={() => openPage('overview')}/> : activePage === 'map' ? <GoogleNetworkMap/> : activePage === 'import' ? <section className="panel module-view"><div className="panel-head"><div><h2>Importar mapa do Google Earth</h2><p>Envie um arquivo KML ou KMZ para carregar POPs e traçados de fibra no inventário.</p></div></div><div className="import-tool"><label className="import-field">Arquivo KML ou KMZ<input type="file" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" onChange={e => {setImportFile(e.target.files?.[0] || null);setImportResult(null);setImportError('');}}/></label><label className="import-field">Fibras por cabo importado<select value={fiberCount} onChange={e => setFiberCount(e.target.value)}>{[12,24,36,48,60,72].map(n => <option key={n} value={n}>{n} fibras</option>)}</select></label><button className="refresh import-button" type="button" disabled={!importFile || importing} onClick={async () => {setImporting(true);setImportError('');setImportResult(null);try{const body=new FormData();body.append('file',importFile);const response=await fetch(API + '/api/v1/network/import/google-earth?fiber_count=' + fiberCount,{method:'POST',body});const payload=await response.json();if(!response.ok)throw new Error(payload.detail || 'Falha na importação.');setImportResult(payload);}catch(err){setImportError(err.message || 'Falha na importação.');}finally{setImporting(false);}}}>{importing ? 'Importando...' : 'Importar para o inventário'}</button></div>{importError && <div className="error-banner"><AlertTriangle size={16}/>{importError}</div>}{importResult && <div className="import-result"><h3>Importação concluída</h3><div className="import-stats"><span><b>{importResult.pontos_importados}</b> POPs importados</span><span><b>{importResult.linhas_importadas}</b> traçados importados</span><span><b>{importResult.elementos_ignorados}</b> elementos ignorados</span></div><p>{importResult.aviso}</p></div>}<p className="module-message">Os pontos viram POPs. As linhas viram cabos com status Planejado e a quantidade de fibras selecionada. A importação não cria enlaces lógicos entre POPs automaticamente.</p></section> : activePage !== 'overview' ? <section className="panel module-view">
         <div className="panel-head"><div><h2>{({sites:'POPs e equipamentos',devices:'Equipamentos',links:'Fibras e enlaces',import:'Importar KML / KMZ',events:'Alarmes e eventos',integrations:'Integrações'})[activePage]}</h2><p>{({sites:'Cadastro e consulta dos pontos de presença da rede.',import:'Importação geográfica de arquivos do Google Earth.',devices:'Inventário de switches, roteadores, OLTs e demais equipamentos.',links:'Consulta dos enlaces cadastrados entre POPs.',events:'Central de alarmes e ocorrências da rede.',integrations:'Estado da comunicação com o Zabbix e o conector local.'})[activePage]}</p></div><button className="refresh" type="button" onClick={() => openPage(activePage)} disabled={moduleLoading}><RefreshCw size={15} className={moduleLoading ? 'spin' : ''}/> Recarregar</button></div>
         {moduleLoading && <p className="module-message">Carregando informações...</p>}
         {moduleError && <div className="error-banner"><AlertTriangle size={16}/>{moduleError}</div>}
