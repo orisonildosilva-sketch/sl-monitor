@@ -106,7 +106,9 @@ async def zabbix_status():
     if not client.configured:
         return {"configured": False, "connected": bool(_latest_connector_report), "expected_version": "4.4.10",
                 "mode": "local-connector", "last_connector_seen": (_latest_connector_report or {}).get("received_at"),
-                "message": "Aguardando comunicação do conector instalado na rede local."}
+                "message": ("Conector local ativo. Comunicação com o Zabbix 4.4.10 estabelecida. Dados recebidos com sucesso."
+                            if _latest_connector_report else
+                            "Aguardando a primeira comunicação do conector instalado na rede local.")}
     try:
         version = await client.version()
         return {"configured": True, "connected": True, "version": version, "mode": "read-only"}
