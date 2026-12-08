@@ -521,3 +521,10 @@ Foram adicionados perfis configuráveis para ZTE C320, ZTE C350 e OLT FiberHome.
 **C320:** painel frontal esquemático 2U; duas posições de serviço (slots 2 e 3), posições 0 e 1 para controle/switching e alimentação conforme variante, e unidade FAN 4. O C320 aceita placas GPON GTGH de 16 portas e GTGO de 8 portas; o painel de 16 PON é gerado somente quando o operador configura GTGH em um slot de serviço.
 
 **C350:** painel frontal esquemático 6U; posições 0–1 para uplink, 2–5 e 8–10 para serviço (slot 10 também pode receber placa comum), 6–7 para controle, 11–12 para alimentação e unidade FAN. A GTGH fornece 16 portas GPON; somente slots configurados como GTGH exibem as 16 portas clicáveis. A posição do slot e os módulos instalados devem ser confirmados na unidade real antes de considerar o desenho validado.
+
+
+### Imagens dos equipamentos — versão 1.2.6
+- O painel do MikroTik CCR2116-12G-4S+ utiliza imagem oficial do fabricante para a vista frontal.
+- A imagem é apenas referência visual. As portas clicáveis continuam sendo os rótulos cadastrados no equipamento; a foto não cria nem altera conexões.
+- Os demais modelos sem imagem oficial inequivocamente identificada permanecem com perfil configurável até confirmação do modelo/revisão e da imagem correspondente.
+- A atualização não modifica registros de racks, equipamentos, posições U, portas ou ligações já salvos.
