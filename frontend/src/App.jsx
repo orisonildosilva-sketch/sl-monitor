@@ -43,7 +43,12 @@ async function drawLeafletNetwork(map, sites, links, assets, settings=getMapSett
   const L=window.L, bounds=[];
   const tile=getProviderTile(settings);
   if(!tile) throw new Error('Configure a chave do provedor selecionado em Configuração de mapas.');
-  L.tileLayer(tile.url,{maxZoom:tile.maxZoom,attribution:tile.attribution}).addTo(map);
+  const streetLayer=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
+  const satelliteLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri'});
+  const terrainLayer=L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenTopoMap contributors'});
+  const initialLayer=settings.style==='satellite'?satelliteLayer:settings.style==='terrain'?terrainLayer:streetLayer;
+  initialLayer.addTo(map);
+  L.control.layers({'Ruas':streetLayer,'Satélite':satelliteLayer,'Relevo':terrainLayer},null,{position:'bottomleft',collapsed:false}).addTo(map);
   (sites||[]).forEach(site=>{const lat=Number(site.latitude),lng=Number(site.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lng))return;L.marker([lat,lng]).addTo(map).bindPopup('<b>'+String(site.name||'POP').replace(/[&<>"]/g,'')+'</b>');bounds.push([lat,lng]);});
   (links||[]).forEach(link=>{const g=link.route_geojson;if(!g?.coordinates)return;const lines=g.type==='MultiLineString'?g.coordinates:[g.coordinates];lines.forEach(line=>{const pts=line.map(([lng,lat])=>[Number(lat),Number(lng)]).filter(p=>p.every(Number.isFinite));if(pts.length>1){L.polyline(pts,{color:'#ff8a24',weight:4}).addTo(map);bounds.push(...pts);}});});
   const colors={FIBER_CABLE:'#ff8a24',PTP_LINK:'#a855f7',POP:'#0e8a65',OLT:'#2563eb',CTO:'#0e8a65',SPLITTER:'#0891b2',RADIO:'#7c3aed'};
@@ -141,7 +146,7 @@ function GoogleNetworkMap() {
         const map = new window.google.maps.Map(mapRef.current, {
           center: {lat:-23.4543,lng:-46.5337}, zoom: 10, mapTypeId: 'roadmap',
           streetViewControl:true, streetViewControlOptions:{position:window.google.maps.ControlPosition.TOP_RIGHT}, mapTypeControl:true, fullscreenControl:true,
-          mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid','terrain'],position:window.google.maps.ControlPosition.TOP_LEFT,style:window.google.maps.MapTypeControlStyle.DROPDOWN_MENU}
+          mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','terrain'],position:window.google.maps.ControlPosition.BOTTOM_LEFT,style:window.google.maps.MapTypeControlStyle.DROPDOWN_MENU}
         });
         mapInstance.current = map;
         applyGoogleBaseMap(map,mapSettings);
