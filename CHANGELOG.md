@@ -1,3 +1,10 @@
+## 1.2.9 — 08/12/2026 — Identidade visual genérica única para equipamentos de rack
+- A visualização frontal dos equipamentos cadastrados passa a utilizar uma única ilustração genérica, sem marca ou semelhança com um fabricante/modelo específico.
+- Mantidos os nomes, modelos, tipos, posições U, cadastros de portas, portas PON configuradas e conexões existentes.
+- As portas cadastradas e PON configuradas continuam selecionáveis para registrar ligações.
+- A alteração afeta somente a apresentação visual no rack; não altera registros do inventário nem a topologia física.
+- Alteração restrita à branch `develop`; produção não foi alterada.
+
 ## 1.2.8 — 08/12/2026 — Correção de identificação da fotografia Huawei NE20F
 - A identificação do modelo para as fotografias do rack agora considera também o campo **Identificação/Nome**, além dos campos Modelo e Tipo.
 - Equipamentos cadastrados como NE20F no nome passam a receber a fotografia própria do NE20, mesmo quando o campo Modelo estiver vazio ou com outro texto.
