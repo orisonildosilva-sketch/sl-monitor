@@ -114,7 +114,7 @@ function GoogleNetworkMap() {
   }
 
   useEffect(() => {
-    const key = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+    const key = mapSettings.keys.google || import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
     let cancelled = false;
     let fallbackStarted=false;
     const activateFallback = async (reason) => {
