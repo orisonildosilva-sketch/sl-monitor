@@ -4,12 +4,15 @@
 **Revisão:** 08/12/2026  
 **Repositório:** `orisonildosilva-sketch/sl-monitor`  
 **Branch de desenvolvimento:** `develop`  
-**Versão funcional registrada no frontend:** `1.2.8`  
+**Versão funcional registrada no frontend:** `1.2.9`  
 **Ambiente de validação:** Railway `development`
 
 > Este manual consolida as decisões e os detalhes técnicos confirmados no código e nas configurações do repositório. Ele não substitui os segredos guardados no Railway nem o arquivo de configuração privado do computador que executa o conector. Não armazenar senhas, tokens ou chaves neste documento.
 
 ---
+
+## Atualização 1.2.9 — visual genérico de equipamentos de rack
+A vista frontal dos equipamentos utiliza uma única ilustração genérica, sem marca ou referência a um fabricante/modelo. Identificação, posicionamento no rack, rótulos de portas, portas PON configuradas e conexões permanecem associados aos registros cadastrados. A alteração é somente visual e foi direcionada à branch `develop`.
 
 ## 1. Regras fundamentais do projeto
 
