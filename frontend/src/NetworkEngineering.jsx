@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import BackboneDocumentation from './BackboneDocumentation.jsx';
 import { loadGoogleMaps } from './googleMapsLoader.js';
+import { getMapSettings, applyGoogleBaseMap, MAP_PROVIDERS } from './mapProviders.js';
 import { AlertTriangle, Cable, Download, MapPin, Save, Upload, ClipboardList, Menu, X, MousePointer2, Route, Box, Warehouse, Server, Network, Search, Check } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_URL || 'https://sl-monitor-development.up.railway.app').replace(/\/$/, '');
@@ -13,6 +14,8 @@ const TYPES = [
 const emptyTech = {fiber_count:'24',cable_type:'ASU/ADSS',origin:'',destination:'',olt:'',pon_port:'',splitter_ratio:'1:8',cto_capacity:'16',cto_used:'0',fiber_number:'',attenuation_db:'',radio_brand:'',radio_model:'',frequency_ghz:'',channel_mhz:'',polarization:'',tx_power_dbm:'',antenna_gain_dbi:'',height_m:'',distance_km:'',capacity_mbps:'',ip_a:'',ip_b:'',vlan:'',notes:''};
 
 export default function NetworkEngineering({ onBack }) {
+  const mapSettings=getMapSettings();
+  const googleKey=mapSettings.keys.google||KEY;
   // Ajustes de renderização restritos ao Firefox; os demais navegadores mantêm o comportamento atual.
   const isFirefox = typeof navigator !== 'undefined' && /firefox/i.test(navigator.userAgent);
   const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), referenceOverlays=useRef([]), renderFrame=useRef(null), drawListener=useRef(null), drawFinishListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null), pointPreview=useRef(null);
@@ -373,9 +376,10 @@ export default function NetworkEngineering({ onBack }) {
     window.gm_authFailure=authFailure;
     const start=async()=>{
       try{
-        await loadGoogleMaps(KEY);
+        await loadGoogleMaps(googleKey);
         if(cancelled||!mapRef.current)return;
-        map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'satellite',streetViewControl:true,streetViewControlOptions:{position:window.google.maps.ControlPosition.TOP_RIGHT},mapTypeControl:true,mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid','terrain'],position:window.google.maps.ControlPosition.TOP_LEFT,style:window.google.maps.MapTypeControlStyle.DROPDOWN_MENU},fullscreenControl:true,gestureHandling:'greedy',scrollwheel:false});
+        map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'roadmap',streetViewControl:true,streetViewControlOptions:{position:window.google.maps.ControlPosition.TOP_RIGHT},mapTypeControl:true,mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid','terrain'],position:window.google.maps.ControlPosition.TOP_LEFT,style:window.google.maps.MapTypeControlStyle.DROPDOWN_MENU},fullscreenControl:true,gestureHandling:'greedy',scrollwheel:false});
+        applyGoogleBaseMap(map.current,mapSettings);
         // Botão direito do mouse abre o Street View no ponto selecionado.
         streetViewRightClickListener=map.current.addListener('rightclick',(event)=>{
           if(!event?.latLng)return;
@@ -810,7 +814,7 @@ export default function NetworkEngineering({ onBack }) {
   const toggleLayer=(type)=>setVisibleLayers(old=>({...old,[type]:!old[type]}));
   const applyFavorite=(v)=>{setFavoriteView(v);const all={POP:true,MPLS_DEVICE:true,DIO:true,CEO:true,SUB:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:false,OTHER:true};const next=v==='ptp'?{...all,FIBER_CABLE:false,DIO:false,CEO:false,SUB:false}:v==='sites'?{...all,FIBER_CABLE:false,PTP_LINK:false}:all;setVisibleLayers(next);};
   return <div className="panel module-view engineering">
-    <div className="panel-head"><div><h2>Documentação de Backbone</h2><p>Inventário físico, rotas, fibras, caixas, DIOs, fusões e integração Zabbix</p></div><div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}><span className="tag">BACKBONE • FIBRA • MPLS</span><button type="button" className="refresh" onClick={onBack} aria-label="Voltar ao menu principal">← Menu principal</button></div></div>
+    <div className="panel-head"><div><h2>Documentação de Backbone</h2><p>Inventário físico, rotas, fibras, caixas, DIOs, fusões e integração Zabbix</p></div><div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}><span className="tag">BACKBONE • FIBRA • MPLS • {MAP_PROVIDERS.find(p=>p.id===mapSettings.provider)?.name||'OpenStreetMap'}</span><button type="button" className="refresh" onClick={onBack} aria-label="Voltar ao menu principal">← Menu principal</button></div></div>
     <nav aria-label="Atalhos da engenharia" className="engineering-side-menu">
       <div className="engineering-side-menu-title">MENU DE REDE</div>
       <p className="engineering-side-menu-hint">Siga a ordem de implantação</p>
