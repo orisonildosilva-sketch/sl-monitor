@@ -769,12 +769,15 @@ function ManualBackupPanel() {
         </div>)}</div>}
     </section>
     <section className="backup-section">
-      <div className="backup-section-head"><div><Upload size={18}/><div><b>Restaurar backup</b><small>Selecione um arquivo ZIP salvo no computador</small></div></div></div>
+      <div className="backup-section-head"><div><Upload size={18}/><div><b>Restaurar backup</b><small>Informe o token, selecione o ZIP e valide antes de restaurar</small></div></div></div>
+      <label className="backup-token-label"><LockKeyhole size={16}/> Token de segurança para restauração
+        <input type="password" autoComplete="off" value={token} onChange={e=>{setToken(e.target.value);setHistory([]);setValidation(null);}} placeholder="Cole aqui o BACKUP_ADMIN_TOKEN do servidor"/>
+      </label>
       <label className="backup-file-label">Arquivo de backup (.zip)
         <input id="sl-backup-restore-file" type="file" accept=".zip,application/zip" onChange={e=>{setRestoreFile(e.target.files?.[0] || null);setValidation(null);setMessage('');}}/>
       </label>
-      <button className="refresh backup-action" type="button" onClick={validateFile} disabled={!restoreFile || busy}><FileCheck2 size={16}/>{busy ? 'Validando arquivo...' : 'Validar arquivo'}</button>
-      {!token.trim() && <p className="backup-empty">Para validar e restaurar, informe primeiro o token de segurança acima.</p>}
+      <button className="refresh backup-action" type="button" onClick={validateFile} disabled={!restoreFile || busy || !token.trim()}><FileCheck2 size={16}/>{busy ? 'Validando arquivo...' : 'Validar arquivo'}</button>
+      {!token.trim() && <p className="backup-empty">Digite o token no campo acima para liberar a validação do arquivo.</p>}
       {validation?.valid && <div className="backup-validation"><CheckCircle2 size={18}/><div><b>Arquivo íntegro e reconhecido</b><small>Data: {validation.created_at ? new Date(validation.created_at).toLocaleString('pt-BR') : 'Não informada'} • {validation.tables_count} tabelas • {validation.total_rows} registros</small></div></div>}
       <div className="backup-warning"><ShieldAlert size={20}/><div><b>Confirmação de segurança</b><p>A restauração substitui os dados atuais pelos dados do arquivo. A API verifica se tabelas e colunas são compatíveis antes de iniciar. Não feche a página durante a operação.</p></div></div>
       <button className="refresh backup-restore-action" type="button" onClick={restoreBackup} disabled={!validation?.valid || restoring || !token.trim()}><ShieldAlert size={16}/>{restoring ? 'Restaurando dados...' : 'Confirmar restauração e substituir dados atuais'}</button>
