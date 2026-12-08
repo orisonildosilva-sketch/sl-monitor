@@ -18,6 +18,17 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
  const isZteC320=/C320/i.test(modelText);
  const isZteC350=/C350/i.test(modelText);
  const isMa5800X7=/MA5800.?X7|SmartAX X7/i.test(modelText);
+ if(/CCR2116-12G-4S\\+/i.test(modelText)){
+  return <div className="rackdoc-device-panel rackdoc-real-device">
+   <div className="rackdoc-real-device-image">
+    <img src="https://cdn.mikrotik.com/web-assets/rb_images/2625_lg.webp" alt="MikroTik CCR2116-12G-4S+ — imagem oficial do fabricante" loading="lazy"/>
+    <span>Imagem oficial do fabricante · vista frontal</span>
+   </div>
+   <div className="rackdoc-device-profile"><b>CCR2116-12G-4S+</b><small>13 portas Gigabit Ethernet e 4 SFP+ conforme especificação do fabricante. As portas clicáveis abaixo continuam sendo as identificações cadastradas neste rack.</small></div>
+   {labels.length>0&&<div className="rackdoc-device-ports">{labels.map((port,i)=><button key={port+'-'+i} type="button" className="rackdoc-port" title={`Selecionar porta ${port}`} disabled={disabled} onClick={()=>onPortClick(device,port)}><span className="rackdoc-port-led"/><span>{port}</span></button>)}</div>}
+   {labels.length===0&&<div className="rackdoc-port-empty">Cadastre os rótulos das portas reais para habilitar as conexões.</div>}
+  </div>;
+ }
  if(isZteC320||isZteC350){
   const c320Slots=[{n:0,t:'Controle / switching'},{n:1,t:'Controle / alimentação'},{n:2,t:'Serviço PON / P2P'},{n:3,t:'Serviço PON / P2P'},{n:4,t:'Ventilação'}];
   const c350Slots=[{n:0,t:'Uplink'},{n:1,t:'Uplink'},{n:2,t:'Serviço'},{n:3,t:'Serviço'},{n:4,t:'Serviço'},{n:5,t:'Serviço'},{n:6,t:'Controle / switching'},{n:7,t:'Controle / switching'},{n:8,t:'Serviço'},{n:9,t:'Serviço'},{n:10,t:'Comum / serviço'},{n:11,t:'Alimentação'},{n:12,t:'Alimentação'}];
