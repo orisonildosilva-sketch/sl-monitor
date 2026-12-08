@@ -1,3 +1,9 @@
+## 1.2.4 — 08/12/2026 — Expansão do catálogo de OLTs
+- Incluídos perfis configuráveis para ZTE C320, ZTE C350 e OLT FiberHome.
+- Perfis não criam slots ou portas presumidos; exigem confirmação da revisão e das placas instaladas antes da representação física.
+- Mantido o padrão de placas PON configuráveis com 16 portas no fluxo de documentação quando aplicável à placa cadastrada.
+- Alteração restrita à branch `develop`.
+
 ## 1.2.3 — 08/12/2026 — Placas OLT com 16 portas PON
 - Painel do Huawei MA5800-X7 agora permite informar os slots que possuem placa PON instalada.
 - Cada slot PON configurado exibe 16 portas individuais clicáveis, identificadas como `SLOT n/PON 01–16`, para iniciar o cadastro de conexões.
