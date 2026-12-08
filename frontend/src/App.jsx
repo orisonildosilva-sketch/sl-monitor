@@ -95,8 +95,6 @@ function GoogleNetworkMap() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [drawMode, setDrawMode] = useState(false);
-  const [drawColor, setDrawColor] = useState('#ff8a24');
-  const [drawWeight, setDrawWeight] = useState('4');
   const [addressQuery, setAddressQuery] = useState('');
   const [addressSearching, setAddressSearching] = useState(false);
   const [addressMessage, setAddressMessage] = useState('');
@@ -284,7 +282,7 @@ function GoogleNetworkMap() {
       const manager = new window.google.maps.drawing.DrawingManager({
         drawingMode: window.google.maps.drawing.OverlayType.POLYLINE,
         drawingControl: false,
-        polylineOptions: {strokeColor:drawColor,strokeOpacity:1,strokeWeight:Number(drawWeight),editable:true}
+        polylineOptions: {strokeColor:'#ff8a24',strokeOpacity:1,strokeWeight:4,editable:true}
       });
       manager.setMap(mapInstance.current);
       manager.addListener('overlaycomplete', event => {
@@ -311,10 +309,7 @@ function GoogleNetworkMap() {
   function exportDrawnKml() {
     const placemarks = drawing.current.filter(item => item?.getPath).map((line,index) => {
       const coords = line.getPath().getArray().map(p => p.lng()+','+p.lat()+',0').join(' ');
-      const color=line.get('strokeColor')||drawColor;
-      const kmlColor='ff'+color.slice(5,7)+color.slice(3,5)+color.slice(1,3);
-      const weight=Number(line.get('strokeWeight')||drawWeight);
-      return '<Placemark><name>Traçado desenhado '+(index+1)+'</name><Style><LineStyle><color>'+kmlColor+'</color><width>'+weight+'</width></LineStyle></Style><LineString><tessellate>1</tessellate><coordinates>'+coords+'</coordinates></LineString></Placemark>';
+      return '<Placemark><name>Traçado desenhado '+(index+1)+'</name><LineString><tessellate>1</tessellate><coordinates>'+coords+'</coordinates></LineString></Placemark>';
     });
     if (!placemarks.length) { setMessage('Desenhe pelo menos uma linha antes de exportar.'); return; }
     const kml = '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+placemarks.join('')+'</Document></kml>';
@@ -333,11 +328,9 @@ function GoogleNetworkMap() {
     {addressMessage && <p className="module-message" role="status">{addressMessage}</p>}
     <div ref={mapRef} className={`network-map${drawMode ? " is-drawing" : ""}`} />
     <div className="map-tools">
-      <label className="draw-route-color">Cor da nova rota<input aria-label="Cor da nova rota de fibra" type="color" value={drawColor} onChange={e=>setDrawColor(e.target.value)} disabled={drawMode}/><span>{drawColor.toUpperCase()}</span></label>
-      <label className="draw-route-weight">Espessura<select value={drawWeight} onChange={e=>setDrawWeight(e.target.value)} disabled={drawMode}><option value="2">Fina</option><option value="4">Normal</option><option value="6">Grossa</option><option value="8">Muito grossa</option></select></label>
       <button className="refresh" type="button" onClick={toggleDrawing} disabled={!mapReady}>{drawMode ? 'Finalizar desenho' : 'Desenhar rota de fibra'}</button>
       <button className="refresh" type="button" onClick={exportDrawnKml}>Exportar desenho KML</button>
-      <span className="module-message">{drawMode ? 'Modo desenho ativo: cursor em mira. Clique para marcar os pontos do cabo e finalize com duplo clique.' : 'Escolha a cor e a espessura antes de clicar em “Desenhar rota de fibra”.'} Desenhos novos são exportados como KML; para persistir no inventário, importe o arquivo abaixo.</span>
+      <span className="module-message">{drawMode ? 'Modo desenho ativo: cursor em mira. Clique para marcar os pontos do cabo e finalize com duplo clique.' : 'Desenho de referência do mapa da rede.'} Desenhos novos são exportados como KML; para persistir no inventário, importe o arquivo abaixo.</span>
     </div>
     <div className="import-tool">
       <label className="import-field">Importar arquivo KML / KMZ<input type="file" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" onChange={e=>setFile(e.target.files?.[0] || null)}/></label>
