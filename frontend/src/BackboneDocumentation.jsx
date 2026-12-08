@@ -17,7 +17,7 @@ export default function BackboneDocumentation({docs=[],assets=[],onReload=()=>{}
   },[assets,docs]);
   const actions = [
     {title:'Mapa, KMZ e elementos',desc:'Importar traçados, localizar ativos, desenhar cabos, POPs, CEOs e equipamentos.',icon:MapPin,target:'engineering-grid',count:stats.assets+' ativos'},
-    {title:'Desenho de rota de fibra',desc:'Definir cor e espessura, desenhar a rota no mapa PTP e salvar no inventário.',icon:Cable,target:'engineering-route-draw',count:'Cor · espessura · traçado'},
+    {title:'Desenho de rota de fibra',desc:'Barra compacta inferior com controles circulares para cor, espessura e desenho da rota no mapa PTP.',icon:Cable,target:'engineering-route-draw',count:'Cor · espessura · traçado'},
     {title:'Rotas de backbone',desc:'Organizar o caminho entre POPs e equipamentos MPLS já importados do inventário.',icon:Route,target:'backbone-routes',count:stats.ptp+' enlaces PTP'},
     {title:'CEOs, cabos e fusões',desc:'Consultar caixas, fibras, bandejas, fusões e continuidade física da rede.',icon:Boxes,target:'ceo-fusion-plans',count:stats.ceos+' caixas · '+stats.fibers+' cabos'},
     {title:'Topologia, DIO e switches',desc:'Relacionar portas, DIOs, fibras e equipamentos nas duas pontas do circuito.',icon:Network,target:'fiber-inventory',count:'Inventário físico'},
