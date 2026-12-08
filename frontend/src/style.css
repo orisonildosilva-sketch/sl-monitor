@@ -780,3 +780,12 @@ tbody tr:hover{background:#f6f9fc}
   .main-page-map .network-map,.main-page-map .map-panel .network-map{height:70vh;min-height:420px}
   .main-page-backbone .backbone-dashboard{padding:12px}
 }
+
+/* Configuração compartilhada de provedores cartográficos */
+.map-provider-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.map-provider-settings label,.map-provider-keys label{display:flex;flex-direction:column;gap:7px;color:var(--sl-text,#26384a);font-size:13px;font-weight:750}
+.map-provider-settings select,.map-provider-keys input{width:100%;min-width:0;box-sizing:border-box;padding:11px 12px;border:1px solid var(--sl-border,#cbd5e1);border-radius:8px;background:var(--input-bg,#fff);color:inherit;font-size:14px}
+.map-provider-keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}
+.map-provider-keys h3{grid-column:1/-1;margin:0;color:var(--sl-text,#26384a)}
+.map-provider-warning{padding:13px 15px;margin:16px 0;border:1px solid #e5c98a;border-radius:9px;background:#fff9e9;color:#684b13;font-size:12px;line-height:1.55}
+@media(max-width:650px){.map-provider-settings,.map-provider-keys{grid-template-columns:1fr}}
