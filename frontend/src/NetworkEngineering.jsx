@@ -62,7 +62,6 @@ export default function NetworkEngineering({ onBack }) {
   const [projectSearch,setProjectSearch]=useState(''), [favoriteView,setFavoriteView]=useState('all'), [filtersOpen,setFiltersOpen]=useState(true), [drawCount,setDrawCount]=useState(0);
   const [kind,setKind]=useState('FIBER_CABLE'), [code,setCode]=useState(''), [name,setName]=useState('');
   const [drawSubtype,setDrawSubtype]=useState('');
-  const [drawColor,setDrawColor]=useState('#ff8a24');
   const [tech,setTech]=useState(emptyTech), [geometry,setGeometry]=useState(null), [file,setFile]=useState(null);
   const [saving,setSaving]=useState(false), [docType,setDocType]=useState('BACKBONE'), [editingDocId,setEditingDocId]=useState('');
   const [importProgress,setImportProgress]=useState(0), [importStatus,setImportStatus]=useState('');
@@ -153,7 +152,7 @@ export default function NetworkEngineering({ onBack }) {
         const item=queue[index], g=item.geometry, props=item.properties||{};
         const monitored=statusByAsset.get(item.id);
         const safe=(v)=>String(v??'').replace(/[&<>"]/g,'');
-        const color=monitored?(statusColors[monitored.status]||'#8b929a'):(item.properties?.line_color||(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65'));
+        const color=monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65');
         if(item.__cluster){
           const marker=new window.google.maps.Marker({
             map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},
@@ -504,7 +503,7 @@ export default function NetworkEngineering({ onBack }) {
       }else{
         drawPath.current.push(ev.latLng);setDrawCount(drawPath.current.length);
         if(previewLine.current)previewLine.current.setPath(drawPath.current);
-        else previewLine.current=new window.google.maps.Polyline({map:map.current,path:drawPath.current,strokeColor:drawColor,strokeWeight:4,strokeOpacity:1,clickable:false,zIndex:9999});
+        else previewLine.current=new window.google.maps.Polyline({map:map.current,path:drawPath.current,strokeColor:targetKind==='PTP_LINK'?'#a855f7':'#ff8a24',strokeWeight:4,strokeOpacity:1,clickable:false,zIndex:9999});
         setMessage('Pontos marcados: '+drawPath.current.length+'. Duplo clique ou ✓ conclui; ↶ desfaz o último ponto.');
       }
     });
@@ -555,7 +554,7 @@ export default function NetworkEngineering({ onBack }) {
   async function saveAsset(){
     if(!geometry||!code.trim()||!name.trim()){setError('Informe código, nome e desenhe o elemento no mapa.');return;}
     setSaving(true);setError('');
-    const props={...tech, line_color:['FIBER_CABLE','PTP_LINK'].includes(kind)?drawColor:undefined, element_subtype:drawSubtype||undefined, fiber_count:kind==='FIBER_CABLE'?Number(tech.fiber_count):undefined, cto_capacity:tech.cto_capacity?Number(tech.cto_capacity):undefined, cto_used:tech.cto_used?Number(tech.cto_used):undefined};
+    const props={...tech, element_subtype:drawSubtype||undefined, fiber_count:kind==='FIBER_CABLE'?Number(tech.fiber_count):undefined, cto_capacity:tech.cto_capacity?Number(tech.cto_capacity):undefined, cto_used:tech.cto_used?Number(tech.cto_used):undefined};
     try{
       const r=await fetch(API+'/api/v1/network/engineering/assets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,name,asset_type:kind,geometry,properties:props})});
       const data=await r.json();if(!r.ok)throw new Error(data.detail||'Falha ao salvar elemento.');
