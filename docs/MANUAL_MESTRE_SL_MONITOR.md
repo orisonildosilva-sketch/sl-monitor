@@ -507,3 +507,7 @@ Guardar esses valores nos Secrets/Variables do Railway e no arquivo local proteg
 
 ### Painel específico Huawei MA5800-X7 — versão 1.2.2
 A documentação de racks apresenta um painel frontal esquemático para o MA5800-X7, baseado na documentação de hardware: slot universal 0; slots de serviço 1 a 7; slots de controle 8 e 9; slots de alimentação 10 e 11; bandeja de ventilação. O desenho representa o arranjo de slots, não a aparência fotográfica nem as placas instaladas. Interfaces PON/uplink só devem ser representadas após cadastro da placa real e seus dados.
+
+
+### Placas PON de 16 portas — versão 1.2.3
+No painel do Huawei MA5800-X7, o cadastro permite informar os números dos slots que possuem placa PON instalada (por exemplo, `1, 2, 3`). Cada slot informado exibe 16 portas individuais, identificadas como `SLOT n/PON 01` a `SLOT n/PON 16`. As portas são clicáveis para iniciar o registro de ligação. Slots não informados não exibem portas PON. A capacidade de 16 portas é o padrão cadastrado para este fluxo e deve ser conferida com a placa efetivamente instalada.
