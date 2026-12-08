@@ -20,15 +20,17 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
  const isMa5800X7=/MA5800.?X7|SmartAX X7/i.test(modelText);
  const realImage=(()=>{
   const m=modelText.toUpperCase();
-  if(/S6730-H48X6C/.test(m))return {src:'https://aio.lv/img/cache/product/10736439/59897032_large.webp',alt:'Huawei CloudEngine S6730-H48X6C',caption:'Imagem de produto · S6730-H48X6C'};
-  if(/S6730-H24X6C/.test(m))return {src:'https://aio.lv/img/cache/product/10736439/59897032_large.webp',alt:'Huawei CloudEngine S6730-H24X6C — referência da família',caption:'Imagem de referência da família S6730 · confirme a variante'};
-  if(/NE40E/.test(m))return {src:'https://www.dewuit.com/Uploads/5c7bda056544d7906.jpg',alt:'Huawei NE40E Series Router',caption:'Imagem de produto · família NE40E'};
-  if(/NE20E/.test(m))return {src:'https://image.made-in-china.com/203f0j00UPVoADWRhfcn/CR2B0BKP0411-02350DCV-NE20E-S4-Ne20e-Series-Integrated-AC-Chassis-Components.webp',alt:'Huawei NE20E-S4',caption:'Imagem de produto · NE20E-S4'};
-  if(/C320/.test(m))return {src:'https://cdnus.globalso.com/hua-network/ZTE-C320-OLT.png',alt:'ZTE ZXA10 C320 OLT',caption:'Imagem de produto · ZTE C320'};
-  if(/C350/.test(m))return {src:'https://cdn.okvendas.com/multilaser/imagem/RE896_01.jpg',alt:'ZTE C350 OLT',caption:'Imagem de produto · ZTE C350'};
-  if(/AN5516-01/.test(m))return {src:'https://s.alicdn.com/@sc04/kf/Hecd32c40f00345f99d01e84ee8170c299/AN5516-01-OLT-with-2-HSWA-2-HU2A-16ports-Interface-Board-GCOB-C-and-C-Optical-Line-Terminal-AN5516-01-AN5516-04.png',alt:'FiberHome AN5516-01 OLT',caption:'Imagem de produto · FiberHome AN5516-01'};
-  if(/TH1060/.test(m))return {src:'https://viettuans.vn/uploads/2025/06/a10-networks-thunder-adc-th1060s-0010-adc-m.jpg',alt:'A10 Networks Thunder TH1060',caption:'Imagem de produto · Thunder TH1060'};
-  if(/72.*UPC|DIO.?72/.test(m))return {src:'https://static.wixstatic.com/media/8290b4_60c5a675128241619d6db7e73ced4532~mv2.png/v1/fill/w_500%2Ch_500%2Cal_c%2Cq_85%2Cenc_avif%2Cquality_auto/8290b4_60c5a675128241619d6db7e73ced4532~mv2.png',alt:'DIO óptico 72 fibras UPC',caption:'Imagem de produto · DIO 72 fibras'};
+  // Quando o cadastro informa apenas a família, mostrar referência visual identificada como tal.
+  if(/CCR2116-12G-4S\+/.test(m))return {src:'https://cdn.mikrotik.com/web-assets/rb_images/2625_lg.webp',alt:'MikroTik CCR2116-12G-4S+',caption:'Imagem oficial · CCR2116-12G-4S+'};
+  if(/S6730/.test(m))return {src:'https://aio.lv/img/cache/product/10736439/59897032_large.webp',alt:'Huawei CloudEngine S6730',caption:/S6730-H48X6C|S6730-H24X6C/.test(m)?'Imagem de produto · variante S6730 identificada':'Imagem de referência da família Huawei S6730 · confirme o part number'};
+  if(/NE40/.test(m))return {src:'https://www.dewuit.com/Uploads/5c7bda056544d7906.jpg',alt:'Huawei NE40E',caption:/NE40E/.test(m)?'Imagem de produto · família NE40E':'Imagem de referência Huawei NE40 · confirme o modelo'};
+  if(/NE20/.test(m))return {src:'https://image.made-in-china.com/2f0j00YiroWwTAJtpD/Network-Router-Ne20e-S8-Cr2b0bkp0811-Chassis-Components-AC-Ethernet-Enterprise-Router.jpg',alt:'Huawei NE20E-S8',caption:/NE20E-S8/.test(m)?'Imagem de produto · NE20E-S8':'Imagem de referência Huawei NE20 · confirme a variante'};
+  if(/C320/.test(m))return {src:'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C320-OLT.jpg',alt:'ZTE C320 OLT',caption:'Imagem de referência do ZTE C320'};
+  if(/C350/.test(m))return {src:'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C350-OLT.jpg',alt:'ZTE C350 OLT',caption:'Imagem de referência do ZTE C350'};
+  if(/FIBERHOME/.test(m))return {src:'https://www.conectwi.com.br/media/catalog/product/cache/1/image/800x/9df78eab33525d08d6e5fb8d27136e95/o/l/olt_gpon_1.jpg',alt:'OLT FiberHome AN5116',caption:/AN5116/.test(m)?'Imagem de produto · FiberHome AN5116':'Imagem de referência da família FiberHome · confirme o modelo'};
+  if(/TH1060|A10/.test(m))return {src:'https://viettuans.vn/uploads/2025/06/a10-networks-thunder-adc-th1060s-0010-adc-m.jpg',alt:'A10 Networks Thunder ADC',caption:/TH1060/.test(m)?'Imagem de produto · Thunder TH1060':'Imagem de referência A10 Thunder · confirme o modelo'};
+  if(/ASR.?1002.?X/.test(m))return {src:'https://www.etb-tech.com/media/catalog/category/Cisco_ASR1002-X_Front_Zoom.jpg',alt:'Cisco ASR 1002-X',caption:'Imagem de produto · Cisco ASR 1002-X'};
+  if(/72.*UPC|DIO.?72/.test(m))return {src:'https://static.wixstatic.com/media/8290b4_60c5a675128241619d6db7e73ced4532~mv2.png/v1/fill/w_500%2Ch_500%2Cal_c%2Cq_85%2Cenc_avif%2Cquality_auto/8290b4_60c5a675128241619d6db7e73ced4532~mv2.png',alt:'DIO óptico 72 fibras',caption:'Imagem de referência · DIO 72 fibras'};
   return null;
  })();
  if(/CCR2116-12G-4S\+/i.test(modelText)){
@@ -51,6 +53,7 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
   const slotCard=(n,t)=> <div className={'zte-slot zte-slot-'+n} key={n}><b>SLOT {n}</b><span>{t}</span><small>{configured.includes(n)?'GTGH · 16 GPON':t.includes('Serviço')?'Placa configurável':t.includes('Controle')?'SMXA / SCXN / SCTM':t}</small></div>;
   return <div className="rackdoc-device-panel zte-panel">
    <div className={'zte-chassis '+(isZteC320?'zte-c320':'zte-c350')}>
+    {realImage&&<div className="rackdoc-real-device-image zte-real-photo"><img src={realImage.src} alt={realImage.alt} loading="lazy"/><span>{realImage.caption}</span></div>}
     <div className="zte-brand"><b>ZTE</b><span>ZXA10 {isZteC320?'C320 · 2U':'C350 · 6U'}</span><i>RUN ● ALM ● PWR</i></div>
     {isZteC320?<div className="zte-c320-layout"><div className="zte-fan">FAN<br/>UNIT</div><div className="zte-c320-service">{c320Slots.filter(s=>s.n===2||s.n===3).map(s=>slotCard(s.n,s.t))}</div><div className="zte-c320-control">{c320Slots.filter(s=>s.n===0||s.n===1).map(s=>slotCard(s.n,s.t))}</div></div>:<div className="zte-c350-layout">{c350Slots.map(s=>slotCard(s.n,s.t))}<div className="zte-c350-fan">FAN TRAY</div></div>}
     <div className="zte-foot"><span>ZXA10 {isZteC320?'C320':'C350'}</span><span>PAINEL FRONTAL ESQUEMÁTICO · POSIÇÕES DE SLOTS</span></div>
