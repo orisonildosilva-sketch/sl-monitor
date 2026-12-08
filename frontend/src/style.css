@@ -796,3 +796,12 @@ tbody tr:hover{background:#f6f9fc}
 .main-page-map .network-map.is-drawing *{
   cursor: crosshair !important;
 }
+
+
+/* Seletor de aparência da rota de fibra */
+.map-tools .draw-route-color,.map-tools .draw-route-weight{display:flex;align-items:center;gap:8px;margin:0;padding:7px 10px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;color:#334155;font-size:12px;font-weight:750}
+.map-tools .draw-route-color input[type="color"]{width:42px;height:30px;padding:2px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer}
+.map-tools .draw-route-color span{font-size:11px;font-variant-numeric:tabular-nums;color:#64748b}
+.map-tools .draw-route-weight select{min-width:105px;padding:7px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;color:#1e293b;font-size:12px}
+.map-tools .draw-route-color :disabled,.map-tools .draw-route-weight :disabled{opacity:.65;cursor:not-allowed}
+@media(max-width:700px){.map-tools .draw-route-color,.map-tools .draw-route-weight{width:100%;justify-content:space-between;box-sizing:border-box}}
