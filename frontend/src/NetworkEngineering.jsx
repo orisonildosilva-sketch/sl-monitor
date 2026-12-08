@@ -402,7 +402,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
       try{
         await loadGoogleMaps(googleKey);
         if(cancelled||!mapRef.current)return;
-        map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'roadmap',streetViewControl:true,streetViewControlOptions:{position:window.google.maps.ControlPosition.TOP_RIGHT},mapTypeControl:true,mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid','terrain'],position:window.google.maps.ControlPosition.TOP_LEFT,style:window.google.maps.MapTypeControlStyle.DROPDOWN_MENU},fullscreenControl:true,gestureHandling:'greedy',scrollwheel:false});
+        map.current=new window.google.maps.Map(mapRef.current,{center:{lat:-23.4543,lng:-46.5337},zoom:11,mapTypeId:'roadmap',streetViewControl:true,streetViewControlOptions:{position:window.google.maps.ControlPosition.TOP_RIGHT},mapTypeControl:true,mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','hybrid','terrain'],position:window.google.maps.ControlPosition.TOP_RIGHT,style:window.google.maps.MapTypeControlStyle.DROPDOWN_MENU},fullscreenControl:true,gestureHandling:'greedy',scrollwheel:false});
         applyGoogleBaseMap(map.current,mapSettings);
         // iOS Safari/PWA pode inicializar o mapa dentro de uma janela com viewport variável.
         // Recalcula o canvas quando a janela volta ao foco, muda de orientação ou tamanho.
