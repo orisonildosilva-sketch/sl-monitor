@@ -2,6 +2,14 @@ from datetime import datetime, timezone
 import logging
 import hmac
 import os
+import json
+import io
+import zipfile
+import base64
+from decimal import Decimal
+from uuid import UUID
+from fastapi.responses import StreamingResponse
+from psycopg import sql
 from fastapi import FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from fastapi.middleware.cors import CORSMiddleware
@@ -455,3 +463,97 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
             # Do not reject a valid connector heartbeat because historical persistence failed.
             logger.exception("Falha ao persistir amostras do Zabbix: %s", type(exc).__name__)
     return {"accepted": True, "received_at": _latest_connector_report["received_at"]}
+
+
+def _backup_json_value(value):
+    if isinstance(value, (datetime,)):
+        return value.isoformat()
+    if isinstance(value, (Decimal, UUID)):
+        return str(value)
+    if isinstance(value, (bytes, bytearray, memoryview)):
+        return {"__type__": "bytea_base64", "value": base64.b64encode(bytes(value)).decode("ascii")}
+    if isinstance(value, dict):
+        return {str(k): _backup_json_value(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_backup_json_value(v) for v in value]
+    return value
+
+
+@app.get("/api/v1/admin/backup", tags=["backup"])
+def download_manual_backup(x_backup_token: str | None = Header(default=None)):
+    """Gera uma cópia lógica de todas as tabelas do schema public em arquivo ZIP."""
+    expected = os.getenv("BACKUP_ADMIN_TOKEN", "")
+    if not expected:
+        raise HTTPException(503, "Backup bloqueado: configure BACKUP_ADMIN_TOKEN nas variáveis do serviço da API.")
+    if not x_backup_token or not hmac.compare_digest(x_backup_token, expected):
+        raise HTTPException(401, "Token de backup inválido.")
+    if not os.getenv("DATABASE_URL"):
+        raise HTTPException(503, "Banco de dados não configurado.")
+    try:
+        tables = []
+        with connection() as conn:
+            table_rows = conn.execute("""
+                SELECT table_name FROM information_schema.tables
+                WHERE table_schema='public' AND table_type='BASE TABLE'
+                ORDER BY table_name
+            """).fetchall()
+            for table_row in table_rows:
+                table_name = table_row["table_name"]
+                columns = conn.execute("""
+                    SELECT column_name, data_type, udt_name, ordinal_position
+                    FROM information_schema.columns
+                    WHERE table_schema='public' AND table_name=%s
+                    ORDER BY ordinal_position
+                """, (table_name,)).fetchall()
+                select_parts = []
+                for column in columns:
+                    name = column["column_name"]
+                    data_type = column["data_type"]
+                    ident = sql.Identifier(name)
+                    if data_type == "USER-DEFINED" and column["udt_name"] in ("geometry", "geography"):
+                        expression = sql.SQL("ST_AsEWKT({})").format(ident)
+                    elif data_type == "bytea":
+                        expression = sql.SQL("encode({}, 'base64')").format(ident)
+                    else:
+                        expression = ident
+                    select_parts.append(sql.SQL("{} AS {}").format(expression, ident))
+                statement = sql.SQL("SELECT {} FROM {}.{}").format(
+                    sql.SQL(", ").join(select_parts), sql.Identifier("public"), sql.Identifier(table_name))
+                rows = conn.execute(statement).fetchall()
+                tables.append({
+                    "name": table_name,
+                    "columns": [{"name": col["column_name"], "data_type": col["data_type"],
+                                 "database_type": col["udt_name"]} for col in columns],
+                    "row_count": len(rows),
+                    "rows": [_backup_json_value(dict(row)) for row in rows],
+                })
+        created_at = datetime.now(timezone.utc)
+        payload = {
+            "format": "sl-monitor-manual-backup",
+            "format_version": 1,
+            "created_at": created_at.isoformat(),
+            "environment": "development",
+            "database_schema": "public",
+            "tables_count": len(tables),
+            "total_rows": sum(table["row_count"] for table in tables),
+            "tables": tables,
+        }
+        raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), default=_backup_json_value).encode("utf-8")
+        memory_file = io.BytesIO()
+        with zipfile.ZipFile(memory_file, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("sl-monitor-backup.json", raw)
+            archive.writestr("LEIA-ME.txt",
+                "Backup lógico manual do SL Monitor.\n"
+                "Contém os registros de todas as tabelas do schema public e metadados das colunas.\n"
+                "Guarde este ZIP em local seguro. Ele pode conter informações internas da rede.\n"
+                "Esta versão gera a cópia; a restauração assistida será disponibilizada em etapa própria.\n")
+        memory_file.seek(0)
+        filename = "sl-monitor-backup-" + created_at.strftime("%Y%m%d-%H%M%S") + ".zip"
+        return StreamingResponse(memory_file, media_type="application/zip",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"',
+                     "Cache-Control": "no-store"})
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Falha ao gerar backup manual")
+        raise HTTPException(500, f"Não foi possível gerar o backup ({type(exc).__name__}).")
