@@ -1146,3 +1146,30 @@ tbody tr:hover{background:#f6f9fc}
 /* Desenho genérico inline: não depende de arquivo externo */
 .rackdoc-generic-art{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:90px;padding:8px;box-sizing:border-box}
 .rackdoc-generic-svg{display:block;width:100%;max-width:620px;height:auto;max-height:150px}
+
+/* Rack genérico: desenho menor e moldura mais discreta */
+.rackdoc-device-panel.rackdoc-generic-device{
+ margin:4px 0!important;
+ padding:4px!important;
+ border:1px solid #d5dee7!important;
+ border-radius:6px!important;
+ box-shadow:none!important;
+}
+.rackdoc-generic-device .rackdoc-generic-art{
+ min-height:58px!important;
+ height:58px!important;
+ padding:2px 4px!important;
+}
+.rackdoc-generic-device .rackdoc-generic-svg{
+ width:78%!important;
+ max-width:440px!important;
+ max-height:56px!important;
+}
+.rackdoc-generic-device .rackdoc-device-profile{
+ padding:2px 4px!important;
+ margin:0!important;
+}
+.rackdoc-generic-device .rackdoc-device-profile small{
+ font-size:10px!important;
+ line-height:1.2!important;
+}
