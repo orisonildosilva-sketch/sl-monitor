@@ -3,6 +3,7 @@
 Este arquivo registra as alterações funcionais e as publicações do SL Monitor. As versões e datas abaixo se referem ao frontend e ao ambiente DEV, salvo indicação expressa.
 
 ## 1.1.4 — 08/12/2026 — Em desenvolvimento
+- Indicadores de conexão ativa destacados em verde na Central de Operações e na tela Integrações; estados aguardando/indisponíveis destacados em âmbar.
 ### Integração Zabbix
 - Mensagem de status corrigida para informar que o conector local está ativo quando há dados recebidos.
 - Exibição da data e hora da última comunicação do conector na tela Integrações.
