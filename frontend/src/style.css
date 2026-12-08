@@ -58,7 +58,7 @@
 .engineering-layer input:checked:before{left:17px}
 .engineering-map-area{position:relative;flex:1;min-width:0}
 .engineering-map-area .engineering-map{height:100%;min-height:560px;border-radius:0}
-.engineering-map-actions{position:absolute;top:12px;right:12px;display:flex;gap:8px}
+.engineering-map-actions{position:absolute;top:auto;right:12px;bottom:12px;display:flex;gap:8px;z-index:10}
 .engineering-map-actions button{background:#fff;border:1px solid #cbd5dc;border-radius:7px;padding:9px 12px;color:#24434b;box-shadow:0 2px 8px #0002;cursor:pointer}
 @media(max-width:720px){.engineering-workspace{height:68vh;min-height:480px}.engineering-filters{width:230px;flex-basis:230px}.engineering-map-area .engineering-map{min-height:480px}}
 @media(max-width:480px){.engineering-filters{width:205px;flex-basis:205px}.engineering-layer{font-size:13px}.engineering-map-actions{flex-direction:column}}
