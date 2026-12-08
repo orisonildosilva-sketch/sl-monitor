@@ -503,3 +503,7 @@ Guardar esses valores nos Secrets/Variables do Railway e no arquivo local proteg
 - [Guia PWA iPhone/Android](MOBILE_APP.md)
 - [Módulos Backbone e Switches](MODULES_BACKBONE_SWITCHES.md)
 - [Configuração DEV](SETUP_BACKBONE_DEV.md)
+
+
+### Painel específico Huawei MA5800-X7 — versão 1.2.2
+A documentação de racks apresenta um painel frontal esquemático para o MA5800-X7, baseado na documentação de hardware: slot universal 0; slots de serviço 1 a 7; slots de controle 8 e 9; slots de alimentação 10 e 11; bandeja de ventilação. O desenho representa o arranjo de slots, não a aparência fotográfica nem as placas instaladas. Interfaces PON/uplink só devem ser representadas após cadastro da placa real e seus dados.
