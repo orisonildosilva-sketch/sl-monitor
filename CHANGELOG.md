@@ -1,3 +1,10 @@
+## 1.1.6 — 08/12/2026 — Menu de camadas recolhível
+### Mapa e engenharia
+- O painel **Camadas e filtros** passa a iniciar oculto para ampliar a área útil do mapa.
+- Botão de abrir/fechar disponível no iPhone, Android e computador.
+- Painel abre sobre o mapa, sem deslocar ou redimensionar a visualização; pode ser fechado pelo botão ou pelo controle do próprio painel.
+- Alterações aplicadas somente na branch `develop`; produção permanece intocada.
+
 # Histórico de versões — SL Monitor
 
 ## 1.1.5 — 08/12/2026 — Aplicativo móvel instalável em DEV
