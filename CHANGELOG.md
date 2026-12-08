@@ -1,3 +1,10 @@
+## 1.2.1 — 08/12/2026 — Perfis Cisco ASR1002-X e MikroTik CCR2116
+### Biblioteca de equipamentos
+- Adicionados perfis específicos para Cisco ASR 1002-X e MikroTik CCR2116-12G-4S+.
+- Mantidos os perfis de OLT Huawei SmartAX MA5800-X7 e famílias de OLT FiberHome/ZTE já previstas no catálogo.
+- Os perfis permanecem configuráveis até a conferência das variantes, componentes instalados e referências visuais; portas e detalhes físicos não são presumidos.
+- Alterações realizadas somente em `develop`; produção não foi alterada.
+
 ## 1.1.9 — 08/12/2026 — Biblioteca visual de equipamentos de rack
 ### Perfis e portas configuráveis
 - Adicionada representação frontal esquemática dos equipamentos cadastrados, com identificação, indicadores visuais e ventilação ilustrativa.
