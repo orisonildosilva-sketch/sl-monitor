@@ -1134,3 +1134,11 @@ tbody tr:hover{background:#f6f9fc}
  .rackdoc-device-panel.rackdoc-real-device{grid-template-columns:88px minmax(0,1fr)!important;gap:5px 7px!important}
  .rackdoc-device-panel.rackdoc-real-device > .rackdoc-real-device-image{width:88px!important;min-width:88px!important;max-width:88px!important;height:56px!important;min-height:56px!important;max-height:56px!important}
 }
+
+/* Miniaturas dos equipamentos com cantos arredondados */
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-real-device-image{
+ border-radius:14px!important;
+}
+.rackdoc-device-panel.rackdoc-real-device > .rackdoc-real-device-image img{
+ border-radius:11px!important;
+}
