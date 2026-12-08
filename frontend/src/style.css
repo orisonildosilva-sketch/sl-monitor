@@ -723,3 +723,60 @@ tbody tr:hover{background:#f6f9fc}
 .ceo-branch-form input.ceo-field-invalid:focus{outline:2px solid rgba(220,38,38,.22)!important;outline-offset:1px}
 
 .bb-row-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.bb-danger-action{color:#b42318!important;border-color:rgba(180,35,24,.35)!important}.bb-row-actions button:disabled{opacity:.55;cursor:wait}
+
+
+/* Áreas ampliadas para operação cartográfica e engenharia PTP */
+.main-page-map,
+.main-page-backbone{
+  width:100%;
+  max-width:none;
+  padding:20px clamp(16px,2vw,36px);
+}
+.main-page-map .map-panel{
+  width:100%;
+  padding:22px;
+}
+.main-page-map .network-map,
+.main-page-map .map-panel .network-map{
+  width:100%;
+  height: min(86vh, 1120px);
+  min-height:680px;
+}
+.main-page-backbone .backbone-dashboard{
+  width:100%;
+  min-height:calc(100vh - 40px);
+  padding:24px;
+}
+.main-page-backbone .backbone-grid{
+  grid-template-columns:minmax(0,1.65fr) minmax(340px,1fr);
+  gap:18px;
+}
+.main-page-backbone .bb-panel{
+  padding:20px;
+}
+.main-page-backbone .bb-topology{
+  min-height:220px;
+  gap:10px;
+}
+.main-page-backbone .bb-topology-link{
+  min-height:76px;
+  padding:16px;
+  grid-template-columns:12px minmax(120px,1fr) minmax(180px,1.6fr) minmax(120px,1fr) auto;
+  gap:16px;
+}
+.main-page-backbone .bb-topology-pop b{font-size:14px}
+.main-page-backbone .bb-topology-fiber small{font-size:11px}
+.main-page-backbone .bb-wide{grid-column:1/-1}
+@media(max-width:900px){
+  .main-page-map,.main-page-backbone{padding:12px}
+  .main-page-map .map-panel{padding:14px}
+  .main-page-map .network-map,.main-page-map .map-panel .network-map{height:76vh;min-height:520px}
+  .main-page-backbone .backbone-dashboard{padding:16px}
+  .main-page-backbone .backbone-grid{grid-template-columns:1fr}
+  .main-page-backbone .bb-topology-link{grid-template-columns:10px minmax(80px,1fr) minmax(90px,1.2fr) minmax(80px,1fr);gap:8px}
+  .main-page-backbone .bb-topology-link>.bb-pill{grid-column:2/-1;justify-self:start}
+}
+@media(max-width:560px){
+  .main-page-map .network-map,.main-page-map .map-panel .network-map{height:70vh;min-height:420px}
+  .main-page-backbone .backbone-dashboard{padding:12px}
+}
