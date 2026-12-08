@@ -1,3 +1,10 @@
+## 1.2.5 — 08/12/2026 — Painéis ZTE C320 e C350
+- Painel esquemático do ZXA10 C320 com posições frontais: slots 0–1 para controle/switching e alimentação conforme variante, slots 2–3 de serviço e FAN 4.
+- Painel esquemático do ZXA10 C350 com uplink 0–1, serviço 2–5 e 8–10, controle 6–7, alimentação 11–12 e FAN.
+- Cadastro de slots com placa PON: GTGH com 16 portas GPON por placa, com portas individuais clicáveis e identificadores SLOT n/PON 01–16.
+- Slots sem placa cadastrada não exibem portas. A configuração física final deve ser conferida com a variante e os módulos efetivamente instalados.
+- Alteração restrita à branch `develop`.
+
 ## 1.2.4 — 08/12/2026 — Expansão do catálogo de OLTs
 - Incluídos perfis configuráveis para ZTE C320, ZTE C350 e OLT FiberHome.
 - Perfis não criam slots ou portas presumidos; exigem confirmação da revisão e das placas instaladas antes da representação física.
