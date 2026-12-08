@@ -1,5 +1,5 @@
 const CACHE_NAME = 'sl-monitor-shell-v1';
-const SHELL = ['/', '/manifest.webmanifest', '/app-icon.svg'];
+const SHELL = ['/', '/offline.html', '/manifest.webmanifest', '/app-icon.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)));
