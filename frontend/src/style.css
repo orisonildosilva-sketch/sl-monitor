@@ -911,3 +911,18 @@ tbody tr:hover{background:#f6f9fc}
 .rackdoc-id-field{display:flex;align-items:center;gap:8px;width:100%;}
 .rackdoc-id-field input{flex:1;min-width:0;}
 .rackdoc-id-field .refresh{white-space:nowrap;}
+
+
+/* Diagrama visual das ligações físicas entre equipamentos do rack */
+.rackdoc-link-visual{position:relative;display:grid;grid-template-columns:minmax(150px,1fr) minmax(150px,1.15fr) minmax(150px,1fr);align-items:center;gap:14px;margin:12px 0;padding:18px 44px 18px 16px;border:1px solid var(--sl-border,#d8e1e8);border-radius:12px;background:var(--sl-surface,#fff);box-shadow:0 2px 7px rgba(15,23,42,.05)}
+.rackdoc-link-device{min-width:0;min-height:82px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;border:1px solid #cbd5e1;border-radius:10px;background:#f5f8fc;color:#173b5d;text-align:center}
+.rackdoc-link-device b{font-size:13px;overflow-wrap:anywhere}
+.rackdoc-link-device small{font-size:11px;color:#536579;font-weight:700;overflow-wrap:anywhere}
+.rackdoc-link-cable{min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.rackdoc-link-wire{position:relative;width:100%;height:8px;border-radius:8px;background:var(--rackdoc-cable-color,#eab308);box-shadow:0 0 0 2px #fff,0 0 0 3px var(--rackdoc-cable-color,#eab308)}
+.rackdoc-link-dot{position:absolute;top:50%;width:14px;height:14px;border:3px solid #fff;border-radius:50%;background:var(--rackdoc-cable-color,#eab308);transform:translateY(-50%);box-shadow:0 0 0 1px var(--rackdoc-cable-color,#eab308)}
+.rackdoc-link-dot:first-child{left:-2px}.rackdoc-link-dot:last-child{right:-2px}
+.rackdoc-link-cable b{font-size:12px;color:#26384a;overflow-wrap:anywhere}
+.rackdoc-link-cable small{font-size:10px;color:#64748b;overflow-wrap:anywhere}
+.rackdoc-link-delete{position:absolute;top:8px;right:8px}
+@media(max-width:640px){.rackdoc-link-visual{grid-template-columns:1fr;gap:10px;padding:14px 38px 14px 12px}.rackdoc-link-device{min-height:66px}.rackdoc-link-wire{width:72%;height:7px}.rackdoc-link-cable{padding:4px 0}}
