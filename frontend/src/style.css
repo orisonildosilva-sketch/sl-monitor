@@ -999,3 +999,7 @@ tbody tr:hover{background:#f6f9fc}
 .rackdoc-real-device-image{min-height:145px}
 .rackdoc-real-device-image img{max-width:100%;width:auto;height:auto;max-height:210px;object-fit:contain}
 .rackdoc-real-device .rackdoc-device-ports{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+
+/* Miniaturas dos equipamentos nas ligações e patch cords */
+.rackdoc-link-device{gap:6px}
+.rackdoc-link-equipment-photo{display:block;width:100%;height:76px;object-fit:contain;background:#fff;border:1px solid #dbe3ec;border-radius:7px;padding:4px}
