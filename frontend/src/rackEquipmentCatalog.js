@@ -4,6 +4,7 @@
 export const RACK_EQUIPMENT_CATALOG = [
  { id:'dio', label:'DIO', family:'Distribuição óptica', profileStatus:'template', views:['FRONT','REAR'], notes:'Bandejas, adaptadores e capacidade dependem do modelo instalado.' },
  { id:'huawei-s6730', label:'Huawei S6730', family:'Switch', profileStatus:'template', views:['FRONT','REAR'], notes:'Selecionar part number exato antes de definir portas, fontes e slots.' },
+ { id:'olt-huawei-ma5800-x7', label:'Huawei SmartAX MA5800-X7', family:'OLT', manufacturer:'Huawei', modelFamily:'SmartAX MA5800-X7', profileStatus:'template', views:['FRONT','REAR'], notes:'Chassi 6U; 7 slots de serviço, 2 slots de controle (8 e 9), slots de alimentação 10 e 11. Confirmar placas instaladas antes de representar portas PON e uplinks.' },
  { id:'olt-huawei', label:'OLT Huawei', family:'OLT', profileStatus:'template', views:['FRONT','REAR'], notes:'Portas PON/uplink variam conforme chassi e placas.' },
  { id:'olt-zte', label:'OLT ZTE', family:'OLT', profileStatus:'template', views:['FRONT','REAR'], notes:'Portas PON/uplink variam conforme chassi e placas.' },
  { id:'huawei-ne20', label:'Huawei NE20', family:'Roteador', profileStatus:'template', views:['FRONT','REAR'], notes:'Interfaces e módulos dependem da variante/part number.' },
