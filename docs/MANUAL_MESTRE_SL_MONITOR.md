@@ -528,3 +528,7 @@ Foram adicionados perfis configuráveis para ZTE C320, ZTE C350 e OLT FiberHome.
 - A imagem é apenas referência visual. As portas clicáveis continuam sendo os rótulos cadastrados no equipamento; a foto não cria nem altera conexões.
 - Os demais modelos sem imagem oficial inequivocamente identificada permanecem com perfil configurável até confirmação do modelo/revisão e da imagem correspondente.
 - A atualização não modifica registros de racks, equipamentos, posições U, portas ou ligações já salvos.
+
+
+### Fotografias por modelo identificado — versão 1.2.7
+Fotografias de produto são exibidas apenas para identificadores reconhecidos: S6730-H48X6C/H24X6C, NE40E, NE20E-S4, ZTE C320/C350, FiberHome AN5516-01, A10 Thunder TH1060 e DIO 72 fibras UPC. Modelos genéricos sem identificador suficiente permanecem configuráveis e não recebem automaticamente a imagem de uma variante específica. As fotografias são referência visual; portas e conexões são mantidas em camada independente.
