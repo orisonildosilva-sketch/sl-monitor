@@ -286,8 +286,15 @@ function GoogleNetworkMap() {
       });
       manager.setMap(mapInstance.current);
       manager.addListener('overlaycomplete', event => {
-        if (event.type === 'polyline') drawing.current.push(event.overlay);
-        manager.setDrawingMode(window.google.maps.drawing.OverlayType.POLYLINE);
+        if (event.type !== 'polyline') return;
+        drawing.current.push(event.overlay);
+        // O duplo clique esquerdo conclui a linha no DrawingManager.
+        // Ao concluir, encerra o modo de desenho e exporta o traçado final.
+        manager.setDrawingMode(null);
+        mapInstance.current.setOptions({draggableCursor:null, draggingCursor:null});
+        setDrawMode(false);
+        setMessage('Rota finalizada com duplo clique. Gerando o KML do desenho final...');
+        window.setTimeout(() => exportDrawnKml(), 0);
       });
       drawing.current.push(manager);
       setDrawMode(true);
@@ -307,8 +314,8 @@ function GoogleNetworkMap() {
     if (!placemarks.length) { setMessage('Desenhe pelo menos uma linha antes de exportar.'); return; }
     const kml = '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+placemarks.join('')+'</Document></kml>';
     const url = URL.createObjectURL(new Blob([kml],{type:'application/vnd.google-earth.kml+xml'}));
-    const a = document.createElement('a'); a.href=url; a.download='sem-limite-tracados.kml'; a.click(); URL.revokeObjectURL(url);
-    setMessage('KML dos traçados desenhados exportado. Para gravar no inventário, importe o KML pelo painel abaixo.');
+    const a = document.createElement('a'); a.href=url; a.download='sem-limite-tracados.kml'; a.click(); window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+    setMessage('Desenho final salvo em KML. Para gravar no inventário, importe o arquivo pelo painel abaixo.');
   }
 
   return <section className="panel module-view map-panel">
