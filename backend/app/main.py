@@ -495,9 +495,198 @@ def _backup_json_value(value, _seen=None, _depth=0):
     return str(value)
 
 
+
+def _ensure_backup_history(conn):
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS public.sl_monitor_backup_history (
+            id BIGSERIAL PRIMARY KEY,
+            filename TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+            archive_data BYTEA NOT NULL,
+            archive_size BIGINT NOT NULL,
+            checksum_sha256 TEXT NOT NULL,
+            tables_count INTEGER NOT NULL,
+            total_rows BIGINT NOT NULL
+        )
+    """)
+
+
+def _read_backup_archive(contents: bytes):
+    if len(contents) > 500 * 1024 * 1024:
+        raise HTTPException(413, "Arquivo maior que o limite de 500 MB.")
+    try:
+        with zipfile.ZipFile(io.BytesIO(contents), "r") as archive:
+            bad = archive.testzip()
+            if bad:
+                raise ValueError("Falha de integridade no ZIP.")
+            if "sl-monitor-backup.json" not in archive.namelist():
+                raise ValueError("O ZIP não contém sl-monitor-backup.json.")
+            raw = archive.read("sl-monitor-backup.json")
+        payload = json.loads(raw.decode("utf-8"))
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(422, f"Arquivo ZIP inválido ou corrompido ({type(exc).__name__}).")
+    if not isinstance(payload, dict) or payload.get("format") != "sl-monitor-manual-backup" or payload.get("format_version") != 1:
+        raise HTTPException(422, "Formato de backup não reconhecido ou versão incompatível.")
+    tables = payload.get("tables")
+    if not isinstance(tables, list) or not tables:
+        raise HTTPException(422, "O backup não contém uma lista válida de tabelas.")
+    names = []
+    for table in tables:
+        if not isinstance(table, dict) or not isinstance(table.get("name"), str):
+            raise HTTPException(422, "Estrutura de tabela inválida no backup.")
+        if table["name"] in names:
+            raise HTTPException(422, "O backup contém nomes de tabela duplicados.")
+        names.append(table["name"])
+        if not isinstance(table.get("columns"), list) or not isinstance(table.get("rows"), list):
+            raise HTTPException(422, f"Estrutura incompleta na tabela {table['name']}.")
+        expected_columns = {col.get("name") for col in table["columns"] if isinstance(col, dict)}
+        for row in table["rows"]:
+            if not isinstance(row, dict) or set(row.keys()) != expected_columns:
+                raise HTTPException(422, f"Registros ou colunas inconsistentes na tabela {table['name']}.")
+    return payload
+
+
+@app.get("/api/v1/admin/backup/history", tags=["backup"])
+def list_manual_backups(x_backup_token: str | None = Header(default=None)):
+    expected = os.getenv("BACKUP_ADMIN_TOKEN", "")
+    if not expected or not x_backup_token or not hmac.compare_digest(x_backup_token, expected):
+        raise HTTPException(401, "Token de backup inválido.")
+    with connection() as conn:
+        _ensure_backup_history(conn)
+        rows = conn.execute("""
+            SELECT id, filename, created_at, archive_size, checksum_sha256,
+                   tables_count, total_rows
+            FROM public.sl_monitor_backup_history ORDER BY created_at DESC LIMIT 100
+        """).fetchall()
+    return {"items": [dict(row) for row in rows], "count": len(rows)}
+
+
+@app.get("/api/v1/admin/backup/history/{backup_id}/download", tags=["backup"])
+def download_historical_backup(backup_id: int, x_backup_token: str | None = Header(default=None)):
+    expected = os.getenv("BACKUP_ADMIN_TOKEN", "")
+    if not expected or not x_backup_token or not hmac.compare_digest(x_backup_token, expected):
+        raise HTTPException(401, "Token de backup inválido.")
+    with connection() as conn:
+        _ensure_backup_history(conn)
+        row = conn.execute("""
+            SELECT filename, archive_data FROM public.sl_monitor_backup_history WHERE id=%s
+        """, (backup_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Backup não encontrado no histórico.")
+    return StreamingResponse(io.BytesIO(bytes(row["archive_data"])), media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="{row["filename"]}"', "Cache-Control": "no-store"})
+
+
+@app.post("/api/v1/admin/backup/validate", tags=["backup"])
+def validate_manual_backup(file: UploadFile = File(...), x_backup_token: str | None = Header(default=None)):
+    expected = os.getenv("BACKUP_ADMIN_TOKEN", "")
+    if not expected or not x_backup_token or not hmac.compare_digest(x_backup_token, expected):
+        raise HTTPException(401, "Token de backup inválido.")
+    payload = _read_backup_archive(file.file.read())
+    return {
+        "valid": True,
+        "format_version": payload["format_version"],
+        "created_at": payload.get("created_at"),
+        "environment": payload.get("environment"),
+        "tables_count": len(payload["tables"]),
+        "total_rows": sum(len(table["rows"]) for table in payload["tables"]),
+        "tables": [{"name": table["name"], "rows": len(table["rows"])} for table in payload["tables"]],
+        "message": "Arquivo ZIP íntegro e estrutura do backup reconhecida. A compatibilidade com o banco será verificada antes da restauração."
+    }
+
+
+@app.post("/api/v1/admin/backup/restore", tags=["backup"])
+def restore_manual_backup(
+    file: UploadFile = File(...),
+    confirm: bool = Form(default=False),
+    x_backup_token: str | None = Header(default=None)
+):
+    expected = os.getenv("BACKUP_ADMIN_TOKEN", "")
+    if not expected or not x_backup_token or not hmac.compare_digest(x_backup_token, expected):
+        raise HTTPException(401, "Token de backup inválido.")
+    if not confirm:
+        raise HTTPException(400, "Confirme explicitamente a substituição dos dados atuais.")
+    payload = _read_backup_archive(file.file.read())
+    backup_tables = {table["name"]: table for table in payload["tables"]}
+    try:
+        with connection() as conn:
+            _ensure_backup_history(conn)
+            current_rows = conn.execute("""
+                SELECT table_name FROM information_schema.tables
+                WHERE table_schema='public' AND table_type='BASE TABLE'
+                  AND table_name <> 'sl_monitor_backup_history'
+                ORDER BY table_name
+            """).fetchall()
+            current_names = {row["table_name"] for row in current_rows}
+            if current_names != set(backup_tables):
+                missing = sorted(current_names - set(backup_tables))
+                extra = sorted(set(backup_tables) - current_names)
+                raise HTTPException(422, detail={"message": "O backup não corresponde ao esquema atual. Restauração cancelada.", "missing_tables": missing, "unknown_tables": extra})
+            column_metadata = {}
+            for table_name in sorted(current_names):
+                cols = conn.execute("""
+                    SELECT column_name, data_type, udt_name
+                    FROM information_schema.columns
+                    WHERE table_schema='public' AND table_name=%s
+                    ORDER BY ordinal_position
+                """, (table_name,)).fetchall()
+                current_cols = {col["column_name"]: col for col in cols}
+                saved_cols = {col["name"]: col for col in backup_tables[table_name]["columns"]}
+                if set(current_cols) != set(saved_cols):
+                    raise HTTPException(422, f"Colunas incompatíveis na tabela {table_name}. Restauração cancelada.")
+                column_metadata[table_name] = current_cols
+
+            truncate = sql.SQL("TRUNCATE TABLE {} RESTART IDENTITY CASCADE").format(
+                sql.SQL(", ").join(sql.SQL("{}.{}").format(sql.Identifier("public"), sql.Identifier(name))
+                                   for name in sorted(current_names))
+            )
+            conn.execute(truncate)
+            restored_rows = 0
+            for table_name in sorted(current_names):
+                table = backup_tables[table_name]
+                cols = column_metadata[table_name]
+                for row in table["rows"]:
+                    names = list(row.keys())
+                    expressions = []
+                    values = []
+                    for name in names:
+                        col = cols[name]
+                        value = row[name]
+                        if col["data_type"] == "bytea" and isinstance(value, str):
+                            expressions.append(sql.SQL("decode(%s, 'base64')"))
+                            values.append(value)
+                        elif col["data_type"] == "USER-DEFINED" and col["udt_name"] in ("geometry", "geography") and isinstance(value, str):
+                            fn = "ST_GeomFromEWKT" if col["udt_name"] == "geometry" else "ST_GeogFromText"
+                            expressions.append(sql.SQL("{}(%s)").format(sql.SQL(fn)))
+                            values.append(value)
+                        elif col["data_type"] in ("json", "jsonb") and value is not None:
+                            expressions.append(sql.Placeholder())
+                            values.append(Jsonb(value))
+                        else:
+                            expressions.append(sql.Placeholder())
+                            values.append(value)
+                    statement = sql.SQL("INSERT INTO {}.{} ({}) VALUES ({})").format(
+                        sql.Identifier("public"), sql.Identifier(table_name),
+                        sql.SQL(", ").join(sql.Identifier(name) for name in names),
+                        sql.SQL(", ").join(expressions)
+                    )
+                    conn.execute(statement, values)
+                    restored_rows += 1
+        return {"ok": True, "restored_tables": len(backup_tables), "restored_rows": restored_rows,
+                "created_at": payload.get("created_at"),
+                "message": "Restauração concluída. Os dados atuais foram substituídos pelos dados do backup."}
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Falha ao restaurar backup manual")
+        raise HTTPException(500, f"Não foi possível restaurar o backup ({type(exc).__name__}).")
+
+
 @app.get("/api/v1/admin/backup", tags=["backup"])
 def download_manual_backup(x_backup_token: str | None = Header(default=None)):
-    """Gera uma cópia lógica de todas as tabelas do schema public em arquivo ZIP."""
+    """Gera e registra uma cópia lógica de todas as tabelas públicas do SL Monitor."""
     expected = os.getenv("BACKUP_ADMIN_TOKEN", "")
     if not expected:
         raise HTTPException(503, "Backup bloqueado: configure BACKUP_ADMIN_TOKEN nas variáveis do serviço da API.")
@@ -508,9 +697,11 @@ def download_manual_backup(x_backup_token: str | None = Header(default=None)):
     try:
         tables = []
         with connection() as conn:
+            _ensure_backup_history(conn)
             table_rows = conn.execute("""
                 SELECT table_name FROM information_schema.tables
                 WHERE table_schema='public' AND table_type='BASE TABLE'
+                  AND table_name <> 'sl_monitor_backup_history'
                 ORDER BY table_name
             """).fetchall()
             for table_row in table_rows:
@@ -523,8 +714,7 @@ def download_manual_backup(x_backup_token: str | None = Header(default=None)):
                 """, (table_name,)).fetchall()
                 select_parts = []
                 for column in columns:
-                    name = column["column_name"]
-                    data_type = column["data_type"]
+                    name, data_type = column["column_name"], column["data_type"]
                     ident = sql.Identifier(name)
                     if data_type == "USER-DEFINED" and column["udt_name"] in ("geometry", "geography"):
                         expression = sql.SQL("ST_AsEWKT({})").format(ident)
@@ -545,29 +735,32 @@ def download_manual_backup(x_backup_token: str | None = Header(default=None)):
                 })
         created_at = datetime.now(timezone.utc)
         payload = {
-            "format": "sl-monitor-manual-backup",
-            "format_version": 1,
-            "created_at": created_at.isoformat(),
-            "environment": "development",
-            "database_schema": "public",
-            "tables_count": len(tables),
-            "total_rows": sum(table["row_count"] for table in tables),
-            "tables": tables,
+            "format": "sl-monitor-manual-backup", "format_version": 1,
+            "created_at": created_at.isoformat(), "environment": "development",
+            "database_schema": "public", "tables_count": len(tables),
+            "total_rows": sum(table["row_count"] for table in tables), "tables": tables,
         }
         raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), default=_backup_json_value).encode("utf-8")
         memory_file = io.BytesIO()
         with zipfile.ZipFile(memory_file, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             archive.writestr("sl-monitor-backup.json", raw)
             archive.writestr("LEIA-ME.txt",
-                "Backup lógico manual do SL Monitor.\n"
-                "Contém os registros de todas as tabelas do schema public e metadados das colunas.\n"
-                "Guarde este ZIP em local seguro. Ele pode conter informações internas da rede.\n"
-                "Esta versão gera a cópia; a restauração assistida será disponibilizada em etapa própria.\n")
-        memory_file.seek(0)
+                "Backup lógico manual do SL Monitor.\\n"
+                "Contém os registros de todas as tabelas do schema public e metadados das colunas.\\n"
+                "Guarde este ZIP em local seguro. Ele pode conter informações internas da rede.\\n")
+        archive_bytes = memory_file.getvalue()
         filename = "sl-monitor-backup-" + created_at.strftime("%Y%m%d-%H%M%S") + ".zip"
-        return StreamingResponse(memory_file, media_type="application/zip",
+        checksum = __import__("hashlib").sha256(archive_bytes).hexdigest()
+        with connection() as conn:
+            _ensure_backup_history(conn)
+            conn.execute("""
+                INSERT INTO public.sl_monitor_backup_history
+                    (filename, archive_data, archive_size, checksum_sha256, tables_count, total_rows)
+                VALUES (%s,%s,%s,%s,%s,%s)
+            """, (filename, archive_bytes, len(archive_bytes), checksum, len(tables), payload["total_rows"]))
+        return StreamingResponse(io.BytesIO(archive_bytes), media_type="application/zip",
             headers={"Content-Disposition": f'attachment; filename="{filename}"',
-                     "Cache-Control": "no-store"})
+                     "Cache-Control": "no-store", "X-Backup-Id": checksum})
     except HTTPException:
         raise
     except Exception as exc:
