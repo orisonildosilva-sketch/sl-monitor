@@ -1142,3 +1142,7 @@ tbody tr:hover{background:#f6f9fc}
 .rackdoc-device-panel.rackdoc-real-device > .rackdoc-real-device-image img{
  border-radius:11px!important;
 }
+
+/* Desenho genérico inline: não depende de arquivo externo */
+.rackdoc-generic-art{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;min-height:90px;padding:8px;box-sizing:border-box}
+.rackdoc-generic-svg{display:block;width:100%;max-width:620px;height:auto;max-height:150px}
