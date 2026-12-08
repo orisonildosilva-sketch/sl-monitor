@@ -66,6 +66,13 @@
 
 # Histórico de versões — SL Monitor
 
+## 1.2.7 — 08/12/2026 — Fotografias de equipamentos identificados em DEV
+- Fotografias de produto para modelos identificados: Huawei S6730-H48X6C/H24X6C, Huawei NE40E/NE20E, ZTE C320/C350, FiberHome AN5516-01, A10 Thunder TH1060 e DIO 72 fibras UPC.
+- A imagem é exibida somente quando o modelo cadastrado corresponde ao identificador reconhecido; variantes genéricas permanecem configuráveis.
+- Portas e conexões permanecem em camada separada e não são inferidas da fotografia.
+- Alteração somente em `develop`; produção permanece intacta.
+
+
 ## 1.2.6 — 08/12/2026 — Imagens de equipamentos em DEV
 - Atualizada a apresentação visual do MikroTik CCR2116-12G-4S+ com imagem oficial do fabricante.
 - Mantidos os rótulos de portas cadastrados, a seleção clicável e as ligações existentes; nenhuma porta foi criada automaticamente a partir da foto.
