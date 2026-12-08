@@ -376,3 +376,25 @@ CREATE TABLE IF NOT EXISTS backbone_physical_connections (
 CREATE INDEX IF NOT EXISTS ix_backbone_physical_from ON backbone_physical_connections(from_asset_id);
 CREATE INDEX IF NOT EXISTS ix_backbone_physical_to ON backbone_physical_connections(to_asset_id);
 CREATE INDEX IF NOT EXISTS ix_backbone_physical_cable ON backbone_physical_connections(cable_asset_id);
+
+-- Histórico de alarmes de fibra gerados pelas transições do monitoramento óptico.
+CREATE TABLE IF NOT EXISTS fiber_fault_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  optical_link_id uuid NOT NULL REFERENCES fiber_optical_links(id) ON DELETE CASCADE,
+  asset_id uuid REFERENCES network_map_assets(id) ON DELETE SET NULL,
+  severity varchar(20) NOT NULL CHECK (severity IN ('WARNING','CRITICAL')),
+  event_status varchar(20) NOT NULL DEFAULT 'OPEN'
+    CHECK (event_status IN ('OPEN','ACKNOWLEDGED','RESOLVED')),
+  fiber_status varchar(20) NOT NULL CHECK (fiber_status IN ('DEGRADED','DOWN')),
+  reason text NOT NULL,
+  rx_a double precision,
+  rx_b double precision,
+  started_at timestamptz NOT NULL DEFAULT now(),
+  acknowledged_at timestamptz,
+  resolved_at timestamptz,
+  last_seen_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_fiber_fault_events_status_time
+  ON fiber_fault_events(event_status, started_at DESC);
+CREATE INDEX IF NOT EXISTS ix_fiber_fault_events_asset_time
+  ON fiber_fault_events(asset_id, started_at DESC);
