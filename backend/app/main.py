@@ -638,13 +638,47 @@ def restore_manual_backup(
                     raise HTTPException(422, f"Colunas incompatíveis na tabela {table_name}. Restauração cancelada.")
                 column_metadata[table_name] = current_cols
 
+            # Restaurar primeiro as tabelas-pai e depois as tabelas-filhas,
+            # respeitando as dependências de chaves estrangeiras do PostgreSQL.
+            fk_rows = conn.execute("""
+                SELECT child.relname AS child_table, parent.relname AS parent_table
+                FROM pg_constraint fk
+                JOIN pg_class child ON child.oid = fk.conrelid
+                JOIN pg_namespace child_ns ON child_ns.oid = child.relnamespace
+                JOIN pg_class parent ON parent.oid = fk.confrelid
+                JOIN pg_namespace parent_ns ON parent_ns.oid = parent.relnamespace
+                WHERE fk.contype = 'f'
+                  AND child_ns.nspname = 'public'
+                  AND parent_ns.nspname = 'public'
+            """).fetchall()
+            parents = {name: set() for name in current_names}
+            children = {name: set() for name in current_names}
+            for fk in fk_rows:
+                child, parent = fk["child_table"], fk["parent_table"]
+                if child in current_names and parent in current_names and child != parent:
+                    parents[child].add(parent)
+                    children[parent].add(child)
+            ready = sorted(name for name in current_names if not parents[name])
+            restore_order = []
+            while ready:
+                name = ready.pop(0)
+                restore_order.append(name)
+                for child in sorted(children[name]):
+                    parents[child].discard(name)
+                    if not parents[child] and child not in restore_order and child not in ready:
+                        ready.append(child)
+                ready.sort()
+            if len(restore_order) != len(current_names):
+                cyclic = sorted(name for name in current_names if name not in restore_order)
+                raise HTTPException(422, detail={"message": "Existem dependências circulares entre tabelas. Restauração cancelada com segurança.", "tables": cyclic})
+
             truncate = sql.SQL("TRUNCATE TABLE {} RESTART IDENTITY CASCADE").format(
                 sql.SQL(", ").join(sql.SQL("{}.{}").format(sql.Identifier("public"), sql.Identifier(name))
                                    for name in sorted(current_names))
             )
             conn.execute(truncate)
             restored_rows = 0
-            for table_name in sorted(current_names):
+            for table_name in restore_order:
                 table = backup_tables[table_name]
                 cols = column_metadata[table_name]
                 for row in table["rows"]:
