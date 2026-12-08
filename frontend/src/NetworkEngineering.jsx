@@ -869,7 +869,11 @@ export default function NetworkEngineering({ onBack }) {
         {kind==='DIO'&&<div className="engineering-two"><label>POP / Datacenter<input value={dioForm.site} onChange={e=>setDioForm({...dioForm,site:e.target.value})} placeholder="Equinix SP1 / POP Guarulhos"/></label><label>Rack<input value={dioForm.rack} onChange={e=>setDioForm({...dioForm,rack:e.target.value})} placeholder="Rack A01"/></label><label>Posição no rack<input value={dioForm.position} onChange={e=>setDioForm({...dioForm,position:e.target.value})} placeholder="U12"/></label><label>Portas<input type="number" min="1" max="576" value={dioForm.port_count} onChange={e=>setDioForm({...dioForm,port_count:Number(e.target.value)})}/></label><label>Conector<select value={dioForm.connector} onChange={e=>setDioForm({...dioForm,connector:e.target.value})}>{['SC/APC','SC/UPC','LC/UPC','LC/APC','E2000/APC','Outro'].map(v=><option key={v}>{v}</option>)}</select></label></div>}<button className="refresh import-button" type="button" disabled={!geometry||saving||!code.trim()||!name.trim()||(kind==='DIO'&&!dioForm.site.trim())} onClick={saveAsset}><Save size={15}/> {kind==='DIO'?'Salvar DIO no mapa e gerar portas':'Salvar elemento no mapa'}</button>
         {geometry&&<small className="engineering-hint">Geometria capturada e pronta para gravar.{drawSubtype?' Tipo: '+drawSubtype:''}</small>}
       </section>
-      <BackboneDocumentation docs={docs} assets={assets} onReload={loadData} />\n    </div>\n\n\n    <section className="engineering-card fiber-tools" id="backbone-routes" style={{scrollMarginTop:80}}>
+      <BackboneDocumentation docs={docs} assets={assets} onReload={loadData} />
+    </div>
+
+
+    <section className="engineering-card fiber-tools" id="backbone-routes" style={{scrollMarginTop:80}}>
       <h3><Cable size={17}/> Rotas de backbone — equipamentos MPLS / Zabbix</h3>
       <p>Os pontos são selecionados exclusivamente entre os PEs MPLS já importados e vinculados ao inventário. A rota mantém os IDs do equipamento e do host Zabbix para associação posterior dos enlaces.</p>
       <div style={{padding:12,borderRadius:10,background:'var(--card-soft, rgba(100,116,139,.08))',marginBottom:12}}>
