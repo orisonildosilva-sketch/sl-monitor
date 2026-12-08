@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { RACK_EQUIPMENT_CATALOG } from './rackEquipmentCatalog';
 import { Plus, Save, Trash2, Cable, Server, Network, Boxes, RefreshCw, X, Pencil, Link2, CheckCircle2 } from 'lucide-react';
 
 const API=(import.meta.env.VITE_API_URL||'https://sl-monitor-development.up.railway.app').replace(/\/$/,'');
-const TYPES=['DIO','Switch Huawei S6730','OLT Huawei','OLT ZTE','Huawei NE20','Huawei NE40','MikroTik CCR','A10','Servidor Dell','Patch panel','Conversor óptico','Outro'];
+const TYPES=[...RACK_EQUIPMENT_CATALOG.map(x=>x.label),'Switch Huawei S6730'];
 const INTERFACES=['SFP 100/1000 Mbps (FE/GE)','SFP 1G','SFP+ 10G','SFP28 25G','XFP 10G','QSFP+ 40G','QSFP28 100G','QSFP-DD 400G','RJ45 10/100/1000 Mbps','RJ45 2.5G','RJ45 10G','DAC/AOC 10G','DAC/AOC 40G','DAC/AOC 100G','Porta óptica PON','Outro'];
 const fresh=()=>({title:'',site:'',rack_code:'',rack_units:42,notes:'',equipment:[],connections:[]});
 const uid=()=>globalThis.crypto?.randomUUID?.()||String(Date.now()+Math.random());
