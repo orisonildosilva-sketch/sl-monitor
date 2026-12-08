@@ -148,7 +148,7 @@ function GoogleNetworkMap() {
         const map = new window.google.maps.Map(mapRef.current, {
           center: {lat:-23.4543,lng:-46.5337}, zoom: 10, mapTypeId: 'roadmap',
           streetViewControl:true, streetViewControlOptions:{position:window.google.maps.ControlPosition.TOP_RIGHT}, mapTypeControl:true, fullscreenControl:true,
-          mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','terrain'],position:window.google.maps.ControlPosition.BOTTOM_LEFT,style:window.google.maps.MapTypeControlStyle.DROPDOWN_MENU}
+          mapTypeControlOptions:{mapTypeIds:['roadmap','satellite','terrain','sl-external-provider'],position:window.google.maps.ControlPosition.BOTTOM_LEFT,style:window.google.maps.MapTypeControlStyle.DROPDOWN_MENU}
         });
         mapInstance.current = map;
         applyGoogleBaseMap(map,mapSettings);
