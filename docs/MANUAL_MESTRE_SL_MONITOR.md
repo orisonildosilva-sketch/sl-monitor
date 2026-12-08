@@ -4,7 +4,7 @@
 **Revisão:** 08/12/2026  
 **Repositório:** `orisonildosilva-sketch/sl-monitor`  
 **Branch de desenvolvimento:** `develop`  
-**Versão funcional registrada no frontend:** `1.2.1`  
+**Versão funcional registrada no frontend:** `1.2.8`  
 **Ambiente de validação:** Railway `development`
 
 > Este manual consolida as decisões e os detalhes técnicos confirmados no código e nas configurações do repositório. Ele não substitui os segredos guardados no Railway nem o arquivo de configuração privado do computador que executa o conector. Não armazenar senhas, tokens ou chaves neste documento.
@@ -536,3 +536,8 @@ Fotografias de produto são exibidas apenas para identificadores reconhecidos: S
 
 ### Miniaturas nas ligações e patch cords
 Na aba “Ligações e patch cords”, cada caixa de origem e destino exibe uma miniatura do equipamento cadastrado quando existir imagem associada ao modelo. Os dados da porta, interface, tipo e status do cabo continuam apresentados separadamente. Equipamentos sem imagem mantêm o ícone padrão.
+
+
+## Registro de correção — Rack Huawei NE20F (1.2.8)
+
+A seleção da fotografia do Huawei NE20F considera os campos Identificação/Nome, Modelo e Tipo do equipamento. Isso cobre cadastros em que `NE20F` está apenas no nome e o campo Modelo não foi preenchido. A fotografia do NE20F permanece separada da fotografia do NE40. As fotos não definem portas nem conexões; o mapeamento de portas continua sendo cadastrado independentemente.
