@@ -4,7 +4,7 @@
 **Revisão:** 08/12/2026  
 **Repositório:** `orisonildosilva-sketch/sl-monitor`  
 **Branch de desenvolvimento:** `develop`  
-**Versão funcional registrada no frontend:** `1.2.11`  
+**Versão funcional registrada no frontend:** `1.2.12`  
 **Ambiente de validação:** Railway `development`
 
 > Este manual consolida as decisões e os detalhes técnicos confirmados no código e nas configurações do repositório. Ele não substitui os segredos guardados no Railway nem o arquivo de configuração privado do computador que executa o conector. Não armazenar senhas, tokens ou chaves neste documento.
@@ -19,6 +19,9 @@ O desenho genérico dos equipamentos é renderizado como SVG inline no component
 
 ## Atualização 1.2.11 — identificação visual do rack
 A ilustração não exibe mais os termos “Equipamento” ou “Genérico”. O cartão apresenta a identificação real cadastrada, mantendo o desenho e os registros de portas e conexões.
+
+## Atualização 1.2.12 — compactação visual do rack
+A ilustração genérica foi reduzida e a moldura dos cartões ficou mais fina, com menor espaçamento interno. Os dados funcionais dos equipamentos permanecem inalterados.
 
 ## 1. Regras fundamentais do projeto
 
