@@ -191,38 +191,58 @@ function GoogleNetworkMap() {
         });
         const assetColors={FIBER_CABLE:'#ff8a24',PTP_LINK:'#a855f7',POP:'#0e8a65',OLT:'#2563eb',CTO:'#0e8a65',SPLITTER:'#0891b2',RADIO:'#7c3aed',CUSTOMER:'#64748b',MANHOLE:'#a16207',OTHER:'#64748b'};
         let renderTimer=null;
-        const renderVisible = () => {
+        let renderVersion=0;
+        const yieldToBrowser=()=>new Promise(resolve=>setTimeout(resolve,0));
+        const renderVisible = async () => {
+          const version=++renderVersion;
           overlays.forEach(item=>item.setMap(null)); overlays.length=0;
           const view=map.getBounds(); if(!view)return;
           const zoom=map.getZoom()||10;
           const tolerance=zoom<9?0.0025:zoom<12?0.00045:zoom<15?0.00008:0.000015;
-          const addLine=(raw,color,weight)=>{
-            const path=(raw||[]).map(pair=>validPoint(pair?.[0],pair?.[1])).filter(Boolean);
-            if(path.length<2)return;
+          let processed=0;
+          const checkpoint=async()=>{processed++;if(processed%35===0){await yieldToBrowser();return version===renderVersion;}return version===renderVersion;};
+          const addLine=async(raw,color,weight)=>{
+            const path=[];
+            for(let i=0;i<(raw||[]).length;i++){
+              const pair=raw[i],p=validPoint(pair?.[0],pair?.[1]);if(p)path.push(p);
+              if(i>0&&i%1800===0){await yieldToBrowser();if(version!==renderVersion)return;}
+            }
+            if(version!==renderVersion||path.length<2)return;
             const lineBounds=new window.google.maps.LatLngBounds();path.forEach(p=>lineBounds.extend(p));
             if(!lineBounds.intersects(view))return;
             const line=new window.google.maps.Polyline({path:simplifyPath(path,tolerance),map,geodesic:true,strokeColor:color,strokeOpacity:.95,strokeWeight:weight});
             overlays.push(line);
           };
-          sites.forEach(site=>{
-            const p=validPoint(site.longitude,site.latitude);if(!p||!view.contains(p))return;
-            const marker=new window.google.maps.Marker({position:p,map,title:site.name,label:{text:'P',color:'#fff'}});
-            const info=new window.google.maps.InfoWindow({content:'<strong>'+safe(site.name)+'</strong><br>'+safe(site.code||'')});
-            marker.addListener('click',()=>info.open({anchor:marker,map}));overlays.push(marker);
-          });
-          links.forEach(link=>getSegments(link.route_geojson).forEach(segment=>addLine(segment,'#ff8a24',4)));
-          assets.forEach(asset=>{
+          for(const site of sites){
+            if(version!==renderVersion)return;
+            const p=validPoint(site.longitude,site.latitude);
+            if(p&&view.contains(p)){
+              const marker=new window.google.maps.Marker({position:p,map,title:site.name,label:{text:'P',color:'#fff'}});
+              const info=new window.google.maps.InfoWindow({content:'<strong>'+safe(site.name)+'</strong><br>'+safe(site.code||'')});
+              marker.addListener('click',()=>info.open({anchor:marker,map}));overlays.push(marker);
+            }
+            if(!(await checkpoint()))return;
+          }
+          for(const link of links){
+            for(const segment of getSegments(link.route_geojson)){await addLine(segment,'#ff8a24',4);if(version!==renderVersion)return;}
+            if(!(await checkpoint()))return;
+          }
+          for(const asset of assets){
+            if(version!==renderVersion)return;
             const g=asset.geometry,type=asset.asset_type||'OTHER',color=assetColors[type]||'#64748b';
             if(g?.type==='Point'){
-              const p=validPoint(g.coordinates?.[0],g.coordinates?.[1]);if(!p||!view.contains(p))return;
-              const marker=new window.google.maps.Marker({position:p,map,title:asset.name||type,icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:6,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:1.5}});
-              const props=asset.properties||{},details=Object.entries(props).slice(0,12).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>');
-              const info=new window.google.maps.InfoWindow({content:'<strong>'+safe(asset.name||type)+'</strong><br>'+safe(asset.code||'')+'<br>'+safe(type)+(details?'<br>'+details:'')});
-              marker.addListener('click',()=>info.open({anchor:marker,map}));overlays.push(marker);
-            } else getSegments(g).forEach(segment=>addLine(segment,color,type==='PTP_LINK'?5:4));
-          });
+              const p=validPoint(g.coordinates?.[0],g.coordinates?.[1]);
+              if(p&&view.contains(p)){
+                const marker=new window.google.maps.Marker({position:p,map,title:asset.name||type,icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:6,fillColor:color,fillOpacity:1,strokeColor:'#fff',strokeWeight:1.5}});
+                const props=asset.properties||{},details=Object.entries(props).slice(0,12).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>');
+                const info=new window.google.maps.InfoWindow({content:'<strong>'+safe(asset.name||type)+'</strong><br>'+safe(asset.code||'')+'<br>'+safe(type)+(details?'<br>'+details:'')});
+                marker.addListener('click',()=>info.open({anchor:marker,map}));overlays.push(marker);
+              }
+            } else for(const segment of getSegments(g)){await addLine(segment,color,type==='PTP_LINK'?5:4);if(version!==renderVersion)return;}
+            if(!(await checkpoint()))return;
+          }
         };
-        const scheduleRender=()=>{if(renderTimer)clearTimeout(renderTimer);renderTimer=setTimeout(renderVisible,140);};
+        const scheduleRender=()=>{if(renderTimer)clearTimeout(renderTimer);renderTimer=setTimeout(()=>{renderVisible();},180);};
         if(!bounds.isEmpty())map.fitBounds(bounds);
         map.addListener('idle',scheduleRender);
         renderVisible();
