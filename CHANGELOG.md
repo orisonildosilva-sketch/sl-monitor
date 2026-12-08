@@ -1,3 +1,9 @@
+## 1.2.2 — 08/12/2026 — Painel frontal do Huawei MA5800-X7
+- Adicionada representação frontal esquemática específica do MA5800-X7, com slot universal 0, slots de serviço 1–7, controle 8–9, alimentação 10–11 e bandeja de ventilação.
+- Layout baseado na documentação de hardware Huawei; placas efetivamente instaladas e interfaces PON/uplink permanecem não identificadas até cadastro da configuração física.
+- Perfil diferenciado pelo modelo SmartAX MA5800-X7; outros equipamentos mantêm o painel configurável genérico.
+- Alteração somente na branch `develop`; produção preservada.
+
 ## 1.2.1 — 08/12/2026 — Perfis Cisco ASR1002-X e MikroTik CCR2116
 ### Biblioteca de equipamentos
 - Adicionados perfis específicos para Cisco ASR 1002-X e MikroTik CCR2116-12G-4S+.
