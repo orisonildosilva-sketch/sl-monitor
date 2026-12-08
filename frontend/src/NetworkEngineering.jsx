@@ -97,8 +97,29 @@ export default function NetworkEngineering({ onBack }) {
     overlays.current.forEach(o=>o.setMap(null)); overlays.current=[];
     const statusByAsset=new Map(fiberMonitorStatuses.map(x=>[x.asset_id,x]));
     const statusColors={UP:'#159957',DEGRADED:'#e0a000',DOWN:'#dc3545',UNKNOWN:'#8b929a',MAINTENANCE:'#2563eb'};
-    const source=(items||[]).filter(item=>item.geometry&&visibleLayers[item.asset_type]!==false);
     const zoom=map.current?.getZoom?.()??11;
+    // Renderiza somente elementos dentro da área visível (com margem), evitando desenhar
+    // toda a rede a cada movimento do mapa.
+    const bounds=map.current?.getBounds?.();
+    const ne=bounds?.getNorthEast?.(), sw=bounds?.getSouthWest?.();
+    const latPad=ne&&sw?Math.max(0.002,(ne.lat()-sw.lat())*0.22):Infinity;
+    const lngPad=ne&&sw?Math.max(0.002,(ne.lng()-sw.lng())*0.22):Infinity;
+    const north=ne?ne.lat()+latPad:Infinity, south=sw?sw.lat()-latPad:-Infinity;
+    const east=ne?ne.lng()+lngPad:Infinity, west=sw?sw.lng()-lngPad:-Infinity;
+    const source=(items||[]).filter(item=>{
+      const g=item.geometry;
+      if(!g||visibleLayers[item.asset_type]===false)return false;
+      const coords=g.type==='Point'?[g.coordinates||[]]:(g.coordinates||[]);
+      if(!coords.length)return false;
+      let minLat=Infinity,maxLat=-Infinity,minLng=Infinity,maxLng=-Infinity;
+      for(const coord of coords){
+        const lng=Number(coord?.[0]),lat=Number(coord?.[1]);
+        if(!Number.isFinite(lat)||!Number.isFinite(lng))continue;
+        minLat=Math.min(minLat,lat);maxLat=Math.max(maxLat,lat);
+        minLng=Math.min(minLng,lng);maxLng=Math.max(maxLng,lng);
+      }
+      return minLat!==Infinity&&maxLat>=south&&minLat<=north&&maxLng>=west&&minLng<=east;
+    });
     let queue=source;
     // Em zoom distante, agrupa pontos próximos para evitar centenas de marcadores simultâneos.
     if(zoom<15){
@@ -122,7 +143,7 @@ export default function NetworkEngineering({ onBack }) {
     }
     let index=0;
     const drawBatch=()=>{
-      const stop=Math.min(index+(isFirefox?12:40),queue.length);
+      const stop=Math.min(index+16,queue.length);
       for(;index<stop;index++){
         const item=queue[index], g=item.geometry, props=item.properties||{};
         const monitored=statusByAsset.get(item.id);
@@ -216,7 +237,10 @@ export default function NetworkEngineering({ onBack }) {
           }
           overlays.current.push(marker);
         }else if(g.type==='LineString'){
-          const path=g.coordinates.map(coord=>({lat:coord[1],lng:coord[0]}));
+          // Simplifica apenas a geometria exibida no mapa; o traçado original permanece intacto no cadastro.
+          const rawPath=g.coordinates||[];
+          const stride=Math.max(1,Math.ceil(rawPath.length/320));
+          const path=rawPath.filter((_,i)=>i===0||i===rawPath.length-1||i%stride===0).map(coord=>({lat:coord[1],lng:coord[0]}));
           const broken=props.operational_status==='BROKEN';
           const line=new window.google.maps.Polyline({map:map.current,path,strokeColor:broken?'#dc2626':color,strokeWeight:broken?5:4,strokeOpacity:.98,clickable:['FIBER_CABLE','PTP_LINK'].includes(item.asset_type)});
           if(item.asset_type==='PTP_LINK'){
@@ -397,16 +421,15 @@ export default function NetworkEngineering({ onBack }) {
   },[assets,ready,visibleLayers,mapMode,selectedEdit,geometry]);
   useEffect(()=>{
     if(!ready||!map.current)return;
-    let zoomRenderTimer=null;
-    const listener=map.current.addListener('zoom_changed',()=>{
+    let idleRenderTimer=null;
+    // O evento idle ocorre depois que pan/zoom terminam; evita redesenhos em sequência.
+    const listener=map.current.addListener('idle',()=>{
       const editingInProgress=mapMode!=='visualizar'||Boolean(selectedEdit)||Boolean(geometry)||drawPath.current.length>0;
       if(editingInProgress)return;
-      // O Google dispara zoom_changed várias vezes durante a animação.
-      // Aguarda o zoom estabilizar para redesenhar os overlays apenas uma vez.
-      if(zoomRenderTimer)window.clearTimeout(zoomRenderTimer);
-      zoomRenderTimer=window.setTimeout(()=>renderAssets(assets),isFirefox?320:140);
+      if(idleRenderTimer)window.clearTimeout(idleRenderTimer);
+      idleRenderTimer=window.setTimeout(()=>renderAssets(assets),isFirefox?320:220);
     });
-    return()=>{listener.remove();if(zoomRenderTimer)window.clearTimeout(zoomRenderTimer);};
+    return()=>{listener.remove();if(idleRenderTimer)window.clearTimeout(idleRenderTimer);};
   },[assets,ready,visibleLayers,mapMode,selectedEdit,geometry]);
   useEffect(()=>{if(ready&&window.google?.maps)renderReferenceLines();},[ready,referenceLines,showReferenceLines]);
 
