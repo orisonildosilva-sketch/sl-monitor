@@ -152,7 +152,7 @@ export default function NetworkEngineering({ onBack }) {
         const item=queue[index], g=item.geometry, props=item.properties||{};
         const monitored=statusByAsset.get(item.id);
         const safe=(v)=>String(v??'').replace(/[&<>"]/g,'');
-        const color=monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65');
+        const manuallyBroken=item.asset_type==='FIBER_CABLE'&&(props.operational_status==='BROKEN'||(Array.isArray(props.ruptures)&&props.ruptures.some(r=>String(r.status||'OPEN').toUpperCase()==='OPEN')));\n        const color=manuallyBroken?'#dc3545':monitored?(statusColors[monitored.status]||'#8b929a'):(item.asset_type==='PTP_LINK'?'#a855f7':item.asset_type==='FIBER_CABLE'?'#ff8a24':'#0e8a65');
         if(item.__cluster){
           const marker=new window.google.maps.Marker({
             map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},
@@ -424,7 +424,7 @@ export default function NetworkEngineering({ onBack }) {
     // A consulta automática de status óptico (30s) não pode interromper uma edição em andamento.
     const editingInProgress = mapMode !== 'visualizar' || Boolean(selectedEdit) || Boolean(geometry) || drawPath.current.length > 0;
     if(ready && window.google?.maps && !editingInProgress) renderAssets(assets);
-  },[assets,ready,visibleLayers,mapMode,selectedEdit,geometry]);
+  },[assets,fiberMonitorStatuses,ready,visibleLayers,mapMode,selectedEdit,geometry]);
   useEffect(()=>{
     if(!ready||!map.current)return;
     let idleRenderTimer=null;
@@ -436,7 +436,7 @@ export default function NetworkEngineering({ onBack }) {
       idleRenderTimer=window.setTimeout(()=>renderAssets(assets),isFirefox?320:220);
     });
     return()=>{listener.remove();if(idleRenderTimer)window.clearTimeout(idleRenderTimer);};
-  },[assets,ready,visibleLayers,mapMode,selectedEdit,geometry]);
+  },[assets,fiberMonitorStatuses,ready,visibleLayers,mapMode,selectedEdit,geometry]);
   useEffect(()=>{if(ready&&window.google?.maps)renderReferenceLines();},[ready,referenceLines,showReferenceLines]);
 
   function cancelMapEdit(){
