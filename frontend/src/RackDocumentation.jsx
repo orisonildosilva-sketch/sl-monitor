@@ -11,11 +11,11 @@ const emptyDevice=()=>({id:uid(),name:'',type:'Switch Huawei S6730',model:'',ru_
 const emptyLink=()=>({id:uid(),label:'',kind:'Fibra óptica',from_device:'',from_port:'',from_interface:'SFP+ 10G',to_device:'',to_port:'',to_interface:'SFP+ 10G',cable_color:'Amarelo',fiber_type:'Monomodo',status:'Conectado',notes:''});
 
 function equipmentPhoto(device){
- const m=(String(device?.model||'')+' '+String(device?.type||'')).toUpperCase();
+ const m=(String(device?.name||'')+' '+String(device?.model||'')+' '+String(device?.type||'')).toUpperCase();
  if(/CCR2116-12G-4S\+/.test(m))return '/equipment/mikrotik-ccr2116.webp';
  if(/S6730/.test(m))return '/equipment/huawei-s6730-reference.webp';
- if(/NE40/.test(m))return '/equipment/huawei-ne40-user-photo.webp?v=20261208-3';
- if(/NE20/.test(m))return '/equipment/huawei-ne20-user-photo.webp?v=20261208-3';
+ if(/NE40/.test(m))return '/equipment/huawei-ne40-user-photo.webp?v=20261208-4';
+ if(/NE20/.test(m))return '/equipment/huawei-ne20-user-photo.webp?v=20261208-4';
  if(/C320/.test(m))return 'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C320-OLT.jpg';
  if(/C350/.test(m))return 'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C350-OLT.jpg';
  if(/FIBERHOME/.test(m))return 'https://www.conectwi.com.br/media/catalog/product/cache/1/image/800x/9df78eab33525d08d6e5fb8d27136e95/o/l/olt_gpon_1.jpg';
@@ -28,7 +28,7 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
  const labels=String(device.port_labels||'').split(',').map(x=>x.trim()).filter(Boolean);
  const ponSlots=String(device.pon_slots||'').split(',').map(x=>Number(x.trim())).filter(n=>Number.isInteger(n)&&n>=1&&n<=12);
  const ponPorts=ponSlots.flatMap(slot=>Array.from({length:16},(_,i)=>({slot,port:i+1,label:`SLOT ${slot}/PON ${String(i+1).padStart(2,'0')}`})));
- const modelText=String(device.model||'')+' '+String(device.type||'');
+ const modelText=String(device.name||'')+' '+String(device.model||'')+' '+String(device.type||'');
  const isZteC320=/C320/i.test(modelText);
  const isZteC350=/C350/i.test(modelText);
  const isMa5800X7=/MA5800.?X7|SmartAX X7/i.test(modelText);
@@ -37,8 +37,8 @@ function DeviceFrontPanel({device,onPortClick,disabled=false}) {
   // Quando o cadastro informa apenas a família, mostrar referência visual identificada como tal.
   if(/CCR2116-12G-4S\+/.test(m))return {src:'https://cdn.mikrotik.com/web-assets/rb_images/2625_lg.webp',alt:'MikroTik CCR2116-12G-4S+',caption:'Imagem oficial · CCR2116-12G-4S+'};
   if(/S6730/.test(m))return {src:'/equipment/huawei-s6730-reference.webp',alt:'Huawei S6730 — fotografia enviada pelo usuário',caption:'Fotografia de referência enviada pelo usuário · confirme o part number'};
-  if(/NE40/.test(m))return {src:'/equipment/huawei-ne40-user-photo.webp?v=20261208-3',alt:'Huawei NE40 — fotografia enviada pelo usuário',caption:'Fotografia enviada pelo usuário · Huawei NE40'};
-  if(/NE20/.test(m))return {src:'/equipment/huawei-ne20-user-photo.webp?v=20261208-3',alt:'Huawei NE20 — fotografia enviada pelo usuário',caption:'Fotografia enviada pelo usuário · Huawei NE20'};
+  if(/NE40/.test(m))return {src:'/equipment/huawei-ne40-user-photo.webp?v=20261208-4',alt:'Huawei NE40 — fotografia enviada pelo usuário',caption:'Fotografia enviada pelo usuário · Huawei NE40'};
+  if(/NE20/.test(m))return {src:'/equipment/huawei-ne20-user-photo.webp?v=20261208-4',alt:'Huawei NE20 — fotografia enviada pelo usuário',caption:'Fotografia enviada pelo usuário · Huawei NE20'};
   if(/C320/.test(m))return {src:'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C320-OLT.jpg',alt:'ZTE C320 OLT',caption:'Imagem de referência do ZTE C320'};
   if(/C350/.test(m))return {src:'https://www.fiberopticom.com/wp-content/uploads/2020/03/ZTE-C350-OLT.jpg',alt:'ZTE C350 OLT',caption:'Imagem de referência do ZTE C350'};
   if(/FIBERHOME/.test(m))return {src:'https://www.conectwi.com.br/media/catalog/product/cache/1/image/800x/9df78eab33525d08d6e5fb8d27136e95/o/l/olt_gpon_1.jpg',alt:'OLT FiberHome AN5116',caption:/AN5116/.test(m)?'Imagem de produto · FiberHome AN5116':'Imagem de referência da família FiberHome · confirme o modelo'};
