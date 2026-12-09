@@ -565,3 +565,24 @@ Na aba “Ligações e patch cords”, cada caixa de origem e destino exibe uma 
 ## Registro de correção — Rack Huawei NE20F (1.2.8)
 
 A seleção da fotografia do Huawei NE20F considera os campos Identificação/Nome, Modelo e Tipo do equipamento. Isso cobre cadastros em que `NE20F` está apenas no nome e o campo Modelo não foi preenchido. A fotografia do NE20F permanece separada da fotografia do NE40. As fotos não definem portas nem conexões; o mapeamento de portas continua sendo cadastrado independentemente.
+
+
+## Guia de preenchimento — Derivações de cabos e fibras
+
+**FO** é a abreviação de fibra óptica. Na distribuição de cabos de saída por grupos, os campos têm funções diferentes:
+
+1. **FO inicial no cabo principal:** primeira fibra do cabo principal usada naquela derivação. Exemplo: 13 com quantidade 12 corresponde às fibras 13–24.
+2. **FO inicial no cabo de saída:** número da primeira fibra no cabo derivado. Exemplo: 1 significa que a numeração do cabo de saída começa em FO 1.
+3. **Quantidade de fibras neste grupo:** quantidade de fibras destinadas ao cabo derivado.
+
+Exemplo ilustrativo para um cabo principal de 72 FO:
+
+| Derivação | Início no principal | Início na saída | Quantidade | Faixa principal | Faixa de saída |
+|---|---:|---:|---:|---|---|
+| Norte | 1 | 1 | 12 | 1–12 | 1–12 |
+| Sul | 13 | 1 | 12 | 13–24 | 1–12 |
+| Leste | 25 | 1 | 12 | 25–36 | 1–12 |
+
+Assim, Norte usa a faixa 1–12 do principal; Sul usa 13–24; Leste usa 25–36. Cada cabo de saída inicia sua própria numeração em FO 1. O exemplo não atribui destino às fibras 37–72.
+
+**Importante:** a derivação cadastra o planejamento da distribuição, não uma fusão realizada. O sistema não deve criar fusões automaticamente. As fusões devem ser lançadas individualmente, fibra por fibra, e conferidas com o plano e a execução em campo. Não assumir continuidade física apenas pelo cadastro do grupo.
