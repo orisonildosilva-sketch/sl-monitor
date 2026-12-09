@@ -820,3 +820,26 @@ Reúna o KMZ/projeto, identificação dos POPs e equipamentos, códigos e capaci
 
 Substitua códigos e numerações pelos dados reais. Se uma informação não estiver confirmada, deixe-a pendente e registre uma observação. Um desenho, um grupo de saída ou um vínculo de monitoramento não comprovam isoladamente a continuidade física.
 
+
+
+## Derivações de cabos e identificação das fibras
+
+Na área **Distribuição de cabos de saída por grupos**, os campos indicam como uma faixa de fibras do cabo principal será numerada e direcionada para um cabo de saída. **FO** significa fibra óptica.
+
+- **FO inicial no cabo principal:** número da primeira fibra que será retirada/associada no cabo principal. Exemplo: valor `13` com quantidade `12` representa a faixa FO 13 a FO 24 do cabo principal.
+- **FO inicial no cabo de saída:** número usado para iniciar a numeração das fibras no cabo derivado. Exemplo: valor `1` significa que a primeira fibra desse grupo será identificada como FO 1 no cabo de saída.
+- **Quantidade de fibras neste grupo:** número de fibras que pertencem à derivação. Exemplo: `12` indica um grupo de 12 fibras.
+- **Nome da região / derivação:** identificação do destino ou trecho, como Norte, Sul ou Leste.
+- **Código do cabo de saída:** identificação única do cabo físico derivado, conforme etiqueta/projeto.
+
+### Exemplo: cabo principal de 72 FO dividido em três cabos de 12 FO
+
+| Região | FO inicial no principal | FO inicial na saída | Quantidade | Faixa no principal | Faixa na saída |
+|---|---:|---:|---:|---|---|
+| Norte | 1 | 1 | 12 | 1–12 | 1–12 |
+| Sul | 13 | 1 | 12 | 13–24 | 1–12 |
+| Leste | 25 | 1 | 12 | 25–36 | 1–12 |
+
+Neste exemplo, Norte utiliza as fibras 1 a 12 do cabo principal; Sul utiliza 13 a 24; Leste utiliza 25 a 36. Em cada cabo de saída, a numeração começa em FO 1. As fibras restantes do cabo principal não estão destinadas por esse exemplo.
+
+**Atenção:** esses campos documentam a distribuição/numeração planejada. Adicionar uma derivação não cria fusões automaticamente e não comprova a continuidade física. Registre cada fusão individualmente, fibra por fibra, conforme o plano executado e confirmado em campo. Não suponha que a fibra de entrada e a de saída tenham a mesma numeração.
