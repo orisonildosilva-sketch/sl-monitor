@@ -1,3 +1,10 @@
+## 1.2.17 — 09/12/2026 — Documentação das derivações de cabos e fibras
+- Explicado o significado de “FO inicial no cabo principal”, “FO inicial no cabo de saída” e “Quantidade de fibras neste grupo”.
+- Incluído exemplo de cabo principal 72 FO distribuído em três grupos de 12 FO (Norte, Sul e Leste), com faixas de entrada e numeração de saída.
+- Reforçado que cadastrar grupos não cria fusões automaticamente nem comprova continuidade física.
+- Atualizadas a Manual exibida no frontend, a Wiki técnica e o Manual Mestre.
+- Alteração documental na branch `develop`; produção não foi alterada.
+
 ## 1.2.16 — 08/12/2026 — Correção do encaixe visual no rack
 - Ajustado o empilhamento visual das unidades U para que equipamentos de múltiplas unidades apareçam sobre as linhas correspondentes, sem faixas de rack atravessando o aparelho.
 - Imagens frontais passam a preencher a largura e a altura reservadas ao equipamento no rack.
