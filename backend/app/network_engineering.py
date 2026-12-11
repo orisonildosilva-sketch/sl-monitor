@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from typing import Any, Literal
 from datetime import datetime, timezone
 from app.db import connection, database_configured
+from psycopg.types.json import Jsonb
 
 router = APIRouter(prefix="/api/v1/network/engineering", tags=["network-engineering"])
 
