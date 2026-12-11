@@ -5,6 +5,36 @@
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
+-- Usuários, perfis e controle de sessão do painel web.
+CREATE TABLE IF NOT EXISTS app_users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  username varchar(40) NOT NULL,
+  display_name varchar(100) NOT NULL,
+  password_hash text NOT NULL,
+  role varchar(20) NOT NULL DEFAULT 'operator'
+    CHECK (role IN ('admin','operator','viewer')),
+  active boolean NOT NULL DEFAULT true,
+  token_version integer NOT NULL DEFAULT 1,
+  failed_login_attempts integer NOT NULL DEFAULT 0,
+  locked_until timestamptz,
+  last_login_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_app_users_username_ci ON app_users(lower(username));
+CREATE INDEX IF NOT EXISTS ix_app_users_active_role ON app_users(active,role);
+
+CREATE TABLE IF NOT EXISTS auth_audit_log (
+  id bigserial PRIMARY KEY,
+  username varchar(40),
+  action varchar(40) NOT NULL,
+  success boolean NOT NULL,
+  source_ip inet,
+  details text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_auth_audit_log_created ON auth_audit_log(created_at DESC);
+
 CREATE TABLE IF NOT EXISTS sites (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   code varchar(40) NOT NULL UNIQUE,
