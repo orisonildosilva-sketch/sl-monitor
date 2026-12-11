@@ -661,6 +661,18 @@ function DeviceResourcePanel() {
   const interfaceItems=groups.INTERFACE||[];
   const opticalItems=groups.OPTICAL||[];
   const fmtSpeed=value=>{const n=Number(value);if(!Number.isFinite(n)||n<=0)return 'Não cadastrada';if(n>=1e9)return (n/1e9)+' Gbps';if(n>=1e6)return (n/1e6)+' Mbps';return n+' bps';};
+  const rateMbps=item=>{
+    const n=Number(item?.lastvalue);
+    if(!Number.isFinite(n))return null;
+    const raw=String(item?.units||'').trim();
+    const unit=raw.toLowerCase().replace(/\\s/g,'');
+    if(['bps','bit/s','bits/s'].includes(unit))return n/1e6;
+    if(['kbps','kbit/s','kbits/s'].includes(unit))return n/1e3;
+    if(['mbps','mbit/s','mbits/s'].includes(unit))return n;
+    if(['gbps','gbit/s','gbits/s'].includes(unit))return n*1e3;
+    if(['Bps','B/s','byte/s','bytes/s'].includes(raw))return n*8/1e6;
+    return null;
+  };
   return <section className="panel" style={{marginBottom:18}}>
     <div className="panel-head"><div><h2>Central de switches</h2><p>Visão operacional, portas, tráfego e telemetria recebida do Zabbix.</p></div><span className="tag">SWITCH NOC</span></div>
     <div className="import-tool">
@@ -704,8 +716,8 @@ function DeviceResourcePanel() {
         </tbody></table></div></>:<p className="module-message">Nenhuma porta descoberta ainda. O conector precisa enviar itens SNMP de interface do switch (ifName/ifDescr, ifOperStatus e contadores ifIn/ifOut ou ifHCIn/ifHCOut). A descoberta é automática no próximo relatório do Zabbix.</p>}
       </div>}
       {section==='traffic'&&<div style={{marginTop:16}}>
-        <div className="panel-head"><div><h3>Tráfego por interface</h3><p>Itens de interface recebidos do Zabbix. RX/TX são exibidos como recebidos, sem conversão presumida.</p></div></div>
-        {interfaceItems.length?<div className="bb-table-wrap"><table className="bb-table"><thead><tr><th>Porta</th><th>Direção</th><th>Índice</th><th>Métrica</th><th>Chave Zabbix</th><th>Valor atual</th><th>Última coleta</th></tr></thead><tbody>{interfaceItems.map((item,i)=><tr key={item.itemid||i}><td><b>{item.port_name||'Não associada'}</b></td><td>{item.direction||'—'}</td><td>{item.if_index??'—'}</td><td>{item.name}</td><td>{item.key||'—'}</td><td><b>{valueText(item)}</b></td><td>{item.lastclock?new Date(Number(item.lastclock)*1000).toLocaleString('pt-BR'):'—'}</td></tr>)}</tbody></table></div>:<p className="module-message">Sem itens de tráfego/interface recebidos para este switch. Configure no Zabbix a coleta SNMP de ifInOctets/ifOutOctets ou ifHCInOctets/ifHCOutOctets e os contadores correspondentes.</p>}
+        <div className="panel-head"><div><h3>Tráfego por interface</h3><p>Itens de interface recebidos do Zabbix. A taxa em Mbps só é convertida quando a unidade informa explicitamente uma taxa de bits ou bytes por segundo.</p></div></div>
+        {interfaceItems.length?<div className="bb-table-wrap"><table className="bb-table"><thead><tr><th>Porta</th><th>Direção</th><th>Índice</th><th>Métrica</th><th>Chave Zabbix</th><th>Valor recebido</th><th>Taxa (Mbps)</th><th>Última coleta</th></tr></thead><tbody>{interfaceItems.map((item,i)=><tr key={item.itemid||i}><td><b>{item.port_name||'Não associada'}</b></td><td>{item.direction||'—'}</td><td>{item.if_index??'—'}</td><td>{item.name}</td><td>{item.key||'—'}</td><td><b>{valueText(item)}</b></td><td>{rateMbps(item)===null?'—':rateMbps(item).toFixed(3)+' Mbps'}</td><td>{item.lastclock?new Date(Number(item.lastclock)*1000).toLocaleString('pt-BR'):'—'}</td></tr>)}</tbody></table></div>:<p className="module-message">Sem itens de tráfego/interface recebidos para este switch. Configure no Zabbix a coleta SNMP de ifInOctets/ifOutOctets ou ifHCInOctets/ifHCOutOctets e os contadores correspondentes.</p>}
       </div>}
       {section==='optical'&&<div style={{marginTop:16}}>
         <div className="panel-head"><div><h3>Diagnóstico óptico / SFP</h3><p>Potência RX/TX, temperatura, tensão e corrente conforme os itens disponíveis no Zabbix.</p></div></div>
