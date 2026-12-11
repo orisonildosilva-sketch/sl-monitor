@@ -516,7 +516,9 @@ def _resource_category(item: dict) -> str | None:
                                   "receive power", "transmit power", "dbm", "laser")):
         return "OPTICAL"
     if any(x in label for x in ("net.if", "interface", "ethernet", "if.in", "if.out",
-                                  "incoming traffic", "outgoing traffic", "bits received", "bits sent")):
+                                  "incoming traffic", "outgoing traffic", "bits received", "bits sent",
+                                  "ifinerrors", "ifouterrors", "ifindiscards", "ifoutdiscards", "crc",
+                                  "interface errors", "interface discards")):
         return "INTERFACE"
     return None
 
