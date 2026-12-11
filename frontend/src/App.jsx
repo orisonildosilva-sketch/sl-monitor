@@ -128,9 +128,9 @@ function EventsPanel() {
         <span className={'state-pill '+(event.severity==='CRITICAL'?'disabled':event.severity==='WARNING'?'disabled':'enabled')}>{severityLabel(event.severity)}</span>
         <div style={{flex:1,minWidth:0}}>
           <b>{event.title||'Evento Zabbix sem descrição'}</b>
-          <small style={{display:'block',opacity:.75,marginTop:4}}>{event.device_name||event.hostname||'Equipamento não associado'}{event.port_name?' • '+event.port_name:''}</small>
+          <small style={{display:'block',opacity:.75,marginTop:4}}>{event.device_name||event.hostname||event.optical_link_name||'Equipamento não associado'}{event.port_name?' • '+event.port_name:''}</small>
           <small style={{display:'block',opacity:.7,marginTop:3}}>Início: {event.occurred_at?new Date(event.occurred_at).toLocaleString('pt-BR'):'—'}{event.recovered_at?' • Recuperado: '+new Date(event.recovered_at).toLocaleString('pt-BR'):''}</small>
-          <small style={{display:'block',opacity:.7,marginTop:3}}>Evento {event.zabbix_eventid||'—'} • Trigger {event.zabbix_triggerid||'—'}</small>
+          <small style={{display:'block',opacity:.7,marginTop:3}}>{event.source_type==='OPTICAL_LINK'?'Monitor óptico':'Zabbix'} • Evento {event.zabbix_eventid||'—'} • Trigger {event.zabbix_triggerid||'—'}</small>
         </div>
         <span className="state-pill">{statusLabel(event.event_status)}</span>
       </article>)}
