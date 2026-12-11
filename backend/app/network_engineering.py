@@ -189,6 +189,96 @@ def list_assets():
             FROM network_map_assets ORDER BY name""").fetchall()
     return {"items": [dict(row) for row in rows]}
 
+class FttxInventoryCreate(BaseModel):
+    code: str = Field(min_length=2, max_length=100)
+    name: str = Field(min_length=1, max_length=180)
+    asset_type: Literal["CTO", "CUSTOMER", "MANHOLE"]
+    status: Literal["PLANNED", "ACTIVE", "MAINTENANCE", "INACTIVE"] = "PLANNED"
+    capacity_ports: int | None = Field(default=None, gt=0, le=4096)
+    address: str | None = Field(default=None, max_length=500)
+    service_reference: str | None = Field(default=None, max_length=100)
+    notes: str | None = Field(default=None, max_length=4000)
+    properties: dict = Field(default_factory=dict)
+    map_asset_id: str | None = None
+
+
+class FttxInventoryUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=180)
+    status: Literal["PLANNED", "ACTIVE", "MAINTENANCE", "INACTIVE"] | None = None
+    capacity_ports: int | None = Field(default=None, gt=0, le=4096)
+    address: str | None = Field(default=None, max_length=500)
+    service_reference: str | None = Field(default=None, max_length=100)
+    notes: str | None = Field(default=None, max_length=4000)
+    properties: dict | None = None
+
+
+@router.get("/fttx-inventory")
+def list_fttx_inventory(asset_type: Literal["CTO", "CUSTOMER", "MANHOLE"] | None = None):
+    guard()
+    with connection() as conn:
+        if asset_type:
+            rows = conn.execute("""SELECT id,code,name,asset_type,status,capacity_ports,address,
+                service_reference,notes,created_at,updated_at FROM fttx_inventory
+                WHERE asset_type=%s ORDER BY name""", (asset_type,)).fetchall()
+        else:
+            rows = conn.execute("""SELECT id,code,name,asset_type,status,capacity_ports,address,
+                service_reference,notes,created_at,updated_at FROM fttx_inventory ORDER BY name""").fetchall()
+    return {"items": [{**dict(row), "id": str(row["id"])} for row in rows], "count": len(rows)}
+
+
+@router.post("/fttx-inventory", status_code=201)
+def create_fttx_inventory(data: FttxInventoryCreate):
+    guard()
+    with connection() as conn:
+        if data.map_asset_id:
+            asset = conn.execute("""SELECT id,asset_type,fttx_inventory_id
+                FROM network_map_assets WHERE id=%s FOR UPDATE""", (data.map_asset_id,)).fetchone()
+            if not asset:
+                raise HTTPException(404, "Elemento geográfico não encontrado.")
+            if asset["asset_type"] != data.asset_type:
+                raise HTTPException(422, "O tipo do cadastro FTTx deve ser igual ao elemento geográfico.")
+            if asset["fttx_inventory_id"]:
+                raise HTTPException(409, "Este elemento já possui cadastro FTTx vinculado.")
+        try:
+            row = conn.execute("""INSERT INTO fttx_inventory
+                (code,name,asset_type,status,capacity_ports,address,service_reference,notes,properties)
+                VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                RETURNING id,code,name,asset_type,status,capacity_ports,address,service_reference,notes,created_at""",
+                (data.code.strip(),data.name.strip(),data.asset_type,data.status,data.capacity_ports,
+                 data.address,data.service_reference,data.notes,Jsonb(data.properties))).fetchone()
+            if data.map_asset_id:
+                conn.execute("""UPDATE network_map_assets SET fttx_inventory_id=%s,updated_at=now()
+                    WHERE id=%s""", (row["id"],data.map_asset_id))
+        except Exception as exc:
+            if "unique" in str(exc).lower():
+                raise HTTPException(409, "Já existe um cadastro FTTx com esse código.")
+            raise
+    return {**dict(row), "id": str(row["id"])}
+
+
+@router.patch("/fttx-inventory/{inventory_id}")
+def update_fttx_inventory(inventory_id: str, data: FttxInventoryUpdate):
+    guard()
+    if not data.model_fields_set:
+        raise HTTPException(422, "Informe ao menos um campo para atualizar.")
+    allowed_fields = {"name","status","capacity_ports","address","service_reference","notes","properties"}
+    updates, values = [], []
+    for field in data.model_fields_set:
+        if field in allowed_fields:
+            updates.append(f"{field}=%s")
+            value = getattr(data,field)
+            values.append(Jsonb(value) if field == "properties" and value is not None else value)
+    updates.append("updated_at=now()")
+    values.append(inventory_id)
+    with connection() as conn:
+        row = conn.execute(f"""UPDATE fttx_inventory SET {', '.join(updates)}
+            WHERE id=%s RETURNING id,code,name,asset_type,status,capacity_ports,address,
+            service_reference,notes,created_at,updated_at""", values).fetchone()
+    if not row:
+        raise HTTPException(404, "Cadastro FTTx não encontrado.")
+    return {**dict(row), "id": str(row["id"])}
+
+
 class AssetEntityLinkIn(BaseModel):
     entity_type: Literal[
         "SITE", "DEVICE", "FIBER_INVENTORY_CABLE", "FIBER_ROUTE_CABLE",
