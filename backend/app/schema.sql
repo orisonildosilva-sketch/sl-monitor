@@ -199,6 +199,28 @@ CREATE INDEX IF NOT EXISTS ix_monitoring_samples_port_time
 CREATE INDEX IF NOT EXISTS ix_monitoring_samples_device_time
   ON monitoring_samples(device_id, observed_at DESC);
 
+-- Contadores SNMP IF-MIB brutos e taxas calculadas sem perda de precisão de 64 bits.
+CREATE TABLE IF NOT EXISTS interface_traffic_samples (
+  id bigserial PRIMARY KEY,
+  device_id uuid NOT NULL REFERENCES network_devices(id) ON DELETE CASCADE,
+  port_id uuid REFERENCES device_ports(id) ON DELETE SET NULL,
+  zabbix_itemid varchar(100) NOT NULL,
+  if_index integer,
+  direction varchar(2) NOT NULL CHECK (direction IN ('RX','TX')),
+  counter_bits smallint NOT NULL CHECK (counter_bits IN (32,64)),
+  counter_value numeric(30,0) NOT NULL,
+  rate_bps numeric(24,6),
+  rate_status varchar(20) NOT NULL DEFAULT 'WARMUP'
+    CHECK (rate_status IN ('WARMUP','VALID','STALE','RESET','INVALID_INTERVAL')),
+  observed_at timestamptz NOT NULL,
+  source varchar(30) NOT NULL DEFAULT 'ZABBIX',
+  UNIQUE(device_id,zabbix_itemid,observed_at)
+);
+CREATE INDEX IF NOT EXISTS ix_interface_traffic_port_time
+  ON interface_traffic_samples(port_id,observed_at DESC);
+CREATE INDEX IF NOT EXISTS ix_interface_traffic_device_time
+  ON interface_traffic_samples(device_id,observed_at DESC);
+
 CREATE TABLE IF NOT EXISTS network_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   zabbix_eventid varchar(100) UNIQUE,
