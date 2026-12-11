@@ -67,11 +67,14 @@ sealed class ConnectorWorker : BackgroundService
 
                 JsonElement triggers = JsonDocument.Parse("[]").RootElement;
                 JsonElement events = JsonDocument.Parse("[]").RootElement;
+                if (hostIds.Count > 0)
+                {
                 try
                 {
                     var triggerResult = await Rpc("trigger.get", new {
                         output = new[] { "triggerid", "description", "priority", "status", "value", "lastchange" },
                         hostids = hostIds,
+                        active = true,
                         expandDescription = true,
                         selectHosts = new[] { "hostid", "name" },
                         selectLastEvent = "extend",
@@ -106,6 +109,7 @@ sealed class ConnectorWorker : BackgroundService
                 catch (Exception ex)
                 {
                     _logger.LogWarning("Falha ao coletar eventos do Zabbix ({Type}).", ex.GetType().Name);
+                }
                 }
 
                 // Preserva problemas que começaram há mais de 24 horas: trigger.get
