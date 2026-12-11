@@ -108,19 +108,26 @@ CREATE TABLE IF NOT EXISTS fiber_cables (
   code varchar(60) NOT NULL UNIQUE,
   name varchar(180) NOT NULL,
   cable_type varchar(40),
-  fiber_count integer NOT NULL CHECK (fiber_count IN (12,24,36,48,60,72)),
+  fiber_count integer NOT NULL CHECK (fiber_count IN (6,12,24,36,48,60,72,96,144,288)),
   length_m numeric(12,2),
   route_geom geometry(LineString,4326),
   origin_site_id uuid REFERENCES sites(id) ON DELETE SET NULL,
   destination_site_id uuid REFERENCES sites(id) ON DELETE SET NULL,
   validated_on_site boolean NOT NULL DEFAULT false,
   status varchar(20) NOT NULL DEFAULT 'PLANNED'
-    CHECK (status IN ('PLANNED','INSTALLED','MAINTENANCE','RETIRED')),
+    CHECK (status IN ('PLANNED','INSTALLED','MAINTENANCE','DAMAGED','RETIRED')),
   notes text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS ix_fiber_cables_geom ON fiber_cables USING gist(route_geom);
+-- Compatibilidade com capacidades de cabo usadas no inventário atual e com registros antigos.
+ALTER TABLE fiber_cables DROP CONSTRAINT IF EXISTS fiber_cables_fiber_count_check;
+ALTER TABLE fiber_cables ADD CONSTRAINT fiber_cables_fiber_count_check
+  CHECK (fiber_count IN (6,12,24,36,48,60,72,96,144,288));
+ALTER TABLE fiber_cables DROP CONSTRAINT IF EXISTS fiber_cables_status_check;
+ALTER TABLE fiber_cables ADD CONSTRAINT fiber_cables_status_check
+  CHECK (status IN ('PLANNED','INSTALLED','MAINTENANCE','DAMAGED','RETIRED'));
 
 CREATE TABLE IF NOT EXISTS fiber_strands (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -210,6 +217,12 @@ CREATE TABLE IF NOT EXISTS network_map_assets (
 );
 CREATE INDEX IF NOT EXISTS ix_network_map_assets_geom ON network_map_assets USING gist(geom);
 CREATE INDEX IF NOT EXISTS ix_network_map_assets_type ON network_map_assets(asset_type);
+-- Unifica os tipos aceitos pelo backend, importador KMZ e inventário geográfico.
+ALTER TABLE network_map_assets DROP CONSTRAINT IF EXISTS network_map_assets_asset_type_check;
+ALTER TABLE network_map_assets ADD CONSTRAINT network_map_assets_asset_type_check
+  CHECK (asset_type IN
+    ('POP','OLT','CTO','SPLITTER','FIBER_CABLE','PTP_LINK','RADIO','CUSTOMER',
+     'MANHOLE','MPLS_DEVICE','DIO','CEO','SUB','OTHER'));
 
 CREATE TABLE IF NOT EXISTS network_engineering_documents (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
