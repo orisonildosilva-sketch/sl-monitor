@@ -1139,6 +1139,17 @@ export default function App() {
     setActivePage('overview');
   }
 
+  async function exportKmz(){
+    try{
+      const response=await apiFetch(API+'/api/v1/network/export/google-earth.kmz');
+      if(!response.ok){const payload=await response.json().catch(()=>({}));throw new Error(payload.detail||'Não foi possível exportar o KMZ.');}
+      const blob=await response.blob();
+      const objectUrl=URL.createObjectURL(blob);
+      const anchor=document.createElement('a');anchor.href=objectUrl;anchor.download='sl-monitor-rede.kmz';
+      document.body.appendChild(anchor);anchor.click();anchor.remove();URL.revokeObjectURL(objectUrl);
+    }catch(err){setError(err.message||'Falha ao exportar KMZ.');}
+  }
+
   async function refresh() {
     setLoading(true);
     try {
@@ -1224,7 +1235,7 @@ export default function App() {
       <div className="sidebar-bottom"><ShieldCheck size={17}/><span>{authUser.display_name}<br/><small>@{authUser.username} • {authUser.role==='admin'?'Administrador':authUser.role==='operator'?'Operador':'Consulta'}</small><span className="app-version">Sessão protegida • 8 horas</span><button type="button" className="refresh" onClick={handleLogout} style={{marginTop:8}}>Sair do sistema</button></span></div>
     </aside>
     <main className={"main main-page-"+activePage}><button type="button" className="global-mobile-menu" aria-label="Abrir menu principal" aria-expanded={mobileNavOpen} onClick={()=>setMobileNavOpen(v=>!v)}>{mobileNavOpen ? <X size={21}/> : <Menu size={21}/>}<span>{mobileNavOpen ? "Fechar menu" : "Menu"}</span></button>{mobileNavOpen && <button type="button" className="mobile-nav-backdrop" aria-label="Fechar menu" onClick={()=>setMobileNavOpen(false)}/>}
-      <header><div><div className="eyebrow">CENTRAL DE OPERAÇÕES</div><h1>Monitoramento da rede</h1><p>Inventário de equipamentos recebido do Zabbix da Sem Limite Telecom.</p></div><div className="header-actions"><span className="module-message">Olá, {authUser.display_name}</span><a className="refresh" href={API + '/api/v1/network/export/google-earth.kmz'}>Exportar KMZ Google Earth</a><button className="refresh" onClick={refresh} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''}/> Atualizar agora</button></div></header>
+      <header><div><div className="eyebrow">CENTRAL DE OPERAÇÕES</div><h1>Monitoramento da rede</h1><p>Inventário de equipamentos recebido do Zabbix da Sem Limite Telecom.</p></div><div className="header-actions"><span className="module-message">Olá, {authUser.display_name}</span><button className="refresh" type="button" onClick={exportKmz}>Exportar KMZ Google Earth</button><button className="refresh" onClick={refresh} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''}/> Atualizar agora</button></div></header>
       <div className="status-strip"><span className={'status-dot ' + (connected ? 'online' : 'offline')}></span><b className={connected ? 'good' : 'warn'}>{connected ? 'Conector recebendo dados' : 'Aguardando conector'}</b><span className="muted">{summary?.notice || zabbix?.message || 'Consultando API do SL Monitor.'}</span><span className="spacer"/><span className="version">ZABBIX {summary?.source_version || zabbix?.expected_version || '—'}</span></div>
       {error && <div className="error-banner"><AlertTriangle size={17}/>{error}</div>}
       {downHosts.length > 0 && <div className="error-banner" role="alert"><AlertTriangle size={18}/><b>ALERTA: {downHosts.length} equipamento(s) fora do ar.</b> {downHosts.slice(0,3).map(h=>h.name||h.host).join(', ')}{downHosts.length>3?' e outros':''}</div>}
