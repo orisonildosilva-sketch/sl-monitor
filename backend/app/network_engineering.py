@@ -1005,6 +1005,12 @@ def optical_monitoring_status():
             elif any(not expected_hosts[i] or str(selected[i].get("hostid") or "") != expected_hosts[i]
                      for i in range(2)):
                 result["reason"] = "Leitura RX não pertence ao switch cadastrado na respectiva ponta; estado não confirmado."
+            elif any(
+                not any(token in (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
+                        for token in ("rx", "receive", "received"))
+                for item in selected
+            ):
+                result["reason"] = "O item configurado deixou de ser uma leitura RX; estado não confirmado."
             elif any("dbm" not in str(item.get("units") or "").lower() for item in selected):
                 result["reason"] = "A leitura RX perdeu a unidade dBm; estado não confirmado."
             elif any(
