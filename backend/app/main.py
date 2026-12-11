@@ -323,6 +323,99 @@ def zabbix_optical_items():
             "notice": None if candidates else "Nenhum item identificado como óptico. Verifique os itens SNMP configurados no Zabbix para os equipamentos."}
 
 
+def _zabbix_interface_index(item: dict) -> int | None:
+    """Extrai ifIndex somente de chaves SNMP de interface reconhecidas."""
+    import re
+    key = str(item.get("key_") or "")
+    patterns = (
+        r"net\\.if\\.(?:in|out|name|status|speed|alias|physaddress)\\[[^]]*?[.,](\\d+)\\]$",
+        r"if(?:In|Out|HCIn|HCOut|Descr|Name|Alias|OperStatus|AdminStatus|HighSpeed|PhysAddress)\\.(\\d+)$",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, key, re.IGNORECASE)
+        if match:
+            try:
+                value = int(match.group(1))
+                return value if value > 0 else None
+            except ValueError:
+                return None
+    return None
+
+
+def _discover_zabbix_switch_ports(conn, device_id: str, items: list[dict]) -> dict[int, str]:
+    """Reconcilia portas a partir de itens SNMP já coletados pelo Zabbix; nunca acessa o switch."""
+    import re
+    grouped: dict[int, dict] = {}
+    for item in items:
+        idx = _zabbix_interface_index(item)
+        if idx is None:
+            continue
+        row = grouped.setdefault(idx, {})
+        key = str(item.get("key_") or "").lower()
+        name = str(item.get("name") or "")
+        value = str(item.get("lastvalue") or "").strip()
+        label = (name + " " + key).lower()
+        if any(token in key for token in ("ifname", "net.if.name")) and value:
+            row["if_name"] = value[:100]
+        elif any(token in key for token in ("ifdescr", "net.if.descr")) and value:
+            row["if_descr"] = value[:100]
+        elif any(token in key for token in ("ifalias", "net.if.alias")) and value:
+            row["alias"] = value[:500]
+        elif any(token in key for token in ("ifphysaddress", "physaddress")) and value:
+            row["mac"] = value
+        elif any(token in key for token in ("ifoperstatus", "net.if.status")) and value:
+            row["oper"] = value
+        elif any(token in key for token in ("ifadminstatus",)) and value:
+            row["admin"] = value
+        elif any(token in key for token in ("ifhighspeed", "net.if.speed")) and value:
+            row["speed"] = value
+        if "net.if.in" in key or "ifhcinoctets" in key or "ifinoctets" in key:
+            row["rx_item"] = str(item.get("itemid") or key)[:100]
+        if "net.if.out" in key or "ifhcoutoctets" in key or "ifoutoctets" in key:
+            row["tx_item"] = str(item.get("itemid") or key)[:100]
+        # Compatibilidade com templates que trazem o nome da interface no título.
+        if not row.get("if_name") and name:
+            m = re.search(r"(?:interface|porta)\\s+([^:]+)", name, re.IGNORECASE)
+            if m:
+                row["title_name"] = m.group(1).strip()[:100]
+
+    discovered: dict[int, str] = {}
+    for idx, data in grouped.items():
+        port_name = data.get("if_name") or data.get("if_descr") or data.get("title_name") or f"ifIndex {idx}"
+        description = data.get("alias") or data.get("if_descr") or data.get("title_name")
+        def status(value):
+            v = str(value or "").strip().lower()
+            return "UP" if v in ("1", "up", "1.0") else "DOWN" if v in ("2", "down", "2.0") else "UNKNOWN"
+        try:
+            speed_raw = float(str(data.get("speed") or ""))
+            speed_bps = int(speed_raw * (1_000_000 if speed_raw < 100000 else 1))
+        except (TypeError, ValueError):
+            speed_bps = None
+        mac = data.get("mac")
+        mac_clean = re.sub(r"[^0-9a-fA-F]", "", str(mac or ""))
+        if len(mac_clean) != 12:
+            mac = None
+        else:
+            mac = ":".join(mac_clean[i:i+2] for i in range(0, 12, 2))
+        conn.execute("""INSERT INTO device_ports
+            (device_id,if_index,port_name,description,admin_status,oper_status,speed_bps,
+             mac_address,zabbix_item_rx,zabbix_item_tx)
+            VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+            ON CONFLICT(device_id,if_index) DO UPDATE SET
+              port_name=EXCLUDED.port_name,
+              description=COALESCE(EXCLUDED.description,device_ports.description),
+              admin_status=CASE WHEN EXCLUDED.admin_status='UNKNOWN' THEN device_ports.admin_status ELSE EXCLUDED.admin_status END,
+              oper_status=CASE WHEN EXCLUDED.oper_status='UNKNOWN' THEN device_ports.oper_status ELSE EXCLUDED.oper_status END,
+              speed_bps=COALESCE(EXCLUDED.speed_bps,device_ports.speed_bps),
+              mac_address=COALESCE(EXCLUDED.mac_address,device_ports.mac_address),
+              zabbix_item_rx=COALESCE(EXCLUDED.zabbix_item_rx,device_ports.zabbix_item_rx),
+              zabbix_item_tx=COALESCE(EXCLUDED.zabbix_item_tx,device_ports.zabbix_item_tx)""",
+            (device_id, idx, port_name, description, status(data.get("admin")),
+             status(data.get("oper")), speed_bps, mac, data.get("rx_item"), data.get("tx_item")))
+        discovered[idx] = port_name
+    return discovered
+
+
 def _resource_category(item: dict) -> str | None:
     label = (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
     if any(x in label for x in ("cpu", "processor", "system.cpu", "load average")):
@@ -435,6 +528,19 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
                 rows = conn.execute("SELECT id, zabbix_hostid FROM network_devices WHERE zabbix_hostid IS NOT NULL").fetchall()
                 host_to_device = {str(row["zabbix_hostid"]): str(row["id"]) for row in rows}
                 sample_rows = []
+                # Descoberta automática de portas baseada nos itens SNMP já monitorados no Zabbix.
+                port_indexes_by_device = {}
+                items_by_host = {}
+                for zitem in items:
+                    items_by_host.setdefault(str(zitem.get("hostid") or ""), []).append(zitem)
+                for zhostid, zdevice_id in host_to_device.items():
+                    is_switch = conn.execute(
+                        "SELECT device_type FROM network_devices WHERE id=%s", (zdevice_id,)
+                    ).fetchone()
+                    if is_switch and is_switch["device_type"] == "SWITCH":
+                        port_indexes_by_device[zdevice_id] = _discover_zabbix_switch_ports(
+                            conn, zdevice_id, items_by_host.get(zhostid, [])
+                        )
                 history_terms = ("sfp", "optical", "transceiver", "rx power", "tx power",
                     "receive power", "transmit power", "dbm", "temperature", "voltage",
                     "bias current", "cpu", "processor", "memory", "memória", "memoria", "vm.memory", "swap", "net.if.in", "net.if.out", "incoming traffic",
@@ -455,12 +561,23 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
                         observed_at = datetime.fromtimestamp(int(item.get("lastclock") or received_at.timestamp()), tz=timezone.utc)
                     except (TypeError, ValueError, OSError, OverflowError):
                         observed_at = received_at
+                    if device_id in port_indexes_by_device:
+                        port_index = _zabbix_interface_index(item)
+                        if port_index is not None:
+                            port_row = conn.execute(
+                                "SELECT id FROM device_ports WHERE device_id=%s AND if_index=%s",
+                                (device_id, port_index)
+                            ).fetchone()
+                            if port_row:
+                                sample_rows.append((device_id, str(item.get("key_") or item.get("name") or "zabbix_item")[:100],
+                                    numeric_value, str(item.get("units") or "")[:20], observed_at, port_row["id"]))
+                                continue
                     sample_rows.append((device_id, str(item.get("key_") or item.get("name") or "zabbix_item")[:100],
-                        numeric_value, str(item.get("units") or "")[:20], observed_at))
+                        numeric_value, str(item.get("units") or "")[:20], observed_at, None))
                 if sample_rows:
                     conn.executemany("""INSERT INTO monitoring_samples
-                        (device_id, metric_key, metric_value, unit, observed_at, source)
-                        VALUES (%s,%s,%s,%s,%s,'ZABBIX')""", sample_rows)
+                        (device_id, metric_key, metric_value, unit, observed_at, source, port_id)
+                        VALUES (%s,%s,%s,%s,%s,'ZABBIX',%s)""", sample_rows)
         except Exception as exc:
             # Do not reject a valid connector heartbeat because historical persistence failed.
             logger.exception("Falha ao persistir amostras do Zabbix: %s", type(exc).__name__)
