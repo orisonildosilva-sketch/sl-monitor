@@ -812,6 +812,13 @@ def export_engineering_kmz():
         headers={"Content-Disposition": 'attachment; filename="sem-limite-engenharia.kmz"'})
 
 
+def _item_matches_expected_sfp_port(item: dict, expected_if_index: int | None, port_name: str | None) -> bool:
+    from app import main as main_module
+    if expected_if_index is not None and main_module._zabbix_interface_index(item) == int(expected_if_index):
+        return True
+    return main_module._zabbix_item_matches_port(item, port_name)
+
+
 def _validate_optical_rx_item(
     item: dict | None, expected_host_id: str | None, endpoint: str,
     expected_if_index: int | None = None, port_name: str | None = None,
@@ -829,11 +836,7 @@ def _validate_optical_rx_item(
     if "dbm" not in str(item.get("units", "")).lower():
         raise HTTPException(422, f"A leitura RX da ponta {endpoint} precisa estar em dBm.")
     if expected_if_index is not None or port_name:
-        from app import main as main_module
-        item_index = main_module._zabbix_interface_index(item)
-        named_match = main_module._zabbix_item_matches_port(item, port_name)
-        index_match = expected_if_index is not None and item_index == int(expected_if_index)
-        if not index_match and not named_match:
+        if not _item_matches_expected_sfp_port(item, expected_if_index, port_name):
             raise HTTPException(422, f"O item RX da ponta {endpoint} não identifica a porta SFP cadastrada (ifIndex/nome).")
 
 
@@ -864,11 +867,7 @@ def _validate_optional_optical_item(
     if not any(value in unit for value in allowed):
         raise HTTPException(422, f"Unidade incompatível para {metric} na ponta {endpoint}.")
     if expected_if_index is not None or port_name:
-        from app import main as main_module
-        item_index = main_module._zabbix_interface_index(item)
-        named_match = main_module._zabbix_item_matches_port(item, port_name)
-        index_match = expected_if_index is not None and item_index == int(expected_if_index)
-        if not index_match and not named_match:
+        if not _item_matches_expected_sfp_port(item, expected_if_index, port_name):
             raise HTTPException(422, f"O item {metric} da ponta {endpoint} não identifica a porta SFP cadastrada.")
 
 
@@ -1009,10 +1008,9 @@ def optical_monitoring_status():
             elif any("dbm" not in str(item.get("units") or "").lower() for item in selected):
                 result["reason"] = "A leitura RX perdeu a unidade dBm; estado não confirmado."
             elif any(
-                main_module._zabbix_interface_index(selected[index]) != int(row[f"if_index_{side}"])
-                and not main_module._zabbix_item_matches_port(selected[index], row.get(f"port_{side}"))
-                if row.get(f"if_index_{side}") is not None
-                else not main_module._zabbix_item_matches_port(selected[index], row.get(f"port_{side}"))
+                not _item_matches_expected_sfp_port(
+                    selected[index], row.get(f"if_index_{side}"), row.get(f"port_{side}")
+                )
                 for index, side in enumerate(("a", "b"))
             ):
                 result["reason"] = "A leitura RX não identifica a porta SFP cadastrada; estado não confirmado."
@@ -1089,10 +1087,8 @@ def optical_monitoring_status():
                 unit = str(item.get("units") or "").lower()
                 if not any(token in unit for token in allowed_units):
                     continue
-                if port_index is not None:
-                    item_index = main_module._zabbix_interface_index(item)
-                    if item_index != int(port_index) and not main_module._zabbix_item_matches_port(item, port_name):
-                        continue
+                if not _item_matches_expected_sfp_port(item, port_index, port_name):
+                    continue
                 try:
                     metric_value = float(str(item.get("lastvalue", "")).replace(",", "."))
                     metric_clock = int(item.get("lastclock") or 0)
