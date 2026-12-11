@@ -288,39 +288,82 @@ def zabbix_hosts():
 
 @app.get("/api/v1/integrations/zabbix/optical-items", tags=["integrations"])
 def zabbix_optical_items():
-    """Candidatos de telemetria óptica coletados pelo conector; não estima valores."""
+    """Candidatos ópticos do snapshot Zabbix, com associação a porta somente por ifIndex explícito."""
     report = _latest_connector_report or {}
     items = report.get("items", [])
-    optical_words = ("sfp", "optical", "transceiver", "rx power", "tx power",
-                     "receive power", "transmit power", "laser", "wavelength", "dbm",
-                     "temperature", "voltage", "bias current", "tx bias", "module current",
-                     "supply voltage")
+    optical_words = (
+        "sfp", "optical", "transceiver", "rx power", "tx power",
+        "receive power", "transmit power", "laser", "wavelength", "dbm",
+        "temperature", "voltage", "bias current", "tx bias", "module current",
+        "supply voltage", "ddm", "digital diagnostic", "optical power",
+    )
     candidates = []
-    host_names = {str(h.get("hostid")): str(h.get("name") or h.get("host") or h.get("hostid"))
-                  for h in report.get("hosts", [])}
-    device_names = {}
+    host_names = {
+        str(host.get("hostid")): str(host.get("name") or host.get("host") or host.get("hostid"))
+        for host in report.get("hosts", [])
+    }
+    device_by_host = {}
+    port_by_device_index = {}
     if os.getenv("DATABASE_URL"):
         with connection() as conn:
-            rows = conn.execute("SELECT zabbix_hostid, display_name FROM network_devices WHERE zabbix_hostid IS NOT NULL").fetchall()
-            device_names = {str(row["zabbix_hostid"]): row["display_name"] for row in rows}
+            rows = conn.execute("""SELECT id,zabbix_hostid,display_name FROM network_devices
+                WHERE zabbix_hostid IS NOT NULL""").fetchall()
+            device_by_host = {
+                str(row["zabbix_hostid"]): {"id": str(row["id"]), "name": row["display_name"]}
+                for row in rows
+            }
+            ports = conn.execute("""SELECT id,device_id,if_index,port_name
+                FROM device_ports WHERE if_index IS NOT NULL""").fetchall()
+            for port in ports:
+                port_by_device_index[(str(port["device_id"]), int(port["if_index"]))] = {
+                    "id": str(port["id"]), "if_index": int(port["if_index"]),
+                    "port_name": port["port_name"],
+                }
     for item in items:
         label = (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
-        if any(word.lower() in label for word in optical_words):
-            candidates.append({**item,
-                "zabbix_host": host_names.get(str(item.get("hostid")), str(item.get("hostid", ""))),
-                "inventory_device": device_names.get(str(item.get("hostid"))),
-                "zabbix_interfaceid": item.get("interfaceid") or None,
-                "interface_context": next(({"interfaceid": interface.get("interfaceid"), "ip": interface.get("ip"), "dns": interface.get("dns"), "type": interface.get("type"), "available": interface.get("available"), "main": interface.get("main"), "port": interface.get("port")} for host in report.get("hosts", []) if str(host.get("hostid")) == str(item.get("hostid")) for interface in (host.get("interfaces") or []) if item.get("interfaceid") and str(interface.get("interfaceid")) == str(item.get("interfaceid"))), None),
-                "port_hint": str(item.get("name") or item.get("key_") or ""),
-                "metric_direction": ("RX" if any(x in label for x in ("rx", "receive", "received")) else
-                                     "TX" if any(x in label for x in ("tx", "transmit", "transmitted")) else
-                                     "TEMPERATURA" if "temp" in label else
-                                     "TENSÃO" if "voltage" in label else
-                                     "CORRENTE" if any(x in label for x in ("current", "bias")) else "OUTRO")})
-    return {"connected": bool(report), "zabbix_version": report.get("zabbix_version", "unknown"),
-            "last_connector_seen": report.get("received_at"), "items_total": len(candidates),
-            "items": candidates[:5000],
-            "notice": None if candidates else "Nenhum item identificado como óptico. Verifique os itens SNMP configurados no Zabbix para os equipamentos."}
+        if not any(word in label for word in optical_words):
+            continue
+        host_id = str(item.get("hostid") or "")
+        device = device_by_host.get(host_id)
+        interface_index = _zabbix_interface_index(item)
+        matched_port = port_by_device_index.get((device["id"], interface_index)) if device and interface_index else None
+        direction = (
+            "RX" if any(token in label for token in ("rx", "receive", "received")) else
+            "TX" if any(token in label for token in ("tx", "transmit", "transmitted")) else
+            "TEMPERATURA" if any(token in label for token in ("temperature", "temp")) else
+            "TENSÃO" if any(token in label for token in ("voltage", "volt")) else
+            "CORRENTE" if any(token in label for token in ("current", "bias")) else "OUTRO"
+        )
+        metric_type = (
+            "RX_POWER" if direction == "RX" and any(token in label for token in ("power", "dbm", "optical")) else
+            "TX_POWER" if direction == "TX" and any(token in label for token in ("power", "dbm", "optical")) else
+            "TEMPERATURE" if direction == "TEMPERATURA" else
+            "VOLTAGE" if direction == "TENSÃO" else
+            "BIAS_CURRENT" if direction == "CORRENTE" else "OTHER"
+        )
+        candidates.append({
+            **item,
+            "zabbix_host": host_names.get(host_id, host_id),
+            "inventory_device": device["name"] if device else None,
+            "inventory_device_id": device["id"] if device else None,
+            "zabbix_interfaceid": item.get("interfaceid") or None,
+            "if_index": interface_index,
+            "port_id": matched_port["id"] if matched_port else None,
+            "port_name": matched_port["port_name"] if matched_port else None,
+            "port_association": "MATCHED_BY_IFINDEX" if matched_port else "UNMATCHED",
+            "port_hint": str(item.get("name") or item.get("key_") or ""),
+            "metric_direction": direction,
+            "metric_type": metric_type,
+        })
+    return {
+        "connected": bool(report),
+        "zabbix_version": report.get("zabbix_version", "unknown"),
+        "last_connector_seen": report.get("received_at"),
+        "items_total": len(candidates),
+        "items": candidates[:5000],
+        "notice": None if candidates else "Nenhum item óptico foi identificado no snapshot atual do Zabbix.",
+        "association_note": "A associação automática à porta exige ifIndex reconhecido e correspondente no inventário. Itens sem índice permanecem sem associação.",
+    }
 
 
 def _zabbix_interface_index(item: dict) -> int | None:
