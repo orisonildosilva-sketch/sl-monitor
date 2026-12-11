@@ -243,6 +243,16 @@ def change_password(data: PasswordChangeIn, request: Request):
             "expires_in": TOKEN_TTL_SECONDS,
             "user": {k: profile[k] for k in ("id", "username", "display_name", "role")}}
 
+@router.get("/audit")
+def list_auth_audit(limit: int = 200):
+    limit = max(1, min(int(limit), 1000))
+    with connection() as conn:
+        rows = conn.execute("""SELECT id,username,action,success,source_ip::text AS source_ip,
+            details,created_at FROM auth_audit_log ORDER BY created_at DESC LIMIT %s""",
+            (limit,)).fetchall()
+    return {"items": [dict(row) for row in rows]}
+
+
 @router.get("/users")
 def list_users():
     with connection() as conn:
