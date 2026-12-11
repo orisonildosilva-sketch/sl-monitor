@@ -534,84 +534,137 @@ function DeviceResourcePanel() {
   const [devices,setDevices]=useState([]);
   const [selected,setSelected]=useState('');
   const [data,setData]=useState(null);
+  const [ports,setPorts]=useState([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
+  const [period,setPeriod]=useState('24');
+  const [section,setSection]=useState('overview');
+  const switches=devices.filter(d=>String(d.device_type||'').toUpperCase()==='SWITCH');
   async function loadDevices(){
-    const response=await fetch(API+'/api/v1/network/devices');
+    const response=await fetch(API+'/api/v1/network/devices?device_type=SWITCH');
     const payload=await response.json();
-    if(!response.ok) throw new Error(payload.detail||'Falha ao carregar equipamentos cadastrados.');
+    if(!response.ok) throw new Error(payload.detail||'Falha ao carregar switches cadastrados.');
     const list=payload.items||[];
     setDevices(list);
     setSelected(current=>list.some(d=>d.id===current)?current:(list[0]?.id||''));
     return list;
   }
-  async function loadResources(deviceId){
-    if(!deviceId){setData(null);return;}
-    const response=await fetch(API+'/api/v1/network/devices/'+deviceId+'/resources?hours=24');
-    const payload=await response.json();
-    if(!response.ok) throw new Error(payload.detail||'Falha ao consultar recursos do equipamento.');
-    setData(payload);
+  async function loadSwitch(deviceId){
+    if(!deviceId){setData(null);setPorts([]);return;}
+    const [resourceResponse,portResponse]=await Promise.all([
+      fetch(API+'/api/v1/network/devices/'+deviceId+'/resources?hours='+period),
+      fetch(API+'/api/v1/network/devices/'+deviceId+'/ports')
+    ]);
+    const [resourcePayload,portPayload]=await Promise.all([resourceResponse.json(),portResponse.json()]);
+    if(!resourceResponse.ok) throw new Error(resourcePayload.detail||'Falha ao consultar telemetria do switch.');
+    if(!portResponse.ok) throw new Error(portPayload.detail||'Falha ao consultar inventário de portas.');
+    setData(resourcePayload);
+    setPorts(portPayload.items||[]);
   }
   async function refresh(){
+    setLoading(true);
     try{
       const list=devices.length?devices:await loadDevices();
       const id=selected||list[0]?.id;
-      if(id) await loadResources(id);
+      if(id) await loadSwitch(id);
       setError('');
-    }catch(e){setError(e.message||'Falha ao consultar recursos.');}
+    }catch(e){setError(e.message||'Falha ao consultar switch.');}
     finally{setLoading(false);}
   }
-  useEffect(()=>{refresh();const timer=window.setInterval(refresh,30000);return()=>window.clearInterval(timer);},[]);
-  useEffect(()=>{if(selected){setLoading(true);loadResources(selected).catch(e=>setError(e.message||'Falha ao consultar recursos.')).finally(()=>setLoading(false));}},[selected]);
+  useEffect(()=>{loadDevices().catch(e=>setError(e.message||'Falha ao carregar switches.')).finally(()=>setLoading(false));},[]);
+  useEffect(()=>{
+    if(!selected)return;
+    let cancelled=false;
+    setLoading(true);
+    Promise.all([
+      fetch(API+'/api/v1/network/devices/'+selected+'/resources?hours='+period).then(async r=>{const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao consultar telemetria.');return p;}),
+      fetch(API+'/api/v1/network/devices/'+selected+'/ports').then(async r=>{const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao consultar portas.');return p;})
+    ]).then(([resources,portPayload])=>{if(!cancelled){setData(resources);setPorts(portPayload.items||[]);setError('');}})
+      .catch(e=>{if(!cancelled)setError(e.message||'Falha ao consultar switch.');})
+      .finally(()=>{if(!cancelled)setLoading(false);});
+    return()=>{cancelled=true;};
+  },[selected,period]);
   const groups=data?.current||{};
   const cards=[
-    {key:'CPU',label:'CPU',items:groups.CPU||[]},
+    {key:'CPU',label:'Processador',items:groups.CPU||[]},
     {key:'MEMORY',label:'Memória',items:groups.MEMORY||[]},
     {key:'TEMPERATURE',label:'Temperatura',items:groups.TEMPERATURE||[]},
-    {key:'INTERFACE',label:'Interfaces',items:groups.INTERFACE||[]},
-    {key:'OPTICAL',label:'Óptica SFP',items:groups.OPTICAL||[]},
-    {key:'PING',label:'Ping / ICMP',items:groups.PING||[]},
-    {key:'UPTIME',label:'Uptime',items:groups.UPTIME||[]}
+    {key:'OPTICAL',label:'Óptica / SFP',items:groups.OPTICAL||[]},
+    {key:'PING',label:'Disponibilidade / ICMP',items:groups.PING||[]},
+    {key:'UPTIME',label:'Tempo ligado',items:groups.UPTIME||[]}
   ];
   const valueText=item=>item?.lastvalue===undefined||item?.lastvalue===null||item?.lastvalue===''?'Sem dados':String(item.lastvalue)+(item.units?' '+item.units:'');
   const device=data?.device;
+  const upPorts=ports.filter(p=>String(p.oper_status).toUpperCase()==='UP').length;
+  const downPorts=ports.filter(p=>String(p.oper_status).toUpperCase()==='DOWN').length;
+  const unknownPorts=ports.length-upPorts-downPorts;
+  const interfaceItems=groups.INTERFACE||[];
+  const opticalItems=groups.OPTICAL||[];
+  const fmtSpeed=value=>{const n=Number(value);if(!Number.isFinite(n)||n<=0)return 'Não cadastrada';if(n>=1e9)return (n/1e9)+' Gbps';if(n>=1e6)return (n/1e6)+' Mbps';return n+' bps';};
   return <section className="panel" style={{marginBottom:18}}>
-    <div className="panel-head"><div><h2>Recursos do equipamento</h2><p>Leituras recebidas do Zabbix e histórico armazenado pelo SL Monitor • atualização a cada 30 segundos</p></div><span className="tag">MONITORAMENTO</span></div>
+    <div className="panel-head"><div><h2>Central de switches</h2><p>Visão operacional, portas, tráfego e telemetria recebida do Zabbix.</p></div><span className="tag">SWITCH NOC</span></div>
     <div className="import-tool">
-      <label className="import-field">Selecionar equipamento
+      <label className="import-field">Selecionar switch
         <select value={selected} onChange={e=>setSelected(e.target.value)}>
-          <option value="">Selecione um equipamento...</option>
-          {devices.map(d=><option key={d.id} value={d.id}>{d.display_name} {d.management_ip?'— '+d.management_ip:''}</option>)}
+          <option value="">Selecione um switch...</option>
+          {switches.map(d=><option key={d.id} value={d.id}>{d.display_name} {d.management_ip?'— '+d.management_ip:''}</option>)}
         </select>
       </label>
-      <button className="refresh import-button" type="button" onClick={refresh} disabled={loading||!selected}><RefreshCw size={15} className={loading?'spin':''}/> Atualizar recursos</button>
+      <label className="import-field">Histórico
+        <select value={period} onChange={e=>setPeriod(e.target.value)}><option value="6">6 horas</option><option value="24">24 horas</option><option value="72">3 dias</option><option value="168">7 dias</option><option value="720">30 dias</option></select>
+      </label>
+      <button className="refresh import-button" type="button" onClick={refresh} disabled={loading||!selected}><RefreshCw size={15} className={loading?'spin':''}/> Atualizar</button>
     </div>
     {error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}
-    {device&&<div className="module-message"><b>{device.display_name}</b> • {device.vendor||'Fabricante não informado'} {device.model||''} • IP {device.management_ip||'não informado'} • POP {device.site_name||'não associado'}</div>}
-    {!devices.length&&!loading&&<p className="module-message">Nenhum equipamento cadastrado no inventário. Importe primeiro um host do Zabbix.</p>}
-    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:12,marginTop:14}}>
-      {cards.map(card=><article key={card.key} style={{border:'1px solid var(--border,#dfe4ea)',borderRadius:10,padding:14,minWidth:0}}>
-        <div style={{fontSize:12,fontWeight:700,letterSpacing:'.04em',opacity:.7}}>{card.label.toUpperCase()}</div>
-        <b style={{display:'block',fontSize:22,margin:'8px 0'}}>{card.items.length?card.items.length+' item(ns)':'Sem dados'}</b>
-        {card.items.slice(0,3).map((item,i)=><div key={item.itemid||item.key||i} style={{fontSize:12,marginTop:7,overflowWrap:'anywhere'}}><span>{item.name}</span><br/><strong>{valueText(item)}</strong></div>)}
-        {card.items.length>3&&<small>+ {card.items.length-3} leituras</small>}
-      </article>)}
-    </div>
-    <div style={{marginTop:18}}>
-      <div className="panel-head"><div><h3>Interfaces recebidas do Zabbix</h3><p>Disponibilidade da interface de gerenciamento reportada pelo Zabbix</p></div></div>
-      {data?.zabbix_interfaces?.length?<div className="module-list">{data.zabbix_interfaces.map((item,i)=><div className="module-row" key={item.interfaceid||i}><b>{item.ip||'Interface sem IP'}</b><span>{String(item.available)==='1'?'Disponível':String(item.available)==='2'?'Indisponível':'Sem confirmação'}</span></div>)}</div>:<p className="module-message">O conector não enviou interfaces para este host.</p>}
-    </div>
-    <div style={{marginTop:18}}>
-      <div className="panel-head"><div><h3>Histórico das últimas 24 horas</h3><p>Somente amostras numéricas que chegaram pelo conector</p></div></div>
-      {loading&&!data?<p className="module-message">Carregando recursos...</p>:data?.history?.length?
-        <div className="bb-table-wrap"><table className="bb-table"><thead><tr><th>Métrica</th><th>Último valor armazenado</th><th>Unidade</th><th>Data/hora</th></tr></thead><tbody>
-          {data.history.slice(0,30).map((item,i)=><tr key={item.id||i}><td>{item.metric_key}</td><td><b>{item.metric_value}</b></td><td>{item.unit||'—'}</td><td>{item.observed_at?new Date(item.observed_at).toLocaleString('pt-BR'):'—'}</td></tr>)}
-        </tbody></table></div>:<p className="module-message">Ainda não há histórico para este equipamento. As amostras começam a ser armazenadas quando o conector enviar métricas reconhecidas.</p>}
-    </div>
-    <p className="module-message">Último relatório do conector: {data?.last_connector_seen?new Date(data.last_connector_seen).toLocaleString('pt-BR'):'sem registro'} • Valores ausentes no Zabbix aparecem como “Sem dados”.</p>
+    {!switches.length&&!loading&&<p className="module-message">Nenhum switch cadastrado no inventário. Importe um host do Zabbix como tipo SWITCH para começar.</p>}
+    {device&&<>
+      <div className="module-message"><b>{device.display_name}</b> • {device.vendor||'Fabricante não informado'} {device.model||''} • IP {device.management_ip||'não informado'} • POP {device.site_name||'não associado'} • Firmware {device.firmware_version||'não informado'}</div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,margin:'14px 0'}}>
+        <article className="metric"><div className="metric-copy"><span>Portas cadastradas</span><strong>{ports.length}</strong><small>Inventário SL Monitor</small></div></article>
+        <article className="metric"><div className="metric-copy"><span>Portas UP</span><strong>{upPorts}</strong><small>Estado operacional cadastrado</small></div></article>
+        <article className="metric"><div className="metric-copy"><span>Portas DOWN</span><strong>{downPorts}</strong><small>Estado operacional cadastrado</small></div></article>
+        <article className="metric"><div className="metric-copy"><span>Sem confirmação</span><strong>{unknownPorts}</strong><small>Estado não informado</small></div></article>
+      </div>
+      <div className="toolbar" style={{marginTop:12,flexWrap:'wrap'}}>
+        {[
+          ['overview','Resumo'],['ports','Portas'],['traffic','Tráfego'],['optical','Óptica / SFP'],['history','Histórico'],['management','Gerenciamento']
+        ].map(([key,label])=><button key={key} type="button" className={'refresh '+(section===key?'active':'')} onClick={()=>setSection(key)}>{label}</button>)}
+      </div>
+      {section==='overview'&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))',gap:12,marginTop:14}}>
+        {cards.map(card=><article key={card.key} style={{border:'1px solid var(--border,#dfe4ea)',borderRadius:10,padding:14,minWidth:0}}>
+          <div style={{fontSize:12,fontWeight:700,letterSpacing:'.04em',opacity:.7}}>{card.label.toUpperCase()}</div>
+          <b style={{display:'block',fontSize:22,margin:'8px 0'}}>{card.items.length?card.items.length+' leitura(s)':'Sem dados'}</b>
+          {card.items.slice(0,3).map((item,i)=><div key={item.itemid||item.key||i} style={{fontSize:12,marginTop:7,overflowWrap:'anywhere'}}><span>{item.name}</span><br/><strong>{valueText(item)}</strong></div>)}
+        </article>)}
+      </div>}
+      {section==='ports'&&<div style={{marginTop:16}}>
+        <div className="panel-head"><div><h3>Inventário de portas</h3><p>Portas cadastradas no SL Monitor. Estados desconhecidos não são presumidos.</p></div></div>
+        {ports.length?<div className="bb-table-wrap"><table className="bb-table"><thead><tr><th>Porta</th><th>Descrição</th><th>Admin.</th><th>Oper.</th><th>Velocidade</th><th>Duplex</th><th>Índice SNMP</th></tr></thead><tbody>
+          {ports.map((p,i)=><tr key={p.id||i}><td><b>{p.port_name}</b></td><td>{p.description||'—'}</td><td>{p.admin_status||'UNKNOWN'}</td><td><b>{p.oper_status||'UNKNOWN'}</b></td><td>{fmtSpeed(p.speed_bps)}</td><td>{p.duplex||'—'}</td><td>{p.if_index??'—'}</td></tr>)}
+        </tbody></table></div>:<p className="module-message">Nenhuma porta cadastrada para este switch. O próximo passo é sincronizar a descoberta SNMP/LLDP e associar os índices das interfaces.</p>}
+      </div>}
+      {section==='traffic'&&<div style={{marginTop:16}}>
+        <div className="panel-head"><div><h3>Tráfego por interface</h3><p>Itens de interface recebidos do Zabbix. RX/TX são exibidos como recebidos, sem conversão presumida.</p></div></div>
+        {interfaceItems.length?<div className="bb-table-wrap"><table className="bb-table"><thead><tr><th>Métrica / interface</th><th>Chave Zabbix</th><th>Valor atual</th><th>Última coleta</th></tr></thead><tbody>{interfaceItems.map((item,i)=><tr key={item.itemid||i}><td>{item.name}</td><td>{item.key||'—'}</td><td><b>{valueText(item)}</b></td><td>{item.lastclock?new Date(Number(item.lastclock)*1000).toLocaleString('pt-BR'):'—'}</td></tr>)}</tbody></table></div>:<p className="module-message">Sem itens de tráfego/interface recebidos para este switch. Configure no Zabbix a coleta SNMP de ifInOctets/ifOutOctets ou ifHCInOctets/ifHCOutOctets e os contadores correspondentes.</p>}
+      </div>}
+      {section==='optical'&&<div style={{marginTop:16}}>
+        <div className="panel-head"><div><h3>Diagnóstico óptico / SFP</h3><p>Potência RX/TX, temperatura, tensão e corrente conforme os itens disponíveis no Zabbix.</p></div></div>
+        {opticalItems.length?<div className="bb-table-wrap"><table className="bb-table"><thead><tr><th>Leitura</th><th>Chave</th><th>Valor</th><th>Unidade</th></tr></thead><tbody>{opticalItems.map((item,i)=><tr key={item.itemid||i}><td>{item.name}</td><td>{item.key||'—'}</td><td><b>{item.lastvalue??'—'}</b></td><td>{item.units||'—'}</td></tr>)}</tbody></table></div>:<p className="module-message">Nenhuma leitura óptica disponível. É necessário que o template SNMP do fabricante exponha os sensores SFP.</p>}
+      </div>}
+      {section==='history'&&<div style={{marginTop:16}}>
+        <div className="panel-head"><div><h3>Histórico de telemetria</h3><p>Últimos {period} hora(s), conforme amostras persistidas no PostgreSQL.</p></div></div>
+        {loading&&!data?<p className="module-message">Carregando histórico...</p>:data?.history?.length?<div className="bb-table-wrap"><table className="bb-table"><thead><tr><th>Métrica</th><th>Valor</th><th>Unidade</th><th>Data/hora</th></tr></thead><tbody>{data.history.slice(0,100).map((item,i)=><tr key={item.id||i}><td>{item.metric_key}</td><td><b>{item.metric_value}</b></td><td>{item.unit||'—'}</td><td>{item.observed_at?new Date(item.observed_at).toLocaleString('pt-BR'):'—'}</td></tr>)}</tbody></table></div>:<p className="module-message">Ainda não há amostras históricas. O histórico começa a ser preenchido quando o conector envia itens numéricos reconhecidos.</p>}
+      </div>}
+      {section==='management'&&<div style={{marginTop:16,border:'1px solid var(--border,#dfe4ea)',borderRadius:10,padding:16}}>
+        <h3>Gerenciamento protegido</h3>
+        <p>O gerenciamento de configuração ficará separado do monitoramento. Cada alteração exigirá usuário autorizado, registro de auditoria, visualização da configuração atual e confirmação explícita antes da execução.</p>
+        <div className="module-message"><b>Estado atual: somente leitura.</b> O Zabbix permanece somente leitura. Nenhum comando de configuração é enviado ao switch nesta etapa.</div>
+        <ul className="steps"><li><span>1</span> Controle de acesso por perfil e permissões</li><li><span>2</span> Adaptador seguro por fabricante (Huawei, MikroTik e ZTE)</li><li><span>3</span> Pré-visualização e confirmação de cada mudança</li><li><span>4</span> Auditoria, resultado e opção de reversão quando suportada</li></ul>
+      </div>}
+      <p className="module-message">Último relatório do conector: {data?.last_connector_seen?new Date(data.last_connector_seen).toLocaleString('pt-BR'):'sem registro'} • Telemetria ausente permanece como “Sem dados”; nenhuma velocidade, utilização ou potência é estimada.</p>
+    </>}
   </section>;
 }
-
 
 function OtdrRemoteTest() {
   const [fiber,setFiber]=useState('FO-01');
