@@ -183,6 +183,10 @@ CREATE TABLE IF NOT EXISTS network_events (
   recovered_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE network_events
+  ADD COLUMN IF NOT EXISTS zabbix_triggerid varchar(100);
+CREATE INDEX IF NOT EXISTS ix_network_events_trigger_status
+  ON network_events(zabbix_triggerid,event_status);
 CREATE INDEX IF NOT EXISTS ix_network_events_status_time
   ON network_events(event_status, occurred_at DESC);
 
