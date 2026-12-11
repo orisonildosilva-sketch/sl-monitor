@@ -685,7 +685,7 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
                                 details=COALESCE(details,'') || %s
                             WHERE zabbix_triggerid=%s
                               AND event_status IN ('OPEN','ACKNOWLEDGED')""",
-                            (event_time, f"\\nRecuperado pelo evento Zabbix {event_id}.", trigger_id))
+                            (event_time, f" | Recuperado pelo evento Zabbix {event_id}.", trigger_id))
                         continue
                     if event_value != "1":
                         continue
