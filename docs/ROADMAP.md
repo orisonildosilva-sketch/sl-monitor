@@ -41,7 +41,9 @@ Regra: não publicar em `main` nem alterar o ambiente de produção sem autoriza
 - [x] Política central de autenticação Bearer, perfis admin/operador/consulta, auditoria, bloqueio de tentativas e invalidação de sessões nas rotas protegidas.
 - [x] Configurar as variáveis privadas de bootstrap do administrador no serviço API da Railway DEV.
 - [ ] Validar o primeiro login e a troca de senha no navegador da DEV.
-- [ ] Unificar definitivamente os cadastros legados e os ativos geográficos, evitando duplicidade de POPs, cabos e enlaces.
+- [x] Criar vínculos 1:1 entre ativos geográficos e cadastros operacionais (POP, equipamento, cabo, caixa, splitter e enlaces), com backfill somente por código/ID exato.
+- [x] Disponibilizar tela de conciliação para associações manuais explícitas, sem mover nem apagar registros.
+- [ ] Concluir cadastro operacional dedicado para CTO, cliente e infraestrutura de passagem ainda representados somente como ativos geográficos.
 - [ ] Teste de aceitação ponta a ponta com dados reais do conector, sem comandos de configuração nos equipamentos.
 
 ## Fase 5 — Publicação
