@@ -6,6 +6,17 @@ from app.main import app
 from app import main as main_module
 from app import network_engineering as engineering
 from app import network as network_module
+from app import auth as auth_module
+
+AUTH_HEADERS = {"Authorization": "Bearer test-token"}
+
+
+@pytest.fixture(autouse=True)
+def authenticated_test_user(monkeypatch):
+    monkeypatch.setattr(main_module, "user_from_token", lambda token: {
+        "id": "00000000-0000-0000-0000-000000000001", "username": "test-admin",
+        "display_name": "Test Admin", "role": "admin", "active": True, "token_version": 1,
+    } if token == "test-token" else None)
 
 client = TestClient(app)
 
@@ -17,13 +28,13 @@ def test_health_endpoint():
 
 
 def test_dashboard_marks_data_as_demo():
-    response = client.get("/api/v1/dashboard/summary")
+    response = client.get("/api/v1/dashboard/summary", headers=AUTH_HEADERS)
     assert response.status_code == 200
     assert response.json()["source_connected"] is False
 
 
 def test_zabbix_status_uses_local_connector_and_is_not_configured():
-    response = client.get("/api/v1/integrations/zabbix/status")
+    response = client.get("/api/v1/integrations/zabbix/status", headers=AUTH_HEADERS)
     assert response.status_code == 200
     assert response.json()["mode"] == "local-connector"
     assert response.json()["configured"] is False
@@ -127,7 +138,7 @@ def test_optical_link_payload_rejects_non_positive_capacity():
 )
 def test_create_routes_never_claim_success_without_database(monkeypatch, path, payload):
     monkeypatch.setattr(engineering, "database_configured", lambda: False)
-    response = client.post(path, json=payload)
+    response = client.post(path, json=payload, headers=AUTH_HEADERS)
     assert response.status_code == 503
     assert "Banco" in response.json()["detail"]
 
@@ -136,7 +147,7 @@ def test_update_route_never_claims_success_without_database(monkeypatch):
     monkeypatch.setattr(engineering, "database_configured", lambda: False)
     response = client.patch(
         "/api/v1/network/engineering/assets/00000000-0000-0000-0000-000000000001",
-        json={"code": "CEO-002", "name": "CEO Atualizada"},
+        json={"code": "CEO-002", "name": "CEO Atualizada"}, headers=AUTH_HEADERS,
     )
     assert response.status_code == 503
 
@@ -144,7 +155,7 @@ def test_update_route_never_claims_success_without_database(monkeypatch):
 def test_delete_route_never_claims_success_without_database(monkeypatch):
     monkeypatch.setattr(engineering, "database_configured", lambda: False)
     response = client.delete(
-        "/api/v1/network/engineering/assets/00000000-0000-0000-0000-000000000001"
+        "/api/v1/network/engineering/assets/00000000-0000-0000-0000-000000000001", headers=AUTH_HEADERS
     )
     assert response.status_code == 503
 
@@ -342,6 +353,33 @@ def test_connector_report_keeps_zabbix_triggers_and_events(monkeypatch):
 
 def test_network_events_endpoint_never_claims_data_without_database(monkeypatch):
     monkeypatch.setattr(network_module, "database_configured", lambda: False)
-    response = client.get("/api/v1/network/events")
+    response = client.get("/api/v1/network/events", headers=AUTH_HEADERS)
     assert response.status_code == 503
     assert "Banco" in response.json()["detail"]
+
+
+
+def test_api_rejects_requests_without_bearer_token():
+    response = client.get("/api/v1/dashboard/summary")
+    assert response.status_code == 401
+
+
+def test_viewer_cannot_modify_inventory(monkeypatch):
+    monkeypatch.setattr(main_module, "user_from_token", lambda token: {
+        "id": "00000000-0000-0000-0000-000000000002", "username": "viewer",
+        "display_name": "Consulta", "role": "viewer", "active": True, "token_version": 1,
+    })
+    response = client.post("/api/v1/network/engineering/assets", json={
+        "code": "CEO-TEST", "name": "CEO teste", "asset_type": "CEO",
+        "geometry": {"type": "Point", "coordinates": [-46.5, -23.4]},
+    }, headers=AUTH_HEADERS)
+    assert response.status_code == 403
+
+
+def test_password_hash_is_salted_and_verifiable():
+    password = "Senha-Forte-2026!"
+    first = auth_module.hash_password(password)
+    second = auth_module.hash_password(password)
+    assert first != second
+    assert auth_module.verify_password(password, first)
+    assert not auth_module.verify_password("senha-incorreta", first)
