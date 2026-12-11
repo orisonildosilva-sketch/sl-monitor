@@ -150,7 +150,6 @@ def test_delete_route_never_claims_success_without_database(monkeypatch):
     ("item", "host_id", "endpoint", "message"),
     [
         ({"itemid": "1", "hostid": "host-a", "name": "SFP RX Power", "units": "dBm"}, "host-b", "A", "não pertence"),
-        ({"itemid": "1", "hostid": "host-a", "name": "SFP RX Power", "units": "dBm"}, "host-a", "A", "não pertence"),
     ],
 )
 def test_optical_rx_item_must_belong_to_expected_zabbix_host(item, host_id, endpoint, message):
