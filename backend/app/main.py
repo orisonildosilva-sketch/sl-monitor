@@ -820,10 +820,60 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
                     "ifinerrors", "ifouterrors", "ifindiscards", "ifoutdiscards", "crc",
                     "interface errors", "interface discards")
                 for item in items:
+                    device_id = host_to_device.get(str(item.get("hostid", "")))
+                    counter_info = _zabbix_counter_info(item)
+                    if counter_info and device_id:
+                        raw_counter = item.get("lastvalue")
+                        item_id = str(item.get("itemid") or item.get("key_") or "")[:100]
+                        try:
+                            decimal_counter = Decimal(str(raw_counter).strip())
+                            if not decimal_counter.is_finite() or decimal_counter != decimal_counter.to_integral_value():
+                                continue
+                            counter_value = int(decimal_counter)
+                        except (TypeError, ValueError, ArithmeticError):
+                            continue
+                        counter_bits = int(counter_info["counter_bits"])
+                        if counter_value < 0 or counter_value >= (1 << counter_bits) or not item_id:
+                            continue
+                        try:
+                            counter_time = datetime.fromtimestamp(
+                                int(item.get("lastclock") or received_at.timestamp()), tz=timezone.utc
+                            )
+                        except (TypeError, ValueError, OSError, OverflowError):
+                            counter_time = received_at
+                        port_row = conn.execute(
+                            "SELECT id FROM device_ports WHERE device_id=%s AND if_index=%s",
+                            (device_id, counter_info["if_index"])
+                        ).fetchone()
+                        previous = conn.execute("""SELECT counter_value,counter_bits,observed_at
+                            FROM interface_traffic_samples
+                            WHERE device_id=%s AND zabbix_itemid=%s
+                            ORDER BY observed_at DESC,id DESC LIMIT 1""",
+                            (device_id, item_id)).fetchone()
+                        rate_bps = None
+                        rate_status = "WARMUP"
+                        if previous:
+                            if int(previous["counter_bits"]) != counter_bits:
+                                rate_status = "RESET"
+                            else:
+                                rate_bps, rate_status = _calculate_counter_rate(
+                                    int(previous["counter_value"]), counter_value,
+                                    previous["observed_at"], counter_time, counter_bits
+                                )
+                        conn.execute("""INSERT INTO interface_traffic_samples
+                            (device_id,port_id,zabbix_itemid,if_index,direction,counter_bits,
+                             counter_value,rate_bps,rate_status,observed_at)
+                            VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
+                            ON CONFLICT(device_id,zabbix_itemid,observed_at) DO NOTHING""",
+                            (device_id, str(port_row["id"]) if port_row else None, item_id,
+                             counter_info["if_index"], counter_info["direction"], counter_bits,
+                             counter_value, rate_bps, rate_status, counter_time))
+                        # Contadores brutos são guardados na tabela exata; não converter para float.
+                        continue
+
                     label = (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
                     if not any(term in label for term in history_terms):
                         continue
-                    device_id = host_to_device.get(str(item.get("hostid", "")))
                     raw_value = item.get("lastvalue")
                     if not device_id or raw_value is None or raw_value == "":
                         continue
