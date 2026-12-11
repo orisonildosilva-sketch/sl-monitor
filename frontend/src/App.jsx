@@ -639,8 +639,8 @@ function DeviceResourcePanel() {
       </div>}
       {section==='ports'&&<div style={{marginTop:16}}>
         <div className="panel-head"><div><h3>Inventário de portas</h3><p>Portas cadastradas no SL Monitor. Estados desconhecidos não são presumidos.</p></div></div>
-        {ports.length?<div className="bb-table-wrap"><table className="bb-table"><thead><tr><th>Porta</th><th>Descrição</th><th>Admin.</th><th>Oper.</th><th>Velocidade</th><th>Duplex</th><th>Índice SNMP</th></tr></thead><tbody>
-          {ports.map((p,i)=><tr key={p.id||i}><td><b>{p.port_name}</b></td><td>{p.description||'—'}</td><td>{p.admin_status||'UNKNOWN'}</td><td><b>{p.oper_status||'UNKNOWN'}</b></td><td>{fmtSpeed(p.speed_bps)}</td><td>{p.duplex||'—'}</td><td>{p.if_index??'—'}</td></tr>)}
+        {ports.length?<div className="bb-table-wrap"><table className="bb-table"><thead><tr><th>Porta</th><th>Descrição</th><th>Admin.</th><th>Oper.</th><th>Velocidade</th><th>Duplex</th><th>Índice SNMP</th><th>MAC</th><th>Item RX</th><th>Item TX</th></tr></thead><tbody>
+          {ports.map((p,i)=><tr key={p.id||i}><td><b>{p.port_name}</b></td><td>{p.description||'—'}</td><td>{p.admin_status||'UNKNOWN'}</td><td><b>{p.oper_status||'UNKNOWN'}</b></td><td>{fmtSpeed(p.speed_bps)}</td><td>{p.duplex||'—'}</td><td>{p.if_index??'—'}</td><td>{p.mac_address||'—'}</td><td>{p.zabbix_item_rx||'Não associado'}</td><td>{p.zabbix_item_tx||'Não associado'}</td></tr>)}
         </tbody></table></div>:<p className="module-message">Nenhuma porta cadastrada para este switch. O próximo passo é sincronizar a descoberta SNMP/LLDP e associar os índices das interfaces.</p>}
       </div>}
       {section==='traffic'&&<div style={{marginTop:16}}>
@@ -1147,7 +1147,7 @@ export default function App() {
               <td><span className={'state-pill ' + (active ? 'enabled' : 'disabled')}>{active ? 'Habilitado' : 'Desabilitado'}</span></td><td><span className="interface-state">{interfaceState(host)}</span></td>
             </tr>;
           })}
-          {!filteredHosts.length && <tr><td colSpan="6" className="empty-state">{hosts.length ? 'Nenhum equipamento corresponde à pesquisa.' : 'Aguardando dados do conector local...'}</td></tr>}</tbody>
+          {!filteredHosts.length && <tr><td colSpan="9" className="empty-state">{hosts.length ? 'Nenhum equipamento corresponde à pesquisa.' : 'Aguardando dados do conector local...'}</td></tr>}</tbody>
         </table></div>
         <div className="table-foot"><span>Exibindo {filteredHosts.length} equipamentos</span><span>Fonte: Zabbix {summary?.source_version || '4.4.10'} via conector local</span></div>
       </section>
