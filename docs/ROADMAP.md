@@ -9,6 +9,7 @@ Regra: não publicar em `main` nem alterar o ambiente de produção sem autoriza
 - [x] Branch `develop` separada da `main`.
 - [x] Backend FastAPI, frontend React/Vite e PostgreSQL/PostGIS.
 - [x] Workflows de CI e testes automatizados definidos.
+- [x] Script PowerShell para executar testes backend e build frontend localmente em Windows, sem usar produção.
 - [ ] Execução confirmada dos testes: os runners do GitHub Actions estão encerrando os jobs antes de iniciar qualquer etapa (`runner_id=0`, sem steps).
 
 ## Fase 2 — Inventário e engenharia
