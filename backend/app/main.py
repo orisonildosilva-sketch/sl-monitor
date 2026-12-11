@@ -328,8 +328,8 @@ def _zabbix_interface_index(item: dict) -> int | None:
     import re
     key = str(item.get("key_") or "")
     patterns = (
-        r"net\.if\.(?:in|out|name|status|speed|alias|physaddress)\[[^]]*?[.,](\d+)\]$",
-        r"if(?:In|Out|HCIn|HCOut|Descr|Name|Alias|OperStatus|AdminStatus|HighSpeed|PhysAddress)\.(\d+)$",
+        r"net\.if\.(?:in|out|name|descr|status|speed|alias|physaddress)\[[^]]*?[.,](\d+)\]$",
+        r"if(?:In|Out|HCIn|HCOut|Descr|Name|Alias|OperStatus|AdminStatus|HighSpeed|Speed|PhysAddress)\.(\d+)$",
     )
     for pattern in patterns:
         match = re.search(pattern, key, re.IGNORECASE)
@@ -363,10 +363,10 @@ def _discover_zabbix_switch_ports(conn, device_id: str, items: list[dict]) -> di
             row["alias"] = value[:500]
         elif any(token in key for token in ("ifphysaddress", "physaddress")) and value:
             row["mac"] = value
+        elif "ifadminstatus" in key and value:
+            row["admin"] = value
         elif any(token in key for token in ("ifoperstatus", "net.if.status")) and value:
             row["oper"] = value
-        elif any(token in key for token in ("ifadminstatus",)) and value:
-            row["admin"] = value
         elif any(token in key for token in ("ifhighspeed", "net.if.speed")) and value:
             row["speed"] = value
         if "net.if.in" in key or "ifhcinoctets" in key or "ifinoctets" in key:
@@ -385,7 +385,7 @@ def _discover_zabbix_switch_ports(conn, device_id: str, items: list[dict]) -> di
         description = data.get("alias") or data.get("if_descr") or data.get("title_name")
         def status(value):
             v = str(value or "").strip().lower()
-            return "UP" if v in ("1", "up", "1.0") else "DOWN" if v in ("2", "down", "2.0") else "UNKNOWN"
+            return "UP" if v in ("1", "up", "1.0") else "DOWN" if v in ("2", "6", "7", "down", "6.0", "7.0") else "DORMANT" if v in ("5", "dormant", "5.0") else "UNKNOWN"
         try:
             speed_raw = float(str(data.get("speed") or ""))
             speed_bps = int(speed_raw * (1_000_000 if speed_raw < 100000 else 1))
