@@ -463,10 +463,9 @@ def _zabbix_counter_info(item: dict) -> dict | None:
     """Reconhece somente os contadores IF-MIB de octetos com largura conhecida."""
     key = str(item.get("key_") or "")
     lowered = key.lower()
-    if "ifhcinOctets".lower() in lowered:
-        direction = "RX" if "ifhcinOctets".lower() in lowered else "TX"
-        bits = 64
-    elif "ifhcoutOctets".lower() in lowered:
+    if "ifhcinoctets" in lowered:
+        direction, bits = "RX", 64
+    elif "ifhcoutoctets" in lowered:
         direction, bits = "TX", 64
     elif "ifinoctets" in lowered:
         direction, bits = "RX", 32
