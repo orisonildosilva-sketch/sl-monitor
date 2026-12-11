@@ -36,9 +36,11 @@ Regra: não publicar em `main` nem alterar o ambiente de produção sem autoriza
 - [x] Central NOC de alarmes com filtros de ativos/abertos/reconhecidos/resolvidos e vínculo com equipamento quando confirmado.
 - [x] KPIs do dashboard ligados às tabelas de enlaces e eventos; sem banco, o valor fica indisponível em vez de zero.
 - [x] Converter para Mbps itens cuja unidade Zabbix identifica explicitamente bps/kbps/mbps/gbps ou bytes por segundo.
-- [ ] Calcular taxa a partir de contadores SNMP brutos (ifIn/ifOutOctets), com precisão para 64 bits, intervalo válido, rollover e detecção de reset.
+- [x] Calcular taxa a partir de contadores IF-MIB ifIn/ifOutOctets e ifHCIn/ifHCOutOctets, com precisão inteira, janela máxima de 5 minutos, rollover plausível e detecção de reset.
+- [ ] Validar as taxas calculadas contra tráfego real de switches e os intervalos de coleta do template Zabbix.
 - [x] Política central de autenticação Bearer, perfis admin/operador/consulta, auditoria, bloqueio de tentativas e invalidação de sessões nas rotas protegidas.
-- [ ] Configurar as variáveis de bootstrap do administrador no serviço API da Railway DEV e validar o primeiro login.
+- [x] Configurar as variáveis privadas de bootstrap do administrador no serviço API da Railway DEV.
+- [ ] Validar o primeiro login e a troca de senha no navegador da DEV.
 - [ ] Unificar definitivamente os cadastros legados e os ativos geográficos, evitando duplicidade de POPs, cabos e enlaces.
 - [ ] Teste de aceitação ponta a ponta com dados reais do conector, sem comandos de configuração nos equipamentos.
 
