@@ -978,6 +978,101 @@ function ManualBackupPanel() {
   </section>;
 }
 
+function LoginScreen({ onLogin }) {
+  const [username,setUsername]=useState('');
+  const [password,setPassword]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const [status,setStatus]=useState(null);
+  useEffect(()=>{
+    let alive=true;
+    apiFetch(API+'/api/v1/auth/status').then(r=>r.json()).then(data=>{if(alive)setStatus(data);})
+      .catch(()=>{if(alive)setStatus({ready:false,message:'Não foi possível consultar a configuração de autenticação.'});});
+    return ()=>{alive=false;};
+  },[]);
+  async function submit(event){
+    event.preventDefault();setBusy(true);setError('');
+    try{
+      const response=await apiFetch(API+'/api/v1/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+      const payload=await response.json();
+      if(!response.ok)throw new Error(payload.detail||'Não foi possível entrar.');
+      onLogin(payload);
+    }catch(err){setError(err.message||'Falha no login.');}
+    finally{setBusy(false);}
+  }
+  return <div style={{minHeight:'100vh',display:'grid',placeItems:'center',padding:24,background:'var(--bg,#f3f6fa)'}}>
+    <form onSubmit={submit} className="panel" style={{width:'min(100%,430px)',padding:28,boxShadow:'0 16px 48px rgba(15,35,60,.12)'}}>
+      <div className="brand" style={{marginBottom:24,color:'var(--text,#152238)'}}><div className="brand-mark"><Activity size={27}/></div><div><b>SL MONITOR</b><span style={{display:'block',fontSize:11,opacity:.65}}>ACESSO SEGURO • SEM LIMITE TELECOM</span></div></div>
+      <h2 style={{margin:'0 0 6px'}}>Entrar no sistema</h2>
+      <p className="module-message">Use seu usuário e senha cadastrados pelo administrador.</p>
+      {!status?.ready&&<div className="error-banner" style={{margin:'16px 0'}}><AlertTriangle size={17}/><span>{status?.message||'A autenticação ainda não está configurada no servidor DEV.'}</span></div>}
+      <label className="import-field" style={{display:'block',marginTop:18}}>Usuário<input autoComplete="username" value={username} onChange={e=>setUsername(e.target.value)} required minLength={3} maxLength={40} style={{width:'100%'}}/></label>
+      <label className="import-field" style={{display:'block',marginTop:14}}>Senha<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required style={{width:'100%'}}/></label>
+      {error&&<div className="error-banner" style={{marginTop:14}}><AlertTriangle size={16}/>{error}</div>}
+      <button className="refresh" type="submit" disabled={busy||!status?.ready} style={{width:'100%',justifyContent:'center',marginTop:20}}>{busy?'Validando acesso...':'Entrar'}</button>
+      <p className="module-message" style={{marginTop:18,fontSize:12}}>Acesso protegido. Após cinco tentativas inválidas, a conta fica temporariamente bloqueada.</p>
+    </form>
+  </div>;
+}
+
+function UsersPanel({ currentUser }) {
+  const [items,setItems]=useState([]);
+  const [username,setUsername]=useState('');
+  const [displayName,setDisplayName]=useState('');
+  const [password,setPassword]=useState('');
+  const [role,setRole]=useState('operator');
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState('');
+  const [notice,setNotice]=useState('');
+  const [reload,setReload]=useState(0);
+  useEffect(()=>{
+    let alive=true;
+    apiFetch(API+'/api/v1/auth/users').then(async r=>{const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao listar usuários.');if(alive)setItems(p.items||[]);})
+      .catch(e=>{if(alive)setError(e.message||'Falha ao carregar usuários.');});
+    return ()=>{alive=false;};
+  },[reload]);
+  async function create(event){
+    event.preventDefault();setBusy(true);setError('');setNotice('');
+    try{
+      const r=await apiFetch(API+'/api/v1/auth/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,display_name:displayName,password,role})});
+      const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao criar usuário.');
+      setUsername('');setDisplayName('');setPassword('');setRole('operator');setNotice('Usuário criado. Oriente o colaborador a manter a senha em sigilo.');setReload(x=>x+1);
+    }catch(e){setError(e.message||'Falha ao criar usuário.');}
+    finally{setBusy(false);}
+  }
+  async function update(id,patch){
+    setError('');setNotice('');
+    try{
+      const r=await apiFetch(API+'/api/v1/auth/users/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)});
+      const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao atualizar usuário.');
+      setNotice('Permissões atualizadas. As sessões anteriores desse usuário foram invalidadas.');setReload(x=>x+1);
+    }catch(e){setError(e.message||'Falha ao atualizar usuário.');}
+  }
+  const roles={admin:'Administrador',operator:'Operador',viewer:'Consulta'};
+  return <section className="panel module-view">
+    <div className="panel-head"><div><h2>Usuários e permissões</h2><p>Administre quem pode consultar e operar o SL Monitor.</p></div><span className="tag">ADMINISTRAÇÃO</span></div>
+    <form className="import-tool" onSubmit={create} style={{alignItems:'end'}}>
+      <label className="import-field">Login<input value={username} onChange={e=>setUsername(e.target.value)} minLength={3} maxLength={40} pattern="[A-Za-z0-9._-]{3,40}" required placeholder="ex.: operador01"/></label>
+      <label className="import-field">Nome<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={100} required placeholder="Nome do colaborador"/></label>
+      <label className="import-field">Senha inicial<input type="password" autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} minLength={12} maxLength={128} required placeholder="Mínimo 12 caracteres"/></label>
+      <label className="import-field">Perfil<select value={role} onChange={e=>setRole(e.target.value)}><option value="operator">Operador</option><option value="viewer">Somente consulta</option><option value="admin">Administrador</option></select></label>
+      <button className="refresh import-button" type="submit" disabled={busy}>{busy?'Criando...':'Criar usuário'}</button>
+    </form>
+    {error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}
+    {notice&&<p className="module-message" role="status">{notice}</p>}
+    <div className="module-list">
+      {items.map(user=><div className="module-row" key={user.id} style={{gap:12,flexWrap:'wrap'}}>
+        <span style={{flex:1,minWidth:160}}><b>{user.display_name}</b><small style={{display:'block',opacity:.7}}>@{user.username} • {user.last_login_at?'Último acesso '+new Date(user.last_login_at).toLocaleString('pt-BR'):'Ainda não acessou'}</small></span>
+        <select value={user.role} disabled={user.id===currentUser.id} onChange={e=>update(user.id,{role:e.target.value})} aria-label={'Perfil de '+user.username}>{Object.entries(roles).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
+        <span className={'state-pill '+(user.active?'enabled':'disabled')}>{user.active?'Ativo':'Desativado'}</span>
+        <button className="refresh" type="button" disabled={user.id===currentUser.id} onClick={()=>update(user.id,{active:!user.active})}>{user.active?'Desativar':'Ativar'}</button>
+      </div>)}
+      {!items.length&&<p className="module-message">Nenhum usuário cadastrado.</p>}
+    </div>
+    <p className="module-message">Administrador: gerencia usuários e backup. Operador: consulta e altera inventário. Consulta: somente leitura. Senhas são armazenadas com PBKDF2 e não podem ser visualizadas.</p>
+  </section>;
+}
+
 export default function App() {
   const [summary, setSummary] = useState(null);
   const [zabbix, setZabbix] = useState(null);
