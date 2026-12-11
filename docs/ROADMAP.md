@@ -22,6 +22,7 @@ Regra: não publicar em `main` nem alterar o ambiente de produção sem autoriza
 
 ## Fase 3 — Integração Zabbix
 - [x] Cliente JSON-RPC e conector local compatíveis com o ambiente Zabbix 4.4.10.
+- [x] Script PowerShell para gerar executável autocontido do conector Windows x64 com .NET 8 SDK.
 - [x] Importação de hosts e descoberta de portas por itens SNMP/ifIndex.
 - [x] Coleta e histórico de métricas numéricas recebidas do Zabbix.
 - [x] Associação conservadora de tráfego e telemetria óptica às portas físicas.
