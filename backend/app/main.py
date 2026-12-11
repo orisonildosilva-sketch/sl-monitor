@@ -692,10 +692,13 @@ def device_interface_traffic(device_id: str, hours: int = Query(default=24, ge=1
         rows = conn.execute("""SELECT latest.id,latest.port_id,p.port_name,latest.if_index,
             latest.zabbix_itemid,latest.direction,latest.counter_bits,
             latest.counter_value::text AS counter_value,
-            latest.rate_bps,
-            CASE WHEN latest.rate_bps IS NOT NULL
+            CASE WHEN latest.observed_at < now()-interval '5 minutes' THEN NULL
+                 ELSE latest.rate_bps END AS rate_bps,
+            CASE WHEN latest.observed_at >= now()-interval '5 minutes' AND latest.rate_bps IS NOT NULL
               THEN latest.rate_bps/1000000 ELSE NULL END AS rate_mbps,
-            latest.rate_status,latest.observed_at
+            CASE WHEN latest.observed_at < now()-interval '5 minutes' AND latest.rate_status='VALID'
+                 THEN 'STALE' ELSE latest.rate_status END AS rate_status,
+            latest.observed_at
           FROM (
             SELECT DISTINCT ON (zabbix_itemid) *
             FROM interface_traffic_samples
