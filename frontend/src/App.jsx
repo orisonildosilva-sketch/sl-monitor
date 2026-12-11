@@ -880,6 +880,8 @@ function ManualBackupPanel() {
     } finally { setHistoryLoading(false); }
   }
 
+  useEffect(()=>{loadHistory();},[]);
+
   async function createBackup() {
     setBusy(true); setMessage('');
     try {
