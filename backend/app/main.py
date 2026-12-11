@@ -8,7 +8,8 @@ import zipfile
 import base64
 from decimal import Decimal
 from uuid import UUID
-from fastapi.responses import StreamingResponse
+from fastapi.responses import StreamingResponse, JSONResponse
+from starlette.concurrency import run_in_threadpool
 from psycopg import sql
 from fastapi import FastAPI, File, Form, Header, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
@@ -17,6 +18,7 @@ from app.zabbix import ZabbixClient, ZabbixError
 from app.network import router as network_router
 from app.network_engineering import router as engineering_router
 from app.db import apply_network_schema, connection
+from app.auth import router as auth_router, user_from_token, bootstrap_admin
 from psycopg.types.json import Jsonb
 
 logger = logging.getLogger(__name__)
@@ -25,14 +27,43 @@ app = FastAPI(title="SL Monitor API", version="0.5.0",
               description="API de inventário, documentação e engenharia geográfica da rede Sem Limite Telecom.")
 app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in os.getenv("FRONTEND_ORIGIN", "").split(",") if origin.strip()], allow_credentials=True,
                    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type", "X-Connector-Key", "X-Backup-Token"])
+app.include_router(auth_router)
 app.include_router(network_router)
 app.include_router(engineering_router)
+
+
+@app.middleware("http")
+async def require_authenticated_api(request, call_next):
+    path = request.url.path
+    if not path.startswith("/api/v1/") or request.method == "OPTIONS":
+        return await call_next(request)
+    if path in ("/api/v1/auth/status", "/api/v1/auth/login", "/api/v1/connector/report"):
+        return await call_next(request)
+    authorization = request.headers.get("Authorization", "")
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not token.strip():
+        return JSONResponse(status_code=401, content={"detail": "Faça login para acessar o SL Monitor."})
+    user = await run_in_threadpool(user_from_token, token.strip())
+    if not user:
+        return JSONResponse(status_code=401, content={"detail": "Sessão inválida ou expirada. Entre novamente."})
+    if request.method in ("POST", "PUT", "PATCH", "DELETE") and user["role"] == "viewer":
+        return JSONResponse(status_code=403, content={"detail": "Seu perfil possui acesso somente para consulta."})
+    admin_only = path.startswith("/api/v1/auth/users") or "backup" in path.lower()
+    if admin_only and user["role"] != "admin":
+        return JSONResponse(status_code=403, content={"detail": "Esta operação exige perfil administrador."})
+    request.state.auth_user = user
+    return await call_next(request)
+
 
 @app.on_event("startup")
 def initialize_network_database():
     global _latest_connector_report
     if os.getenv("DATABASE_URL"):
         apply_network_schema()
+        try:
+            bootstrap_admin()
+        except Exception as exc:
+            logger.exception("Falha ao preparar administrador inicial: %s", type(exc).__name__)
         try:
             # Backfill only CEO records without a code; never overwrite existing identifiers.
             with connection() as conn:
