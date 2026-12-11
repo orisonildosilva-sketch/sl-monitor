@@ -16,10 +16,6 @@ function TrafficHistoryPanel() {
   const [error,setError]=useState('');
   const [reload,setReload]=useState(0);
   useEffect(()=>{
-    const timer=setInterval(()=>setReload(value=>value+1),60000);
-    return ()=>clearInterval(timer);
-  },[]);
-  useEffect(()=>{
     let cancelled=false;
     async function load(){
       setLoading(true);setError('');
@@ -91,6 +87,10 @@ function EventsPanel() {
   const [error,setError]=useState('');
   const [updated,setUpdated]=useState(null);
   const [reload,setReload]=useState(0);
+  useEffect(()=>{
+    const timer=setInterval(()=>setReload(value=>value+1),60000);
+    return ()=>clearInterval(timer);
+  },[]);
   useEffect(()=>{
     let cancelled=false;
     async function load(){
