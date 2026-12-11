@@ -1,32 +1,56 @@
-# Roadmap
+# Roadmap — SL Monitor
+
+Última revisão: 11/12/2026  
+Branch de trabalho: `develop`  
+Regra: não publicar em `main` nem alterar o ambiente de produção sem autorização explícita.
 
 ## Fase 1 — Fundação
-- [x] Repositório privado
-- [x] Documentação de arquitetura e segurança
-- [x] CI inicial
-- [ ] Branch develop
-- [ ] Backend FastAPI e testes
-- [ ] Frontend React e dashboard inicial
+- [x] Repositório privado e documentação de arquitetura.
+- [x] Branch `develop` separada da `main`.
+- [x] Backend FastAPI, frontend React/Vite e PostgreSQL/PostGIS.
+- [x] Workflows de CI e testes automatizados definidos.
+- [ ] Execução confirmada dos testes: os runners do GitHub Actions estão encerrando os jobs antes de iniciar qualquer etapa (`runner_id=0`, sem steps).
 
-## Fase 2 — Inventário
-- [ ] Cadastro de POPs, equipamentos, portas e interfaces
-- [ ] Cadastro de cabos, fibras, DIO, caixas, fusões e rotas
-- [ ] Enlaces com ponta A/B e portas correspondentes
+## Fase 2 — Inventário e engenharia
+- [x] Cadastro de POPs, equipamentos, interfaces e portas.
+- [x] Inventário de cabos, fibras, DIO, caixas, fusões, splitters e enlaces ópticos.
+- [x] Importação e exportação KMZ/KML, desenho e edição de rotas no mapa.
+- [x] Topologia física com origem, destino, portas e fibras.
+- [x] Correção de compatibilidade entre tipos de ativos do backend e a constraint PostGIS.
+- [x] Capacidades de cabos até 288 FO aceitas pelo inventário; constraint da tabela legada alinhada até 288 FO.
 
 ## Fase 3 — Integração Zabbix
-- [ ] Cliente JSON-RPC compatível com Zabbix 4.4.10
-- [ ] Consultar hosts, interfaces, itens, triggers e eventos
-- [ ] Normalizar potência óptica, tráfego, erros e disponibilidade
-- [ ] Conector local com TLS e credenciais fora do Git
+- [x] Cliente JSON-RPC e conector local compatíveis com o ambiente Zabbix 4.4.10.
+- [x] Importação de hosts e descoberta de portas por itens SNMP/ifIndex.
+- [x] Coleta e histórico de métricas numéricas recebidas do Zabbix.
+- [x] Associação conservadora de tráfego e telemetria óptica às portas físicas.
+- [x] Diagnóstico SFP: RX/TX, temperatura, tensão e corrente de bias, quando os templates entregarem os itens.
+- [x] Persistência de itens de erros, descartes e CRC de interfaces, sem inventar valores.
+- [ ] Integração completa de triggers/eventos do Zabbix e histórico de queda/recuperação de hosts e interfaces.
+- [ ] Validar templates SNMP/DDM reais para MikroTik, Huawei e ZTE; métricas ausentes devem permanecer como indisponíveis.
 
-## Fase 4 — Operação
-- [ ] Mapa/topologia interativa
-- [ ] Histórico de queda e recuperação
-- [ ] Regras de confirmação para reduzir alarmes falsos
-- [ ] Auditoria e perfis de acesso
+## Fase 4 — Operação NOC
+- [x] Mapa/topologia e módulos de switches, portas, tráfego e SFP.
+- [x] Histórico de amostras numéricas e alarmes de enlaces ópticos por limites configurados.
+- [x] KPIs do dashboard ligados às tabelas de enlaces e eventos; sem banco, o valor fica indisponível em vez de zero.
+- [ ] Normalizar taxa de tráfego em Mbps a partir de amostras compatíveis e intervalos válidos, respeitando unidades e rollover de contadores.
+- [ ] Fechar política central de autenticação, perfis, permissões e auditoria para todas as rotas de escrita e administração.
+- [ ] Unificar definitivamente os cadastros legados e os ativos geográficos, evitando duplicidade de POPs, cabos e enlaces.
+- [ ] Teste de aceitação ponta a ponta com dados reais do conector, sem comandos de configuração nos equipamentos.
 
 ## Fase 5 — Publicação
-- [ ] Ambiente DEV hospedado
-- [ ] Testes de aceitação
-- [ ] Ambiente PROD separado
-- [ ] Deploy controlado após aprovação
+- [x] Ambiente DEV hospedado separadamente na Railway.
+- [x] Frontend e backend da DEV atualizados a partir da branch `develop`.
+- [x] Branch `main` preservada sem alterações nesta etapa.
+- [ ] Corrigir/normalizar disponibilidade dos runners do GitHub Actions e obter execução verde dos testes.
+- [ ] Validar operação contínua, alertas e backup/restauração no ambiente DEV.
+- [ ] Revisão de segurança e aprovação formal antes de qualquer publicação em produção.
+
+## Critérios para considerar o núcleo pronto
+1. CI executa testes backend e build frontend sem falhas.
+2. Banco aplica o schema de forma idempotente em uma base DEV de teste.
+3. Zabbix real fornece amostras de portas, contadores, erros e DDM para os modelos presentes na rede.
+4. Alarmes abrem, atualizam, reconhecem e resolvem com histórico consistente.
+5. Perfis e autenticação protegem todas as operações de escrita.
+6. Backup é validado e restauração testada em DEV.
+7. Produção permanece isolada até aprovação explícita.
