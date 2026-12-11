@@ -90,4 +90,4 @@ Entidades: sites, network_devices, device_ports, backbone_rings, backbone_links,
 
 ## Taxa de interface
 
-Unidades explicitamente informadas pelo Zabbix como bps/kbps/mbps/gbps ou bytes/s são convertidas para Mbps no painel. Contadores SNMP brutos (ifIn/ifOutOctets) não são apresentados como taxa até haver cálculo de delta com precisão de 64 bits, intervalo e rollover validados.
+Unidades explicitamente informadas pelo Zabbix como bps/kbps/mbps/gbps ou bytes/s são convertidas para Mbps no painel. Contadores IF-MIB `ifInOctets`/`ifOutOctets` (32 bits) e `ifHCInOctets`/`ifHCOutOctets` (64 bits) são armazenados como inteiros exatos em tabela própria. A taxa é calculada por delta de octetos × 8 / segundos, limitada a intervalos de até 5 minutos. Rollover só é aceito quando o contador anterior está acima de 75% do limite e o atual abaixo de 25%; outros recuos são marcados como reset. A primeira leitura fica em aquecimento e não exibe Mbps.
