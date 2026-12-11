@@ -106,6 +106,44 @@ sealed class ConnectorWorker : BackgroundService
                     _logger.LogWarning("Falha ao coletar eventos do Zabbix ({Type}).", ex.GetType().Name);
                 }
 
+                // Preserva problemas que começaram há mais de 24 horas: trigger.get
+                // fornece o último evento para triggers que continuam em estado de problema.
+                if (triggers.ValueKind == JsonValueKind.Array && events.ValueKind == JsonValueKind.Array)
+                {
+                    var mergedEvents = events.EnumerateArray().ToList();
+                    var knownEventIds = new HashSet<string>(mergedEvents
+                        .Where(x => x.TryGetProperty("eventid", out _))
+                        .Select(x => x.GetProperty("eventid").GetString() ?? ""));
+                    foreach (var trigger in triggers.EnumerateArray())
+                    {
+                        if (!trigger.TryGetProperty("value", out var triggerValue) ||
+                            triggerValue.GetString() != "1" ||
+                            !trigger.TryGetProperty("lastEvent", out var lastEvent) ||
+                            lastEvent.ValueKind != JsonValueKind.Object ||
+                            !lastEvent.TryGetProperty("eventid", out var lastEventId))
+                            continue;
+                        var eventId = lastEventId.GetString();
+                        if (string.IsNullOrWhiteSpace(eventId) || !knownEventIds.Add(eventId))
+                            continue;
+                        var triggerId = trigger.TryGetProperty("triggerid", out var idValue) ? idValue.GetString() : null;
+                        var clock = lastEvent.TryGetProperty("clock", out var clockValue) ? clockValue.GetString() : null;
+                        var acknowledged = lastEvent.TryGetProperty("acknowledged", out var ackValue) ? ackValue.GetString() : "0";
+                        var severity = trigger.TryGetProperty("priority", out var priorityValue) ? priorityValue.GetString() : "0";
+                        var name = trigger.TryGetProperty("description", out var descriptionValue) ? descriptionValue.GetString() : "Problema ativo no Zabbix";
+                        mergedEvents.Add(JsonSerializer.SerializeToElement(new Dictionary<string, object?>
+                        {
+                            ["eventid"] = eventId,
+                            ["objectid"] = triggerId,
+                            ["clock"] = clock,
+                            ["value"] = "1",
+                            ["acknowledged"] = acknowledged,
+                            ["severity"] = severity,
+                            ["name"] = name
+                        }));
+                    }
+                    events = JsonDocument.Parse(JsonSerializer.Serialize(mergedEvents)).RootElement.Clone();
+                }
+
                 var report = new { agent_version = "0.3.0", zabbix_version = version?.GetString() ?? "unknown",
                     hosts = hosts ?? JsonDocument.Parse("[]").RootElement, items, triggers, events };
                 using var request = new HttpRequestMessage(HttpMethod.Post, apiBase + "/api/v1/connector/report");
