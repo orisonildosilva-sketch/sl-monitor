@@ -75,6 +75,7 @@ Entidades: sites, network_devices, device_ports, backbone_rings, backbone_links,
 - Limites RX são específicos por ponta e devem ser preenchidos conforme a ficha técnica do módulo e o orçamento óptico do enlace. Não há limites universais pré-configurados.
 - Alarmes de RX degradado/crítico são persistidos, reconhecidos e encerrados quando há recuperação confirmada. A ausência de leitura não encerra alarme.
 - Histórico numérico inclui métricas DDM/laser e associa à porta quando a identificação é inequívoca.
+- Itens de erros de entrada/saída, descartes e CRC de interfaces também são classificados no painel e persistidos no histórico quando o template Zabbix os fornece.
 - Campos adicionais de itemid TX, temperatura, tensão e corrente são adicionados por ALTER TABLE ... ADD COLUMN IF NOT EXISTS, sem apagar dados existentes.
 
 ### Requisitos dos templates SNMP
