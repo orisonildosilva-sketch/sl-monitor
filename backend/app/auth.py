@@ -171,10 +171,14 @@ def auth_status():
         except Exception:
             configured = False
     ready = configured and users > 0
+    message = None if ready else (
+        "Nenhum usuário administrador ativo foi encontrado. Confira o bootstrap SLM_ADMIN_USERNAME/SLM_ADMIN_PASSWORD na API DEV."
+        if configured else
+        "Configure DATABASE_URL, SLM_AUTH_SECRET (32 bytes ou mais), SLM_ADMIN_USERNAME e SLM_ADMIN_PASSWORD na API DEV."
+    )
     return {"ready": ready, "active_users": users,
             "bootstrap_required": configured and users == 0,
-            "message": None if ready else
-                "Configure DATABASE_URL, SLM_AUTH_SECRET (32 bytes ou mais), SLM_ADMIN_USERNAME e SLM_ADMIN_PASSWORD na API DEV."}
+            "message": message}
 
 
 @router.post("/login")
