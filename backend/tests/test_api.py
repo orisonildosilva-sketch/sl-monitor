@@ -383,3 +383,33 @@ def test_password_hash_is_salted_and_verifiable():
     assert first != second
     assert auth_module.verify_password(password, first)
     assert not auth_module.verify_password("senha-incorreta", first)
+
+
+
+def test_auth_status_is_public_and_never_returns_secrets(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("SLM_AUTH_SECRET", raising=False)
+    response = client.get("/api/v1/auth/status")
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["ready"] is False
+    assert "SLM_AUTH_SECRET" in payload["message"]
+    assert "password" not in payload
+
+
+def test_viewer_cannot_manage_users(monkeypatch):
+    monkeypatch.setattr(main_module, "user_from_token", lambda token: {
+        "id": "00000000-0000-0000-0000-000000000002", "username": "viewer",
+        "display_name": "Consulta", "role": "viewer", "active": True, "token_version": 1,
+    })
+    response = client.get("/api/v1/auth/users", headers=AUTH_HEADERS)
+    assert response.status_code == 403
+
+
+def test_openapi_includes_authentication_and_password_routes():
+    paths = client.get("/openapi.json").json()["paths"]
+    assert "/api/v1/auth/login" in paths
+    assert "/api/v1/auth/me" in paths
+    assert "/api/v1/auth/change-password" in paths
+    assert "/api/v1/auth/users" in paths
+    assert "/api/v1/auth/audit" in paths
