@@ -96,6 +96,16 @@ def user_from_token(token: str) -> dict | None:
         return None
 
 
+def _audit(conn, username: str | None, action: str, success: bool, request: Request, details: str | None = None) -> None:
+    source_ip = None
+    if request.client:
+        candidate = request.client.host
+        if candidate and re.fullmatch(r"[0-9A-Fa-f:.]+", candidate):
+            source_ip = candidate
+    conn.execute("""INSERT INTO auth_audit_log(username,action,success,source_ip,details)
+        VALUES(%s,%s,%s,%s,%s)""", (username, action, success, source_ip, details))
+
+
 def bootstrap_admin() -> None:
     username = os.getenv("SLM_ADMIN_USERNAME", "").strip()
     password = os.getenv("SLM_ADMIN_PASSWORD", "")
@@ -161,6 +171,7 @@ def login(data: LoginIn, request: Request):
     user = None
     failure = "Usuário ou senha inválidos."
     locked = False
+    valid = False
     with connection() as conn:
         user = conn.execute("""SELECT id,username,display_name,password_hash,role,active,
             token_version,failed_login_attempts,locked_until
@@ -176,11 +187,14 @@ def login(data: LoginIn, request: Request):
                     THEN now()+interval '15 minutes' ELSE locked_until END
                 WHERE id=%s""", (user["id"],))
         else:
+            valid = True
             conn.execute("""UPDATE app_users SET failed_login_attempts=0,
                 locked_until=NULL,last_login_at=now() WHERE id=%s""", (user["id"],))
+        _audit(conn, data.username.strip(), "LOGIN", valid, request,
+               "Conta temporariamente bloqueada." if locked else None)
     if locked:
         raise HTTPException(429, "Conta temporariamente bloqueada após tentativas inválidas. Tente novamente em 15 minutos.")
-    if not user or not user["active"] or not verify_password(data.password, user["password_hash"]):
+    if not valid or not user:
         raise HTTPException(401, failure)
     profile = {"id": str(user["id"]), "username": user["username"],
                "display_name": user["display_name"], "role": user["role"],
@@ -188,7 +202,6 @@ def login(data: LoginIn, request: Request):
     return {"access_token": issue_token(profile), "token_type": "bearer",
             "expires_in": TOKEN_TTL_SECONDS,
             "user": {k: profile[k] for k in ("id", "username", "display_name", "role")}}
-
 
 @router.get("/me")
 def current_user(request: Request):
