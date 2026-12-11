@@ -182,7 +182,9 @@ async def load_google_earth_reference(file: UploadFile = File(...)):
 def list_assets():
     guard()
     with connection() as conn:
-        rows = conn.execute("""SELECT id,code,name,asset_type,properties,
+        rows = conn.execute("""SELECT id,code,name,asset_type,properties,site_id,device_id,
+            fiber_inventory_cable_id,fiber_route_cable_id,splice_box_id,splitter_id,
+            backbone_link_id,optical_link_id,
             ST_AsGeoJSON(geom)::json AS geometry, created_at, updated_at
             FROM network_map_assets ORDER BY name""").fetchall()
     return {"items": [dict(row) for row in rows]}
@@ -203,7 +205,7 @@ def inventory_reconciliation():
         assets = conn.execute("""SELECT id,code,name,asset_type,site_id,device_id,
             fiber_inventory_cable_id,fiber_route_cable_id,splice_box_id,splitter_id,
             backbone_link_id,optical_link_id
-            FROM network_map_assets ORDER BY asset_type,name""").fetchall()
+            FROM network_map_assets ORDER BY asset_type,name LIMIT 1000""").fetchall()
         sites = conn.execute("SELECT id,code,name FROM sites ORDER BY name").fetchall()
         devices = conn.execute("SELECT id,hostname AS code,display_name AS name,device_type FROM network_devices ORDER BY display_name").fetchall()
         inventory_cables = conn.execute("SELECT id,code,name FROM fiber_inventory_cables ORDER BY name").fetchall()
@@ -243,7 +245,7 @@ def inventory_reconciliation():
             continue
         candidates = []
         for entity_type, records in candidate_map.get(item["asset_type"], []):
-            for record in records:
+            for record in records[:200]:
                 candidates.append({"entity_type": entity_type, "id": str(record["id"]),
                                    "code": record["code"], "name": record["name"]})
         pending.append({"id": str(item["id"]), "code": item["code"], "name": item["name"],
