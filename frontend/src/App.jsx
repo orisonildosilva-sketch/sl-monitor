@@ -14,6 +14,7 @@ function TrafficHistoryPanel() {
   const [selected,setSelected]=useState('');
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState('');
+  const [reload,setReload]=useState(0);
   useEffect(()=>{
     let cancelled=false;
     async function load(){
@@ -33,7 +34,7 @@ function TrafficHistoryPanel() {
     }
     load();
     return ()=>{cancelled=true;};
-  },[hours]);
+  },[hours,reload]);
   const groups=useMemo(()=>{
     const map=new Map();
     items.forEach(item=>{
@@ -58,7 +59,7 @@ function TrafficHistoryPanel() {
     <div className="import-tool">
       <label className="import-field">Período<select value={hours} onChange={e=>setHours(e.target.value)}><option value="6">Últimas 6 horas</option><option value="24">Últimas 24 horas</option><option value="72">Últimos 3 dias</option><option value="168">Últimos 7 dias</option><option value="720">Últimos 30 dias</option></select></label>
       <label className="import-field">Equipamento / métrica<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Selecione uma métrica</option>{groups.map(group=><option key={group.key} value={group.key}>{group.label}</option>)}</select></label>
-      <button className="refresh import-button" type="button" onClick={()=>setHours(value=>String(value))} disabled={loading}><RefreshCw size={15} className={loading?'spin':''}/> Atualizar</button>
+      <button className="refresh import-button" type="button" onClick={()=>setReload(value=>value+1)} disabled={loading}><RefreshCw size={15} className={loading?'spin':''}/> Atualizar</button>
     </div>
     {error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}
     {loading&&<p className="module-message">Consultando amostras históricas...</p>}
