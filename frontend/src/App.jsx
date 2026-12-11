@@ -665,7 +665,7 @@ function DeviceResourcePanel() {
     const n=Number(item?.lastvalue);
     if(!Number.isFinite(n))return null;
     const raw=String(item?.units||'').trim();
-    const unit=raw.toLowerCase().replace(/\\s/g,'');
+    const unit=raw.toLowerCase().replace(/\s/g,'');
     if(['bps','bit/s','bits/s'].includes(unit))return n/1e6;
     if(['kbps','kbit/s','kbits/s'].includes(unit))return n/1e3;
     if(['mbps','mbit/s','mbits/s'].includes(unit))return n;
