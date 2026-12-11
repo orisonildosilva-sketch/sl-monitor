@@ -1,3 +1,4 @@
+import { apiFetch } from './api.js';
 import React, { useEffect, useRef, useState } from 'react';
 import BackboneDocumentation from './BackboneDocumentation.jsx';
 import { loadGoogleMaps } from './googleMapsLoader.js';
@@ -75,12 +76,12 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
 
   async function loadData(){
     try {
-      const [a,d,fc,sb,fu,cp,ol,os,od,ot,zh,fms,mp]=await Promise.all([fetch(API+'/api/v1/network/engineering/assets'),fetch(API+'/api/v1/network/engineering/documents'),fetch(API+'/api/v1/network/engineering/fiber/cables'),fetch(API+'/api/v1/network/engineering/fiber/boxes'),fetch(API+'/api/v1/network/engineering/fiber/fusions'),fetch(API+'/api/v1/network/engineering/fiber/ceo-plans'),fetch(API+'/api/v1/network/engineering/fiber/optical-links'),fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/devices'),fetch(API+'/api/v1/integrations/zabbix/optical-items'),fetch(API+'/api/v1/integrations/zabbix/hosts'),fetch(API+'/api/v1/network/engineering/fiber/monitoring/status'),fetch(API+'/api/v1/integrations/zabbix/mpls-pe-candidates')]);
+      const [a,d,fc,sb,fu,cp,ol,os,od,ot,zh,fms,mp]=await Promise.all([apiFetch(API+'/api/v1/network/engineering/assets'),apiFetch(API+'/api/v1/network/engineering/documents'),apiFetch(API+'/api/v1/network/engineering/fiber/cables'),apiFetch(API+'/api/v1/network/engineering/fiber/boxes'),apiFetch(API+'/api/v1/network/engineering/fiber/fusions'),apiFetch(API+'/api/v1/network/engineering/fiber/ceo-plans'),apiFetch(API+'/api/v1/network/engineering/fiber/optical-links'),apiFetch(API+'/api/v1/network/sites'),apiFetch(API+'/api/v1/network/devices'),apiFetch(API+'/api/v1/integrations/zabbix/optical-items'),apiFetch(API+'/api/v1/integrations/zabbix/hosts'),apiFetch(API+'/api/v1/network/engineering/fiber/monitoring/status'),apiFetch(API+'/api/v1/integrations/zabbix/mpls-pe-candidates')]);
       const aj=await a.json(), dj=await d.json();
       if(!a.ok) throw new Error(aj.detail||'Falha ao carregar elementos.');
       setAssets(aj.items||[]); setDocs(dj.items||[]); setDioRecords((dj.items||[]).filter(x=>x.document_type==='GENERAL'&&x.data?.kind==='DIO_INVENTORY'));
       const [fcj,sbj,fuj,cpj,olj,osj,odj,otj,zhj,fmsj,mpj]=await Promise.all([fc.json(),sb.json(),fu.json(),cp.json(),ol.json(),os.json(),od.json(),ot.json(),zh.json(),fms.json(),mp.ok?mp.json():Promise.resolve({items:[]})]);
-      setMplsCandidates((mpj.items||[]).filter(x=>x.registered&&x.inventory?.id));const tr=await fetch(API+'/api/v1/network/engineering/topology/connections');if(tr.ok){const tj=await tr.json();setTopologyConnections(tj.items||[]);}setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);setOpticalTelemetry(otj);setZabbixHosts(zhj.hosts||[]);setFiberMonitorStatuses(fmsj.items||[]);
+      setMplsCandidates((mpj.items||[]).filter(x=>x.registered&&x.inventory?.id));const tr=await apiFetch(API+'/api/v1/network/engineering/topology/connections');if(tr.ok){const tj=await tr.json();setTopologyConnections(tj.items||[]);}setFiberCables(fcj.items||[]);setSpliceBoxes(sbj.items||[]);setFusions(fuj.items||[]);setCeoPlans(cpj.items||[]);setOpticalLinks(olj.items||[]);setOpticalSites(osj.items||[]);setOpticalDevices(odj.items||[]);setOpticalTelemetry(otj);setZabbixHosts(zhj.hosts||[]);setFiberMonitorStatuses(fmsj.items||[]);
       // O redesenho do mapa fica centralizado no useEffect, que respeita os modos de edição/desenho.
     } catch(e){setError(e.message||'Falha ao consultar documentação.');}
   }
@@ -252,7 +253,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
                   if(duplicate){setError('Este ID já está em uso. Gere outro ou informe um ID diferente.');input?.focus();return;}
                   button.disabled=true;button.textContent='Salvando...';
                   try{
-                    const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:nextCode,name:String(item.name||item.code||nextCode).trim()})});
+                    const response=await apiFetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:nextCode,name:String(item.name||item.code||nextCode).trim()})});
                     const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao atualizar ID da caixa.');
                     editor.close();setMessage('ID da caixa atualizado: '+nextCode);await loadData();
                   }catch(error){setError(error.message||'Falha ao atualizar ID da caixa.');button.disabled=false;button.textContent='Salvar ID';}
@@ -279,7 +280,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
                   if(!window.confirm('Excluir definitivamente o enlace PTP '+(item.code||item.name)+'? Esta ação não pode ser desfeita.'))return;
                   button.disabled=true;button.textContent='Removendo...';
                   try{
-                    const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'DELETE'});
+                    const response=await apiFetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'DELETE'});
                     const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao remover enlace PTP.');
                     info.close();setMessage('Enlace PTP '+(item.code||item.name)+' removido com sucesso.');await loadData();
                   }catch(error){button.disabled=false;button.textContent='Remover enlace PTP';setError(error.message||'Falha ao remover enlace PTP.');}
@@ -316,7 +317,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
                   const affected=window.prompt('Quais fibras foram afetadas? (opcional)','');
                   if(affected===null)return;
                   try{
-                    const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/ruptures',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({latitude:event.latLng.lat(),longitude:event.latLng.lng(),description,affected_fibers:affected||null})});
+                    const response=await apiFetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/ruptures',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({latitude:event.latLng.lat(),longitude:event.latLng.lng(),description,affected_fibers:affected||null})});
                     const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao registrar rompimento.');
                     info.close();setMessage('Rompimento registrado em '+item.code+'. Fibra marcada como rompida.');await loadData();
                   }catch(error){setError(error.message||'Falha ao registrar rompimento.');}
@@ -325,7 +326,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
                 if(removeButton)removeButton.onclick=async()=>{
                   if(!window.confirm('Excluir definitivamente a fibra '+item.code+' do inventário geográfico? Esta ação não pode ser desfeita.'))return;
                   try{
-                    const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'DELETE'});
+                    const response=await apiFetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'DELETE'});
                     const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao remover fibra.');
                     info.close();setMessage('Fibra removida do inventário geográfico.');await loadData();
                   }catch(error){setError(error.message||'Falha ao remover fibra.');}
@@ -339,7 +340,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
                   let removed=0;const failures=[];
                   for(const fiber of fibers){
                     try{
-                      const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(fiber.id),{method:'DELETE'});
+                      const response=await apiFetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(fiber.id),{method:'DELETE'});
                       const result=await response.json();
                       if(!response.ok)throw new Error(result.detail||'Falha ao remover '+(fiber.code||fiber.name||fiber.id));
                       removed++;
@@ -376,11 +377,11 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   useEffect(()=>{
     const refreshFiberStatus=async()=>{
       try{
-        const response=await fetch(API+'/api/v1/network/engineering/fiber/monitoring/status');
+        const response=await apiFetch(API+'/api/v1/network/engineering/fiber/monitoring/status');
         if(!response.ok)return;
         const data=await response.json();
         setFiberMonitorStatuses(data.items||[]);
-        const alertsResponse=await fetch(API+'/api/v1/network/engineering/fiber/monitoring/alerts?limit=100');
+        const alertsResponse=await apiFetch(API+'/api/v1/network/engineering/fiber/monitoring/alerts?limit=100');
         if(alertsResponse.ok){const alertsData=await alertsResponse.json();setFiberAlerts(alertsData.items||[]);}
       }catch(e){/* Mantém o último estado conhecido; o backend marca dados antigos como UNKNOWN. */}
     };
@@ -501,7 +502,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     try{
       const coordinates=line.getPath().getArray().map(point=>[point.lng(),point.lat()]);
       if(coordinates.length<2)throw new Error('O cabo precisa ter pelo menos dois pontos.');
-      const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/geometry',{method:'PUT',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({geometry:{type:'LineString',coordinates}})});
+      const response=await apiFetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/geometry',{method:'PUT',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({geometry:{type:'LineString',coordinates}})});
       const raw=await response.text();let result={};try{result=raw?JSON.parse(raw):{};}catch{throw new Error('Resposta inválida do servidor.');}
       if(!response.ok)throw new Error(result.detail||'Falha ao salvar o traçado.');
       if(!result.id)throw new Error('O servidor não confirmou a gravação.');
@@ -586,7 +587,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   async function editAsset(item){
     const nextCode=window.prompt('Código do elemento:',item.code||'');if(nextCode===null||!nextCode.trim())return;
     const nextName=window.prompt('Nome do elemento:',item.name||'');if(nextName===null||!nextName.trim())return;
-    try{const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:nextCode.trim(),name:nextName.trim()})});const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao editar elemento.');setMessage('Código e nome atualizados: '+nextCode.trim());await loadData();}catch(error){setError(error.message||'Falha ao editar elemento.');}
+    try{const response=await apiFetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:nextCode.trim(),name:nextName.trim()})});const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao editar elemento.');setMessage('Código e nome atualizados: '+nextCode.trim());await loadData();}catch(error){setError(error.message||'Falha ao editar elemento.');}
   }
 
   async function renameSpliceBox(item){
@@ -595,7 +596,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     if(nextName===null)return;
     if(!nextName.trim()){setError('O nome da caixa de emenda não pode ficar vazio.');return;}
     try{
-      const response=await fetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{
+      const response=await apiFetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{
         method:'PATCH',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({name:nextName.trim()})
       });
@@ -611,12 +612,12 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     setSaving(true);setError('');
     const props={...tech, element_subtype:drawSubtype||undefined, route_color:kind==='FIBER_CABLE'?routeDrawColor:undefined, route_weight:kind==='FIBER_CABLE'?Number(routeDrawWeight):undefined, fiber_count:kind==='FIBER_CABLE'?Number(tech.fiber_count):undefined, cto_capacity:tech.cto_capacity?Number(tech.cto_capacity):undefined, cto_used:tech.cto_used?Number(tech.cto_used):undefined};
     try{
-      const r=await fetch(API+'/api/v1/network/engineering/assets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,name,asset_type:kind,geometry,properties:props})});
+      const r=await apiFetch(API+'/api/v1/network/engineering/assets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,name,asset_type:kind,geometry,properties:props})});
       const data=await r.json();if(!r.ok)throw new Error(data.detail||'Falha ao salvar elemento.');
       if(kind==='DIO'){
         const count=Math.max(1,Math.min(576,Number(dioForm.port_count)||24));
         const dioData={kind:'DIO_INVENTORY',asset_id:data.id,code,name,site:dioForm.site||tech.origin||'POP não informado',rack:dioForm.rack||'',position:dioForm.position||'',port_count:count,connector:dioForm.connector||'SC/APC',notes:dioForm.notes||tech.notes||'',geometry,ports:Array.from({length:count},(_,i)=>({number:i+1,connector:dioForm.connector||'SC/APC',status:'UNASSIGNED',fiber_id:null,device_id:null,device_port:null}))};
-        const dr=await fetch(API+'/api/v1/network/engineering/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_type:'GENERAL',title:code+' · '+name,data:dioData})});
+        const dr=await apiFetch(API+'/api/v1/network/engineering/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_type:'GENERAL',title:code+' · '+name,data:dioData})});
         const dout=await dr.json();if(!dr.ok)throw new Error(dout.detail||'DIO marcado no mapa, mas falhou ao criar o inventário de portas. Verifique o cadastro antes de repetir.');
         setDioForm(old=>({...old,code:'',name:'',site:'',rack:'',position:'',notes:''}));
         setFiberTab('dios');
@@ -633,7 +634,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     }
     setSaving(true);setError('');
     try{
-      const r=await fetch(API+'/api/v1/network/engineering/documents',{method:'POST',headers:{'Content-Type':'application/json'},
+      const r=await apiFetch(API+'/api/v1/network/engineering/documents',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({document_type:'BACKBONE',title:routeName.trim(),data:{kind:'BACKBONE_ROUTE',source:'ZABBIX_MPLS_INVENTORY',zabbix_read_only:true,stops}})});
       const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha ao salvar rota.');
       setMessage('Rota de backbone salva no inventário de engenharia. Você pode reabrir e criar uma nova versão quando precisar.');
@@ -644,7 +645,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     setSaving(true);setError('');
     const data={...tech,network_type:'Backbone'};
     try{
-      const r=await fetch(API+'/api/v1/network/engineering/documents'+(editingDocId?'/'+editingDocId+'/manage':''),{method:editingDocId?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_type:docType,title:name||('Documentação '+docType+' '+new Date().toLocaleDateString('pt-BR')),data})});
+      const r=await apiFetch(API+'/api/v1/network/engineering/documents'+(editingDocId?'/'+editingDocId+'/manage':''),{method:editingDocId?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_type:docType,title:name||('Documentação '+docType+' '+new Date().toLocaleDateString('pt-BR')),data})});
       const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha ao salvar documentação.');
       setMessage(editingDocId?'Ficha técnica atualizada com sucesso.':'Ficha técnica salva com sucesso.');setEditingDocId('');await loadData();
     }catch(e){setError(e.message||'Falha ao salvar ficha.');}finally{setSaving(false);}
@@ -659,7 +660,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     if(!window.confirm('Remover a documentação '+doc.title+'? Esta ação não poderá ser desfeita.'))return;
     setSaving(true);setError('');
     try{
-      const response=await fetch(API+'/api/v1/network/engineering/documents/'+doc.id+'/manage',{method:'DELETE'});
+      const response=await apiFetch(API+'/api/v1/network/engineering/documents/'+doc.id+'/manage',{method:'DELETE'});
       const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao remover documentação.');
       setMessage('Documentação removida com sucesso.');if(editingDocId===doc.id){setEditingDocId('');setTech(emptyTech);setName('');}
       await loadData();
@@ -669,7 +670,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     if(!file)return;setSaving(true);setError('');
     try{
       const body=new FormData();body.append('file',file);
-      const response=await fetch(API+'/api/v1/network/engineering/reference/google-earth',{method:'POST',body});
+      const response=await apiFetch(API+'/api/v1/network/engineering/reference/google-earth',{method:'POST',body});
       const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao carregar linhas de referência.');
       setReferenceLines(result.items||[]);setShowReferenceLines(true);
       setMessage((result.lines_count||0)+' linhas carregadas como referência visual. Nenhum ponto ou registro foi gravado no inventário.');
@@ -711,7 +712,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     if(!window.confirm('Remover todos os elementos importados por KMZ/KML e os arquivos KMZ armazenados? Isso NÃO apaga os demais cadastros manuais, POPs, equipamentos ou configurações do SL Monitor.'))return;
     setSaving(true);setError('');
     try{
-      const response=await fetch(API+'/api/v1/network/import/google-earth',{method:'DELETE'});
+      const response=await apiFetch(API+'/api/v1/network/import/google-earth',{method:'DELETE'});
       const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao remover importações KMZ.');
       setReferenceLines([]);setShowReferenceLines(false);
       referenceOverlays.current.forEach(line=>line.setMap(null));referenceOverlays.current=[];
@@ -741,7 +742,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     setSaving(true);setError('');
     try{
       const payload={...topologyForm,from_fiber:topologyForm.from_fiber?Number(topologyForm.from_fiber):null,to_fiber:topologyForm.to_fiber?Number(topologyForm.to_fiber):null,cable_asset_id:topologyForm.cable_asset_id||null,fiber_cable_id:topologyForm.fiber_cable_id||null};
-      const response=await fetch(API+'/api/v1/network/engineering/topology/connections',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const response=await apiFetch(API+'/api/v1/network/engineering/topology/connections',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar conexão física.');
       setTopologyForm({code:'',name:'',connection_type:'FIBER',from_asset_id:'',from_port:'',from_fiber:'',to_asset_id:'',to_port:'',to_fiber:'',cable_asset_id:'',fiber_cable_id:'',validation_status:'PENDING',notes:''});
       setMessage('Conexão física cadastrada.');await loadData();
@@ -753,7 +754,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     setTracingRoute(true);setError('');setTracedRoute(null);
     try{
       const query=new URLSearchParams({from_asset_id:traceFrom,to_asset_id:traceTo});
-      const response=await fetch(API+'/api/v1/network/engineering/topology/trace?'+query.toString());
+      const response=await apiFetch(API+'/api/v1/network/engineering/topology/trace?'+query.toString());
       const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao traçar caminho físico.');
       setTracedRoute(result);
       setMessage(result.found?'Caminho físico encontrado com '+result.segment_count+' conexão(ões).':'Nenhum caminho cadastrado entre os ativos.');
@@ -761,7 +762,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   }
   async function removePhysicalConnection(id){
     if(!window.confirm('Remover esta conexão física?'))return;
-    try{const response=await fetch(API+'/api/v1/network/engineering/topology/connections/'+id,{method:'DELETE'});const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao remover conexão.');setMessage('Conexão removida.');await loadData();}
+    try{const response=await apiFetch(API+'/api/v1/network/engineering/topology/connections/'+id,{method:'DELETE'});const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao remover conexão.');setMessage('Conexão removida.');await loadData();}
     catch(e){setError(e.message||'Falha ao remover conexão.');}
   }
   async function fetchCeoSfpPower(fiberNumber,direction){
@@ -771,7 +772,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     setCeoPlan(old=>({...old,fibers:old.fibers.map(x=>x.number===fiberNumber?{...x,[direction==='RX'?'sfp_rx_loading':'sfp_tx_loading']:true}:x)}));
     setError('');
     try{
-      const response=await fetch(API+'/api/v1/integrations/zabbix/optical-items');
+      const response=await apiFetch(API+'/api/v1/integrations/zabbix/optical-items');
       const data=await response.json();
       if(!response.ok)throw new Error(data.detail||'Não foi possível consultar a potência no Zabbix.');
       const item=(data.items||[]).find(x=>String(x.itemid)===String(itemId));
@@ -802,7 +803,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
         sfp_rx_dbm:fiber.sfp_rx_dbm===''||fiber.sfp_rx_dbm==null?null:Number(fiber.sfp_rx_dbm),
         sfp_tx_dbm:fiber.sfp_tx_dbm===''||fiber.sfp_tx_dbm==null?null:Number(fiber.sfp_tx_dbm)
       }))};
-      const response=await fetch(API+'/api/v1/network/engineering/fiber/ceo-plans',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({asset_id:ceo.id,title:'Plano de fusão - '+ceo.code+' - '+ceo.name,data:planToSave})});
+      const response=await apiFetch(API+'/api/v1/network/engineering/fiber/ceo-plans',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({asset_id:ceo.id,title:'Plano de fusão - '+ceo.code+' - '+ceo.name,data:planToSave})});
       const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar plano da caixa de emenda.');
       const branchSummary=(planToSave.branches||[]).map(b=>b.name+' ('+b.cable_code+'): entrada FO '+b.input_start+'–'+(b.input_start+b.fiber_count-1)+' → saída FO '+b.output_start+'–'+(b.output_start+b.fiber_count-1)).join(' | ');
       const mapped=(planToSave.fibers||[]).filter(f=>f.cable_out&&f.fiber_out).length;
@@ -815,7 +816,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   async function loadOpticalPorts(side,deviceId){
     if(!deviceId){if(side==='a')setOpticalPortsA([]);else setOpticalPortsB([]);return;}
     try{
-      const r=await fetch(API+'/api/v1/network/devices/'+deviceId+'/ports');
+      const r=await apiFetch(API+'/api/v1/network/devices/'+deviceId+'/ports');
       const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha ao carregar portas.');
       const ports=(out.items||[]).filter(p=>/SFP|FIBER|OPTICAL|ETHERNET|10G|25G|100G/i.test((p.port_type||'')+' '+(p.port_name||'')+' '+(p.description||'')));
       if(side==='a')setOpticalPortsA(ports);else setOpticalPortsB(ports);
@@ -830,7 +831,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
       wavelength_nm_a:opticalForm.wavelength_nm_a?Number(opticalForm.wavelength_nm_a):null,
       wavelength_nm_b:opticalForm.wavelength_nm_b?Number(opticalForm.wavelength_nm_b):null};
     try{
-      const r=await fetch(API+'/api/v1/network/engineering/fiber/optical-links',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const r=await apiFetch(API+'/api/v1/network/engineering/fiber/optical-links',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha ao cadastrar enlace óptico.');
       setMessage('Enlace óptico cadastrado. As portas SFP ficaram reservadas para este enlace.');
       setOpticalForm({code:'',name:'',site_a_id:'',site_b_id:'',device_a_id:'',port_a_id:'',device_b_id:'',port_b_id:'',capacity_mbps:10000,fiber_number:'',fiber_color:'',module_type_a:'SFP+',module_type_b:'SFP+',module_speed_a:'10G',module_speed_b:'10G',module_vendor_a:'',module_vendor_b:'',wavelength_nm_a:1310,wavelength_nm_b:1310,operational_status:'PLANNED',notes:''});
@@ -846,10 +847,10 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     ['tx_itemid_a','tx_itemid_b','temperature_itemid_a','temperature_itemid_b','voltage_itemid_a','voltage_itemid_b','bias_current_itemid_a','bias_current_itemid_b'].forEach(key=>{payload[key]=payload[key]||null;});
     setSaving(true);setError('');
     try{
-      const response=await fetch(API+'/api/v1/network/engineering/fiber/optical-links/'+monitorForm.link_id+'/monitoring',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const response=await apiFetch(API+'/api/v1/network/engineering/fiber/optical-links/'+monitorForm.link_id+'/monitoring',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao configurar monitoramento RX.');
       setMessage('Traçado associado ao enlace SFP. O estado será calculado com as leituras RX do Zabbix.');
-      const statusResponse=await fetch(API+'/api/v1/network/engineering/fiber/monitoring/status');
+      const statusResponse=await apiFetch(API+'/api/v1/network/engineering/fiber/monitoring/status');
       const statusData=await statusResponse.json();if(statusResponse.ok)setFiberMonitorStatuses(statusData.items||[]);
       await loadData();
     }catch(e){setError(e.message||'Falha ao configurar monitoramento.');}finally{setSaving(false);}
@@ -858,7 +859,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   async function submitFiber(path,form,reset,required){
     if(required.some(k=>!String(form[k]??'').trim())){setError('Preencha os campos obrigatórios.');return;}
     setSaving(true);setError('');
-    try{const r=await fetch(API+'/api/v1/network/engineering/fiber/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});
+    try{const r=await apiFetch(API+'/api/v1/network/engineering/fiber/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});
       const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha ao salvar registro.');
       reset();setMessage('Registro de fibra salvo com sucesso.');await loadData();
     }catch(e){setError(e.message||'Falha ao salvar.');}finally{setSaving(false);}
@@ -1133,7 +1134,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
           try{
             const count=Math.max(1,Math.min(576,Number(dioForm.port_count)||24));
             const data={kind:'DIO_INVENTORY',...dioForm,port_count:count,ports:Array.from({length:count},(_,i)=>({number:i+1,connector:dioForm.connector,status:'UNASSIGNED',fiber_id:null,device_id:null,device_port:null}))};
-            const r=await fetch(API+'/api/v1/network/engineering/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_type:'GENERAL',title:dioForm.code+' · '+dioForm.name,data})});
+            const r=await apiFetch(API+'/api/v1/network/engineering/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_type:'GENERAL',title:dioForm.code+' · '+dioForm.name,data})});
             const out=await r.json();if(!r.ok)throw new Error(out.detail||'Falha ao cadastrar DIO.');
             setDioForm({code:'',name:'',site:'',rack:'',position:'',port_count:24,connector:'SC/APC',notes:''});setMessage('DIO cadastrado no inventário de engenharia.');await loadData();
           }catch(e){setError(e.message||'Falha ao cadastrar DIO.');}finally{setSaving(false);}
@@ -1153,7 +1154,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
               <label>ID da conexão<input value={dioPortForm.connection_id} onChange={e=>setDioPortForm({...dioPortForm,connection_id:e.target.value})}/></label>
               <label><input type="checkbox" checked={dioPortForm.manual_id} onChange={e=>setDioPortForm(old=>({...old,manual_id:e.target.checked,connection_id:e.target.checked?'':rec.data.code+'-P'+String(old.number).padStart(3,'0')}))}/> Informar ID manualmente</label>
               <label>Identificação da fibra<input value={dioPortForm.fiber_id} onChange={e=>setDioPortForm({...dioPortForm,fiber_id:e.target.value})} placeholder="Ex.: CAB-001-F12"/></label>
-              <label>Switch / equipamento<select value={dioPortForm.switch_id} onChange={async e=>{const id=e.target.value;setDioPortForm(old=>({...old,switch_id:id,switch_port_id:''}));setDioSwitchPorts([]);if(id){try{const response=await fetch(API+'/api/v1/network/devices/'+id+'/ports'),result=await response.json();if(response.ok)setDioSwitchPorts(result.items||[]);else setError(result.detail||'Falha ao carregar portas do switch.');}catch(err){setError(err.message||'Falha ao carregar portas do switch.');}}}}><option value="">Sem vínculo com equipamento</option>{opticalDevices.map(d=><option key={d.id} value={d.id}>{d.display_name||d.hostname}</option>)}</select></label>
+              <label>Switch / equipamento<select value={dioPortForm.switch_id} onChange={async e=>{const id=e.target.value;setDioPortForm(old=>({...old,switch_id:id,switch_port_id:''}));setDioSwitchPorts([]);if(id){try{const response=await apiFetch(API+'/api/v1/network/devices/'+id+'/ports'),result=await response.json();if(response.ok)setDioSwitchPorts(result.items||[]);else setError(result.detail||'Falha ao carregar portas do switch.');}catch(err){setError(err.message||'Falha ao carregar portas do switch.');}}}}><option value="">Sem vínculo com equipamento</option>{opticalDevices.map(d=><option key={d.id} value={d.id}>{d.display_name||d.hostname}</option>)}</select></label>
               <label>Porta do switch<select value={dioPortForm.switch_port_id} onChange={e=>setDioPortForm({...dioPortForm,switch_port_id:e.target.value,switch_port_manual:''})}><option value="">Selecione uma porta</option>{dioSwitchPorts.map(p=><option key={p.id} value={p.id}>{p.port_name}</option>)}</select></label>
               <label>Porta / identificação manual<input value={dioPortForm.switch_port_manual} onChange={e=>setDioPortForm({...dioPortForm,switch_port_manual:e.target.value})} placeholder="Ex.: 10GE1/0/24"/></label>
               <button className="refresh import-button" disabled={saving||!dioPortForm.connection_id.trim()} onClick={async()=>{
@@ -1161,7 +1162,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
                 try{
                   const nextPorts=Array.from({length:Math.max(1,Number(rec.data.port_count)||1)},(_,i)=>ports.find(p=>p.number===i+1)||({number:i+1,connector:rec.data.connector,status:'UNASSIGNED'}));
                   nextPorts[dioPortForm.number-1]={...nextPorts[dioPortForm.number-1],number:dioPortForm.number,connection_id:dioPortForm.connection_id.trim(),id_mode:dioPortForm.manual_id?'MANUAL':'AUTO',fiber_id:dioPortForm.fiber_id.trim(),switch_id:dioPortForm.switch_id||null,switch_port_id:dioPortForm.switch_port_id||null,switch_port_manual:dioPortForm.switch_port_manual.trim(),status:(dioPortForm.fiber_id||dioPortForm.switch_id||dioPortForm.switch_port_manual)?'ASSIGNED':'UNASSIGNED'};
-                  const data={...rec.data,ports:nextPorts},response=await fetch(API+'/api/v1/network/engineering/documents/'+selectedDioId,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_type:'GENERAL',title:rec.title,data})}),result=await response.json();
+                  const data={...rec.data,ports:nextPorts},response=await apiFetch(API+'/api/v1/network/engineering/documents/'+selectedDioId,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({document_type:'GENERAL',title:rec.title,data})}),result=await response.json();
                   if(!response.ok)throw new Error(result.detail||'Falha ao salvar vínculo da porta.');
                   setMessage('Porta do DIO atualizada com ID '+dioPortForm.connection_id+'.');await loadData();
                 }catch(err){setError(err.message||'Falha ao salvar porta.');}finally{setSaving(false);}
@@ -1276,7 +1277,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
         <div className="engineering-records">{fiberAlerts.map(a=><div key={a.id}>
           <b style={{color:a.severity==='CRITICAL'?'#dc3545':a.event_status==='RESOLVED'?'#159957':'#d97706'}}>{a.severity==='CRITICAL'?'CRÍTICO':'ATENÇÃO'} · {a.code} · {a.name} · {a.fiber_status}</b>
           <span>{a.asset_code||'Traçado não identificado'} · {a.pop_a||'POP A'} / {a.switch_a||'Switch A'} / {a.port_a||'Porta A'} ↔ {a.pop_b||'POP B'} / {a.switch_b||'Switch B'} / {a.port_b||'Porta B'} · RX A {a.rx_a??'—'} dBm · RX B {a.rx_b??'—'} dBm · Início {a.started_at?new Date(a.started_at).toLocaleString('pt-BR'):'—'} · {a.reason} · Estado: {a.event_status}</span>
-          {a.event_status==='OPEN'&&<button type="button" className="refresh" onClick={async()=>{try{const r=await fetch(API+'/api/v1/network/engineering/fiber/monitoring/alerts/'+a.id+'/acknowledge',{method:'POST'});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Falha ao reconhecer alarme.');setMessage(d.message||'Alarme reconhecido.');const q=await fetch(API+'/api/v1/network/engineering/fiber/monitoring/alerts?limit=100');if(q.ok){const j=await q.json();setFiberAlerts(j.items||[]);}}catch(e){setError(e.message||'Falha ao reconhecer alarme.');}}}>Reconhecer alarme</button>}
+          {a.event_status==='OPEN'&&<button type="button" className="refresh" onClick={async()=>{try{const r=await apiFetch(API+'/api/v1/network/engineering/fiber/monitoring/alerts/'+a.id+'/acknowledge',{method:'POST'});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Falha ao reconhecer alarme.');setMessage(d.message||'Alarme reconhecido.');const q=await apiFetch(API+'/api/v1/network/engineering/fiber/monitoring/alerts?limit=100');if(q.ok){const j=await q.json();setFiberAlerts(j.items||[]);}}catch(e){setError(e.message||'Falha ao reconhecer alarme.');}}}>Reconhecer alarme</button>}
         </div>)}{!fiberAlerts.length&&<p>Nenhuma ocorrência registrada. Alarmes serão criados quando o RX configurado sair dos limites.</p>}</div>
       </div>
       <h4>Localizar roteadores, switches e equipamentos MPLS pelo IP (Zabbix)</h4>
