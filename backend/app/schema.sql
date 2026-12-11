@@ -480,6 +480,25 @@ CREATE INDEX IF NOT EXISTS ix_fiber_fault_events_status_time
 CREATE INDEX IF NOT EXISTS ix_fiber_fault_events_asset_time
   ON fiber_fault_events(asset_id, started_at DESC);
 
+-- Cadastro operacional de pontos FTTx que antes existiam somente como elementos do mapa.
+CREATE TABLE IF NOT EXISTS fttx_inventory (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code varchar(100) NOT NULL UNIQUE,
+  name varchar(180) NOT NULL,
+  asset_type varchar(20) NOT NULL CHECK (asset_type IN ('CTO','CUSTOMER','MANHOLE')),
+  status varchar(20) NOT NULL DEFAULT 'PLANNED'
+    CHECK (status IN ('PLANNED','ACTIVE','MAINTENANCE','INACTIVE')),
+  capacity_ports integer CHECK (capacity_ports IS NULL OR capacity_ports > 0),
+  address text,
+  service_reference varchar(100),
+  notes text,
+  properties jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_fttx_inventory_type_status
+  ON fttx_inventory(asset_type,status);
+
 -- Vínculos explícitos entre o mapa de engenharia e os cadastros operacionais legados.
 -- Mantém os registros originais e permite reconciliar sem duplicar nem apagar dados.
 ALTER TABLE network_map_assets
@@ -490,7 +509,8 @@ ALTER TABLE network_map_assets
   ADD COLUMN IF NOT EXISTS splice_box_id uuid REFERENCES fiber_splice_boxes(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS splitter_id uuid REFERENCES fiber_splitter_inventory(id) ON DELETE SET NULL,
   ADD COLUMN IF NOT EXISTS backbone_link_id uuid REFERENCES backbone_links(id) ON DELETE SET NULL,
-  ADD COLUMN IF NOT EXISTS optical_link_id uuid REFERENCES fiber_optical_links(id) ON DELETE SET NULL;
+  ADD COLUMN IF NOT EXISTS optical_link_id uuid REFERENCES fiber_optical_links(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS fttx_inventory_id uuid REFERENCES fttx_inventory(id) ON DELETE SET NULL;
 
 CREATE UNIQUE INDEX IF NOT EXISTS ux_map_asset_site ON network_map_assets(site_id) WHERE site_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_map_asset_device ON network_map_assets(device_id) WHERE device_id IS NOT NULL;
@@ -500,6 +520,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_map_asset_splice_box ON network_map_assets(
 CREATE UNIQUE INDEX IF NOT EXISTS ux_map_asset_splitter ON network_map_assets(splitter_id) WHERE splitter_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_map_asset_backbone_link ON network_map_assets(backbone_link_id) WHERE backbone_link_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS ux_map_asset_optical_link ON network_map_assets(optical_link_id) WHERE optical_link_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_map_asset_fttx_inventory ON network_map_assets(fttx_inventory_id) WHERE fttx_inventory_id IS NOT NULL;
 
 ALTER TABLE network_map_assets DROP CONSTRAINT IF EXISTS ck_map_asset_site_type;
 ALTER TABLE network_map_assets ADD CONSTRAINT ck_map_asset_site_type
@@ -519,6 +540,9 @@ ALTER TABLE network_map_assets ADD CONSTRAINT ck_map_asset_splitter_type
 ALTER TABLE network_map_assets DROP CONSTRAINT IF EXISTS ck_map_asset_backbone_type;
 ALTER TABLE network_map_assets ADD CONSTRAINT ck_map_asset_backbone_type
   CHECK ((backbone_link_id IS NULL AND optical_link_id IS NULL) OR asset_type='PTP_LINK');
+ALTER TABLE network_map_assets DROP CONSTRAINT IF EXISTS ck_map_asset_fttx_type;
+ALTER TABLE network_map_assets ADD CONSTRAINT ck_map_asset_fttx_type
+  CHECK (fttx_inventory_id IS NULL OR asset_type IN ('CTO','CUSTOMER','MANHOLE'));
 
 -- Backfill seguro: somente códigos/IDs explicitamente iguais e correspondência 1:1.
 UPDATE network_map_assets a SET site_id=s.id
@@ -544,6 +568,10 @@ UPDATE network_map_assets a SET optical_link_id=o.id
 UPDATE fiber_optical_links o SET asset_id=a.id
   FROM network_map_assets a
   WHERE a.optical_link_id=o.id AND o.asset_id IS NULL;
+UPDATE network_map_assets a SET fttx_inventory_id=f.id
+  FROM fttx_inventory f
+  WHERE a.asset_type=f.asset_type AND a.asset_type IN ('CTO','CUSTOMER','MANHOLE')
+    AND a.fttx_inventory_id IS NULL AND a.code=f.code;
 
 WITH explicit_device_matches AS (
   SELECT a.id AS asset_id,d.id AS device_id,
