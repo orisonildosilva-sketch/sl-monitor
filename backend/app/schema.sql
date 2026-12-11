@@ -209,13 +209,15 @@ CREATE TABLE IF NOT EXISTS interface_traffic_samples (
   direction varchar(2) NOT NULL CHECK (direction IN ('RX','TX')),
   counter_bits smallint NOT NULL CHECK (counter_bits IN (32,64)),
   counter_value numeric(30,0) NOT NULL,
-  rate_bps numeric(24,6),
+  rate_bps numeric(30,6),
   rate_status varchar(20) NOT NULL DEFAULT 'WARMUP'
     CHECK (rate_status IN ('WARMUP','VALID','STALE','RESET','INVALID_INTERVAL')),
   observed_at timestamptz NOT NULL,
   source varchar(30) NOT NULL DEFAULT 'ZABBIX',
   UNIQUE(device_id,zabbix_itemid,observed_at)
 );
+ALTER TABLE interface_traffic_samples
+  ALTER COLUMN rate_bps TYPE numeric(30,6);
 CREATE INDEX IF NOT EXISTS ix_interface_traffic_port_time
   ON interface_traffic_samples(port_id,observed_at DESC);
 CREATE INDEX IF NOT EXISTS ix_interface_traffic_device_time
