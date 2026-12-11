@@ -845,7 +845,6 @@ function OtdrRemoteTest() {
 
 
 function ManualBackupPanel() {
-  const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('info');
@@ -858,7 +857,7 @@ function ManualBackupPanel() {
   async function request(path, options={}) {
     const response = await apiFetch(API + path, {
       ...options,
-      headers: { ...(options.headers || {}), 'X-Backup-Token': token.trim() },
+      headers: { ...(options.headers || {}) },
       cache: 'no-store'
     });
     if (!response.ok) {
@@ -870,7 +869,6 @@ function ManualBackupPanel() {
   }
 
   async function loadHistory() {
-    if (!token.trim()) return;
     setHistoryLoading(true);
     try {
       const response = await request('/api/v1/admin/backup/history');
@@ -883,7 +881,6 @@ function ManualBackupPanel() {
   }
 
   async function createBackup() {
-    if (!token.trim()) { setMessage('Informe o token de segurança do backup.'); setMessageType('error'); return; }
     setBusy(true); setMessage('');
     try {
       const response = await request('/api/v1/admin/backup');
@@ -953,17 +950,14 @@ function ManualBackupPanel() {
 
   return <section className="panel module-view backup-panel">
     <div className="panel-head"><div><h2>Central de backup e restauração</h2><p>Gere cópias, consulte o histórico, valide arquivos e restaure os dados do SL Monitor.</p></div><span className="tag"><Database size={14}/> PROTEÇÃO DE DADOS</span></div>
-    <label className="backup-token-label"><LockKeyhole size={16}/> Token de segurança
-      <input type="password" autoComplete="off" value={token} onChange={e=>{setToken(e.target.value);setHistory([]);setValidation(null);}} onBlur={loadHistory} placeholder="Digite o BACKUP_ADMIN_TOKEN configurado no servidor"/>
-    </label>
     <div className="backup-intro">
       <div className="backup-icon"><Database size={25}/></div>
       <div><b>Fazer backup agora</b><p>Gera um ZIP com data e hora, registra a cópia no histórico do banco e baixa o arquivo no computador.</p>
-        <button className="refresh backup-action" type="button" onClick={createBackup} disabled={busy || !token.trim()}><Download size={16}/>{busy ? 'Preparando backup...' : 'Fazer backup agora'}</button>
+        <button className="refresh backup-action" type="button" onClick={createBackup} disabled={busy}><Download size={16}/>{busy ? 'Preparando backup...' : 'Fazer backup agora'}</button>
       </div>
     </div>
     <section className="backup-section">
-      <div className="backup-section-head"><div><History size={18}/><div><b>Histórico de backups</b><small>Últimas 100 cópias registradas no servidor</small></div></div><button className="refresh" type="button" onClick={loadHistory} disabled={historyLoading || !token.trim()}><RefreshCw size={14} className={historyLoading?'spin':''}/> Atualizar</button></div>
+      <div className="backup-section-head"><div><History size={18}/><div><b>Histórico de backups</b><small>Últimas 100 cópias registradas no servidor • acesso administrador</small></div></div><button className="refresh" type="button" onClick={loadHistory} disabled={historyLoading}><RefreshCw size={14} className={historyLoading?'spin':''}/> Atualizar</button></div>
       {!history.length ? <p className="backup-empty">{historyLoading ? 'Carregando histórico...' : 'Nenhum backup registrado nesta instalação ou informe o token para consultar.'}</p> :
         <div className="backup-history-list">{history.map(item=><div className="backup-history-row" key={item.id}>
           <div><b>{item.filename}</b><small>{new Date(item.created_at).toLocaleString('pt-BR')} • {item.tables_count} tabelas • {item.total_rows} registros • {(item.archive_size/1024/1024).toFixed(2)} MB</small></div>
@@ -972,17 +966,14 @@ function ManualBackupPanel() {
     </section>
     <section className="backup-section">
       <div className="backup-section-head"><div><Upload size={18}/><div><b>Restaurar backup</b><small>Informe o token, selecione o ZIP e valide antes de restaurar</small></div></div></div>
-      <label className="backup-token-label"><LockKeyhole size={16}/> Token de segurança para restauração
-        <input type="password" autoComplete="off" value={token} onChange={e=>{setToken(e.target.value);setHistory([]);setValidation(null);}} placeholder="Cole aqui o BACKUP_ADMIN_TOKEN do servidor"/>
-      </label>
       <label className="backup-file-label">Arquivo de backup (.zip)
         <input id="sl-backup-restore-file" type="file" accept=".zip,application/zip" onChange={e=>{setRestoreFile(e.target.files?.[0] || null);setValidation(null);setMessage('');}}/>
       </label>
-      <button className="refresh backup-action" type="button" onClick={validateFile} disabled={!restoreFile || busy || !token.trim()}><FileCheck2 size={16}/>{busy ? 'Validando arquivo...' : 'Validar arquivo'}</button>
-      {!token.trim() && <p className="backup-empty">Digite o token no campo acima para liberar a validação do arquivo.</p>}
+      <button className="refresh backup-action" type="button" onClick={validateFile} disabled={!restoreFile || busy}><FileCheck2 size={16}/>{busy ? 'Validando arquivo...' : 'Validar arquivo'}</button>
+      
       {validation?.valid && <div className="backup-validation"><CheckCircle2 size={18}/><div><b>Arquivo íntegro e reconhecido</b><small>Data: {validation.created_at ? new Date(validation.created_at).toLocaleString('pt-BR') : 'Não informada'} • {validation.tables_count} tabelas • {validation.total_rows} registros</small></div></div>}
       <div className="backup-warning"><ShieldAlert size={20}/><div><b>Confirmação de segurança</b><p>A restauração substitui os dados atuais pelos dados do arquivo. A API verifica se tabelas e colunas são compatíveis antes de iniciar. Não feche a página durante a operação.</p></div></div>
-      <button className="refresh backup-restore-action" type="button" onClick={restoreBackup} disabled={!validation?.valid || restoring || !token.trim()}><ShieldAlert size={16}/>{restoring ? 'Restaurando dados...' : 'Confirmar restauração e substituir dados atuais'}</button>
+      <button className="refresh backup-restore-action" type="button" onClick={restoreBackup} disabled={!validation?.valid || restoring}><ShieldAlert size={16}/>{restoring ? 'Restaurando dados...' : 'Confirmar restauração e substituir dados atuais'}</button>
     </section>
     {message && <div className={'backup-message '+messageType} role="status">{message}</div>}
     <div className="backup-notes"><b>Importante:</b><ul><li>Os arquivos contêm informações internas da rede. Guarde-os em local seguro.</li><li>O histórico fica armazenado no banco de dados do servidor e mantém até 100 cópias visíveis.</li><li>Antes de restaurar, faça um backup atual para preservar o estado presente do sistema.</li></ul></div>
