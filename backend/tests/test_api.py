@@ -521,3 +521,14 @@ def test_map_asset_link_requires_database(monkeypatch):
 def test_asset_link_model_rejects_unknown_entity_types():
     with pytest.raises(ValidationError):
         engineering.AssetEntityLinkIn(entity_type="UNKNOWN", entity_id="entity-1")
+
+
+
+def test_backup_restore_requires_active_admin_in_archive():
+    good = {"app_users": {"rows": [{"role": "admin", "active": True}]}}
+    inactive = {"app_users": {"rows": [{"role": "admin", "active": False}]}}
+    viewer_only = {"app_users": {"rows": [{"role": "viewer", "active": True}]}}
+    assert main_module._backup_has_active_admin(good)
+    assert not main_module._backup_has_active_admin(inactive)
+    assert not main_module._backup_has_active_admin(viewer_only)
+    assert not main_module._backup_has_active_admin({})
