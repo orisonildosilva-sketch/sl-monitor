@@ -1011,7 +1011,7 @@ export default function App() {
       <button type="button" className={'nav nav-noc ' + (activePage === 'events' ? 'active' : '')} onClick={() => openPage('events')}><AlertTriangle size={18}/> Alarmes</button>
       <button type="button" className={'nav nav-noc ' + (activePage === 'availability' ? 'active' : '')} onClick={() => openPage('availability')}><Wifi size={18}/> Disponibilidade</button>
       <button type="button" className={'nav nav-noc ' + (activePage === 'traffic' ? 'active' : '')} onClick={() => openPage('traffic')}><Activity size={18}/> Tráfego e histórico</button>
-      <button type="button" className={'nav nav-noc ' + (activePage === 'devices' ? 'active' : '')} onClick={() => openPage('devices')}><Server size={18}/> Equipamentos</button>
+      <button type="button" className={'nav nav-noc ' + (activePage === 'devices' ? 'active' : '')} onClick={() => openPage('devices')}><Server size={18}/> Switches</button>
       <button type="button" className={'nav nav-noc ' + (activePage === 'integrations' ? 'active' : '')} onClick={() => openPage('integrations')}><Network size={18}/> Integrações</button>
       <div className="sidebar-bottom"><ShieldCheck size={17}/><span>{window.location.hostname.includes('development') || window.location.hostname.includes('localhost') ? 'Ambiente de desenvolvimento' : 'Ambiente de produção'}<br/><small>Conector local • Zabbix</small><span className="app-version" title="v1.1.8 • 08/12/2026&#10;Status do conector Zabbix e horário da última comunicação">SL Monitor v1.1.8 • 08/12/2026</span></span></div>
     </aside>
