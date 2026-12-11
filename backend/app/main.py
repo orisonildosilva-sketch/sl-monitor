@@ -699,6 +699,16 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
                         "zabbix_severity": event.get("severity"),
                         "trigger_status": trigger.get("status"),
                     }, ensure_ascii=False)
+                    event_hosts = event.get("hosts") if isinstance(event.get("hosts"), list) else []
+                    event_devices = {
+                        host_to_device[str(host.get("hostid"))]
+                        for host in event_hosts
+                        if isinstance(host, dict) and host.get("hostid") is not None
+                        and str(host.get("hostid")) in host_to_device
+                    }
+                    event_device_id = trigger_device.get(trigger_id)
+                    if not event_device_id and len(event_devices) == 1:
+                        event_device_id = next(iter(event_devices))
                     conn.execute("""INSERT INTO network_events
                         (zabbix_eventid,zabbix_triggerid,device_id,severity,event_status,
                          title,details,occurred_at)
@@ -710,7 +720,7 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
                           details=EXCLUDED.details,
                           event_status=CASE WHEN network_events.event_status='RESOLVED'
                             THEN 'RESOLVED' ELSE EXCLUDED.event_status END""",
-                        (event_id, trigger_id, trigger_device.get(trigger_id), severity,
+                        (event_id, trigger_id, event_device_id, severity,
                          event_status, title, details, event_time))
 
                 sample_rows = []
