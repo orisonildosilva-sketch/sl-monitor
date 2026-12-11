@@ -1514,11 +1514,46 @@ export default function App() {
         </div>}
         {!moduleLoading && !moduleError && activePage === 'links' && <div className="module-list">{moduleItems.length ? moduleItems.map((item,index)=><div className="module-row" key={item.id||item.code||index}><b>{item.name||item.code||'Enlace'}</b><span>{item.site_a&&item.site_b?(item.site_a+' → '+item.site_b):item.operational_status||'Cadastrado'}</span></div>):<p className="module-message">Nenhum enlace cadastrado.</p>}</div>}
       </section> : <>
+      <section className="dashboard-welcome" style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:18,flexWrap:'wrap',padding:'22px 24px',marginBottom:18,borderRadius:16,background:'linear-gradient(120deg,#0b2344 0%,#124b83 58%,#1675b9 100%)',color:'#fff',boxShadow:'0 12px 30px rgba(10,45,85,.18)'}}>
+        <div><div style={{fontSize:11,fontWeight:800,letterSpacing:2,opacity:.8}}>SEM LIMITE TELECOM • NOC</div><h2 style={{fontSize:25,margin:'7px 0 5px',color:'#fff'}}>Visão operacional da rede</h2><p style={{margin:0,maxWidth:620,color:'rgba(255,255,255,.82)'}}>Acompanhe equipamentos, disponibilidade e comunicação com o Zabbix em um só lugar.</p></div>
+        <div style={{display:'flex',gap:9,flexWrap:'wrap'}}>
+          <button className="refresh" type="button" onClick={()=>openPage('noc')} style={{background:'#fff',color:'#12385e',border:0}}>Abrir painel NOC</button>
+          <button className="refresh" type="button" onClick={()=>openPage('map')} style={{background:'rgba(255,255,255,.13)',color:'#fff',border:'1px solid rgba(255,255,255,.35)'}}>Mapa da rede</button>
+        </div>
+      </section>
       <section className="metrics">
         <Metric icon={Server} label="Equipamentos" value={hosts.length || summary?.hosts_total || 0} detail="Hosts recebidos do Zabbix"/>
-        <Metric icon={Wifi} label="Monitoramento habilitado" value={enabled} detail="Status cadastral ativo no Zabbix"/>
-        <Metric icon={Router} label="Monitoramento desabilitado" value={disabled} detail="Hosts desativados no Zabbix"/>
-        <Metric icon={AlertTriangle} label="Equipamentos fora do ar" value={downHosts.length} detail="Falhas confirmadas por ICMP no Zabbix"/>
+        <Metric icon={Wifi} label="Online" value={hosts.filter(h=>h.reachability==='UP').length} detail="Alcance confirmado por ICMP"/>
+        <Metric icon={AlertTriangle} label="Fora do ar" value={downHosts.length} detail="Falhas confirmadas por ICMP"/>
+        <Metric icon={ShieldAlert} label="Alarmes ativos" value={summary?.active_alerts ?? '—'} detail="Eventos recebidos do monitoramento"/>
+      </section>
+      <section style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,340px),1fr))',gap:18,marginBottom:18}}>
+        <div className="panel" style={{margin:0}}>
+          <div className="panel-head"><div><h2>Saúde da infraestrutura</h2><p>Estado atual dos equipamentos recebidos pelo conector.</p></div><span className={'state-pill '+(connected?'enabled':'disabled')}>{connected?'CONECTOR ONLINE':'SEM COMUNICAÇÃO'}</span></div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:10,margin:'18px 0'}}>
+            <div style={{padding:14,borderRadius:12,background:'rgba(22,163,74,.09)'}}><div style={{fontSize:25,fontWeight:800,color:'#16a34a'}}>{hosts.filter(h=>h.reachability==='UP').length}</div><small>ONLINE</small></div>
+            <div style={{padding:14,borderRadius:12,background:'rgba(220,38,38,.08)'}}><div style={{fontSize:25,fontWeight:800,color:'#dc2626'}}>{downHosts.length}</div><small>OFFLINE</small></div>
+            <div style={{padding:14,borderRadius:12,background:'rgba(217,119,6,.09)'}}><div style={{fontSize:25,fontWeight:800,color:'#d97706'}}>{hosts.filter(h=>h.reachability!=='UP'&&h.reachability!=='DOWN').length}</div><small>SEM LEITURA</small></div>
+          </div>
+          <div style={{height:9,display:'flex',overflow:'hidden',borderRadius:20,background:'rgba(120,130,145,.18)'}}>
+            <span style={{width:(hosts.length?hosts.filter(h=>h.reachability==='UP').length/hosts.length*100:0)+'%',background:'#16a34a'}}/>
+            <span style={{width:(hosts.length?downHosts.length/hosts.length*100:0)+'%',background:'#dc2626'}}/>
+            <span style={{flex:1,background:'rgba(120,130,145,.25)'}}/>
+          </div>
+          <p className="module-message">{hosts.length?Math.round(hosts.filter(h=>h.reachability==='UP').length/hosts.length*100)+'% dos equipamentos com alcance confirmado.':'Aguardando inventário do conector; disponibilidade ainda não calculada.'}</p>
+        </div>
+        <div className="panel" style={{margin:0}}>
+          <div className="panel-head"><div><h2>Conectividade e atualização</h2><p>Condição da integração que alimenta o dashboard.</p></div><span className="tag">ZABBIX</span></div>
+          <div className="info-row"><span>Conector</span><b className={connected?'good':'warn'}>{connected?'Recebendo dados':'Aguardando comunicação'}</b></div>
+          <div className="info-row"><span>Versão da origem</span><b>{summary?.source_version||zabbix?.expected_version||'—'}</b></div>
+          <div className="info-row"><span>Última atualização</span><b>{updated?updated.toLocaleTimeString('pt-BR'):'Aguardando'}</b></div>
+          <div className="info-row"><span>Próxima consulta</span><b>Automática • 60 segundos</b></div>
+          <div className="info-row"><span>Ambiente</span><b>DEV</b></div>
+        </div>
+      </section>
+      <section className="panel" style={{marginBottom:18}}>
+        <div className="panel-head"><div><h2>Equipamentos que exigem atenção</h2><p>Somente falhas confirmadas nos dados recebidos. Nenhum status é inventado.</p></div><button className="refresh" type="button" onClick={()=>openPage('availability')}>Ver disponibilidade</button></div>
+        {downHosts.length?<div className="module-list">{downHosts.slice(0,6).map(host=><div className="module-row" key={host.hostid||host.host}><div style={{display:'flex',alignItems:'center',gap:10}}><span className="monitor-light red"/><span><b>{host.name||host.host}</b><small style={{display:'block',opacity:.7}}>{hostAddress(host)} • {hostGroups(host)[0]||'Sem grupo'}</small></span></div><span className="red-text">FORA DO AR</span></div>)}</div>:<div style={{padding:'18px 4px',display:'flex',alignItems:'center',gap:12}}><span className="monitor-light green"/><div><b>Nenhuma falha ICMP confirmada</b><p className="module-message" style={{margin:'4px 0 0'}}>Quando o conector enviar uma falha, o equipamento aparecerá nesta área.</p></div></div>}
       </section>
       <section className="panel inventory">
         <div className="panel-head inventory-head"><div><h2>Inventário de equipamentos</h2><p>{filteredHosts.length} de {hosts.length} equipamentos • atualização automática a cada 60 segundos</p></div><span className="tag"><span className="tiny-dot"/> DADOS DO CONECTOR</span></div>
@@ -1539,11 +1574,7 @@ export default function App() {
         </table></div>
         <div className="table-foot"><span>Exibindo {filteredHosts.length} equipamentos</span><span>Fonte: Zabbix {summary?.source_version || '4.4.10'} via conector local</span></div>
       </section>
-      <section className="lower">
-        <div className="panel info"><h2>Estado da integração</h2><p>O conector instalado na rede interna consulta o Zabbix e envia os dados para esta API.</p><div className="info-row"><span>Conexão do conector</span><b className={connected ? 'good' : 'warn'}>{connected ? 'Recebendo dados' : 'Aguardando'}</b></div><div className="info-row"><span>Versão do Zabbix</span><b>{summary?.source_version || '—'}</b></div><div className="info-row"><span>Última atualização da tela</span><b>{updated ? updated.toLocaleTimeString('pt-BR') : '—'}</b></div><div className="info-row"><span>Próxima consulta</span><b>Em até 60 segundos</b></div></div>
-        <div className="panel info"><h2>Recursos em desenvolvimento</h2><ul className="steps"><li><span>1</span> Inventário de equipamentos conectado</li><li><span>2</span> Pesquisa e filtros do inventário</li><li><span>3</span> Mapa de POPs e enlaces de fibra</li><li><span>4</span> Alarmes, histórico e gráficos de tráfego</li></ul></div>
-      </section>
-      </>}
+      </>}}
       <footer><Clock3 size={13}/> SL MONITOR <span>•</span> SEM LIMITE TELECOM <span>•</span> {summary?.environment?.toUpperCase() || 'DESENVOLVIMENTO'} <span className="spacer"/> Inventário sincronizado pelo conector local</footer>
     </main>
   </div>;
