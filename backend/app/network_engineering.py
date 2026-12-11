@@ -1091,9 +1091,7 @@ def optical_monitoring_status():
                     continue
                 if port_index is not None:
                     item_index = main_module._zabbix_interface_index(item)
-                    normalized_port = "".join(ch for ch in port_name.lower() if ch.isalnum())
-                    normalized_label = "".join(ch for ch in label if ch.isalnum())
-                    if item_index != int(port_index) and not (normalized_port and normalized_port in normalized_label):
+                    if item_index != int(port_index) and not main_module._zabbix_item_matches_port(item, port_name):
                         continue
                 try:
                     metric_value = float(str(item.get("lastvalue", "")).replace(",", "."))
