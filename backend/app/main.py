@@ -459,6 +459,48 @@ def _zabbix_interface_index(item: dict) -> int | None:
     return None
 
 
+def _zabbix_counter_info(item: dict) -> dict | None:
+    """Reconhece somente os contadores IF-MIB de octetos com largura conhecida."""
+    key = str(item.get("key_") or "")
+    lowered = key.lower()
+    if "ifhcinOctets".lower() in lowered:
+        direction = "RX" if "ifhcinOctets".lower() in lowered else "TX"
+        bits = 64
+    elif "ifhcoutOctets".lower() in lowered:
+        direction, bits = "TX", 64
+    elif "ifinoctets" in lowered:
+        direction, bits = "RX", 32
+    elif "ifoutoctets" in lowered:
+        direction, bits = "TX", 32
+    else:
+        return None
+    index = _zabbix_interface_index(item)
+    if index is None:
+        return None
+    return {"direction": direction, "counter_bits": bits, "if_index": index}
+
+
+def _calculate_counter_rate(previous_value: int, current_value: int,
+                            previous_at: datetime, current_at: datetime,
+                            counter_bits: int) -> tuple[Decimal | None, str]:
+    """Calcula bits/s usando delta de octetos; detecta rollover, reset e intervalos inválidos."""
+    elapsed = Decimal(str((current_at - previous_at).total_seconds()))
+    if elapsed <= 0:
+        return None, "INVALID_INTERVAL"
+    if elapsed > Decimal("300"):
+        return None, "STALE"
+    delta = current_value - previous_value
+    if delta < 0:
+        modulus = 1 << counter_bits
+        near_end = previous_value >= (modulus * 3 // 4)
+        near_start = current_value <= (modulus // 4)
+        if not (near_end and near_start):
+            return None, "RESET"
+        delta = modulus - previous_value + current_value
+    rate = (Decimal(delta) * Decimal(8)) / elapsed
+    return rate.quantize(Decimal("0.000001")), "VALID"
+
+
 def _discover_zabbix_switch_ports(conn, device_id: str, items: list[dict]) -> dict[int, str]:
     """Reconcilia portas a partir de itens SNMP já coletados pelo Zabbix; nunca acessa o switch."""
     import re
