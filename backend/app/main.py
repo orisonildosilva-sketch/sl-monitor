@@ -1091,6 +1091,12 @@ def restore_manual_backup(
         raise HTTPException(400, "Confirme explicitamente a substituição dos dados atuais.")
     payload = _read_backup_archive(file.file.read())
     backup_tables = {table["name"]: table for table in payload["tables"]}
+    users_backup = backup_tables.get("app_users")
+    if not users_backup or not any(
+        row.get("role") == "admin" and row.get("active") is True
+        for row in users_backup.get("rows", [])
+    ):
+        raise HTTPException(422, "Backup rejeitado: precisa conter pelo menos um administrador ativo para evitar bloqueio de acesso.")
     try:
         with connection() as conn:
             _ensure_backup_history(conn)
