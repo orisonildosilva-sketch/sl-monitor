@@ -26,7 +26,8 @@ Regra: não publicar em `main` nem alterar o ambiente de produção sem autoriza
 - [x] Associação conservadora de tráfego e telemetria óptica às portas físicas.
 - [x] Diagnóstico SFP: RX/TX, temperatura, tensão e corrente de bias, quando os templates entregarem os itens.
 - [x] Persistência de itens de erros, descartes e CRC de interfaces, sem inventar valores.
-- [ ] Integração completa de triggers/eventos do Zabbix e histórico de queda/recuperação de hosts e interfaces.
+- [x] Coleta de triggers e eventos de problema/reconhecimento/recuperação no conector local; persistência idempotente por eventid e associação por triggerid.
+- [ ] Validar no Zabbix real a semântica de reconhecimento/recuperação e a associação de hosts em eventos reais.
 - [ ] Validar templates SNMP/DDM reais para MikroTik, Huawei e ZTE; métricas ausentes devem permanecer como indisponíveis.
 
 ## Fase 4 — Operação NOC
