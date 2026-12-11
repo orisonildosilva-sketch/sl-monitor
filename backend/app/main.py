@@ -1005,6 +1005,14 @@ def _ensure_backup_history(conn):
     """)
 
 
+def _backup_has_active_admin(backup_tables: dict) -> bool:
+    users_backup = backup_tables.get("app_users")
+    return bool(users_backup and any(
+        row.get("role") == "admin" and row.get("active") is True
+        for row in users_backup.get("rows", [])
+    ))
+
+
 def _read_backup_archive(contents: bytes):
     if len(contents) > 500 * 1024 * 1024:
         raise HTTPException(413, "Arquivo maior que o limite de 500 MB.")
@@ -1091,11 +1099,7 @@ def restore_manual_backup(
         raise HTTPException(400, "Confirme explicitamente a substituição dos dados atuais.")
     payload = _read_backup_archive(file.file.read())
     backup_tables = {table["name"]: table for table in payload["tables"]}
-    users_backup = backup_tables.get("app_users")
-    if not users_backup or not any(
-        row.get("role") == "admin" and row.get("active") is True
-        for row in users_backup.get("rows", [])
-    ):
+    if not _backup_has_active_admin(backup_tables):
         raise HTTPException(422, "Backup rejeitado: precisa conter pelo menos um administrador ativo para evitar bloqueio de acesso.")
     try:
         with connection() as conn:
