@@ -43,7 +43,7 @@ Regra: não publicar em `main` nem alterar o ambiente de produção sem autoriza
 - [ ] Validar o primeiro login e a troca de senha no navegador da DEV.
 - [x] Criar vínculos 1:1 entre ativos geográficos e cadastros operacionais (POP, equipamento, cabo, caixa, splitter e enlaces), com backfill somente por código/ID exato.
 - [x] Disponibilizar tela de conciliação para associações manuais explícitas, sem mover nem apagar registros.
-- [ ] Concluir cadastro operacional dedicado para CTO, cliente e infraestrutura de passagem ainda representados somente como ativos geográficos.
+- [x] Criar cadastro operacional FTTx para CTO, cliente e caixa subterrânea, com capacidade, endereço, referência de contrato e vínculo 1:1 ao mapa.
 - [ ] Teste de aceitação ponta a ponta com dados reais do conector, sem comandos de configuração nos equipamentos.
 
 ## Fase 5 — Publicação
