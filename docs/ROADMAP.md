@@ -37,7 +37,8 @@ Regra: não publicar em `main` nem alterar o ambiente de produção sem autoriza
 - [x] KPIs do dashboard ligados às tabelas de enlaces e eventos; sem banco, o valor fica indisponível em vez de zero.
 - [x] Converter para Mbps itens cuja unidade Zabbix identifica explicitamente bps/kbps/mbps/gbps ou bytes por segundo.
 - [ ] Calcular taxa a partir de contadores SNMP brutos (ifIn/ifOutOctets), com precisão para 64 bits, intervalo válido, rollover e detecção de reset.
-- [ ] Fechar política central de autenticação, perfis, permissões e auditoria para todas as rotas de escrita e administração.
+- [x] Política central de autenticação Bearer, perfis admin/operador/consulta, auditoria, bloqueio de tentativas e invalidação de sessões nas rotas protegidas.
+- [ ] Configurar as variáveis de bootstrap do administrador no serviço API da Railway DEV e validar o primeiro login.
 - [ ] Unificar definitivamente os cadastros legados e os ativos geográficos, evitando duplicidade de POPs, cabos e enlaces.
 - [ ] Teste de aceitação ponta a ponta com dados reais do conector, sem comandos de configuração nos equipamentos.
 
