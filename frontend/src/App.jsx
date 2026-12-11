@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { apiFetch } from './api.js';
 import NetworkEngineering from './NetworkEngineering.jsx';
 import Wiki from './Wiki.jsx';
 import RackDocumentation from './RackDocumentation.jsx';
@@ -20,7 +21,7 @@ function TrafficHistoryPanel() {
     async function load(){
       setLoading(true);setError('');
       try{
-        const response=await fetch(API+'/api/v1/network/monitoring/history?hours='+hours+'&limit=10000');
+        const response=await apiFetch(API+'/api/v1/network/monitoring/history?hours='+hours+'&limit=10000');
         const payload=await response.json();
         if(!response.ok) throw new Error(payload.detail||'Não foi possível consultar o histórico. Verifique o banco e a coleta do conector.');
         if(!cancelled){
@@ -96,7 +97,7 @@ function EventsPanel() {
     async function load(){
       setLoading(true);setError('');
       try{
-        const response=await fetch(API+'/api/v1/network/events?status='+encodeURIComponent(status)+'&limit=500');
+        const response=await apiFetch(API+'/api/v1/network/events?status='+encodeURIComponent(status)+'&limit=500');
         const payload=await response.json();
         if(!response.ok)throw new Error(payload.detail||'Não foi possível consultar os alarmes do NOC.');
         if(!cancelled){setItems(Array.isArray(payload.items)?payload.items:[]);setTotals(payload.totals||{open:0,acknowledged:0,resolved:0});setUpdated(new Date());}
@@ -261,7 +262,7 @@ function GoogleNetworkMap() {
       fallbackStarted=true;
       setMapError('Google Maps indisponível ('+reason+'). Exibindo mapa alternativo OpenStreetMap; os dados da rede continuam disponíveis.');
       try {
-        const [sr,lr,ar]=await Promise.all([fetch(API+'/api/v1/network/sites'),fetch(API+'/api/v1/network/links'),fetch(API+'/api/v1/network/engineering/assets')]);
+        const [sr,lr,ar]=await Promise.all([apiFetch(API+'/api/v1/network/sites'),apiFetch(API+'/api/v1/network/links'),apiFetch(API+'/api/v1/network/engineering/assets')]);
         const [sd,ld,ad]=await Promise.all([sr.json(),lr.json(),ar.json()]);
         if(!sr.ok||!lr.ok||!ar.ok)throw new Error('A API da rede não respondeu corretamente.');
         const Lmap=await loadLeafletMap(mapRef.current);
@@ -285,9 +286,9 @@ function GoogleNetworkMap() {
         mapInstance.current = map;
         applyGoogleBaseMap(map,mapSettings);
         const [sitesRes, linksRes, assetsRes] = await Promise.all([
-          fetch(API + '/api/v1/network/sites'),
-          fetch(API + '/api/v1/network/links'),
-          fetch(API + '/api/v1/network/engineering/assets')
+          apiFetch(API + '/api/v1/network/sites'),
+          apiFetch(API + '/api/v1/network/links'),
+          apiFetch(API + '/api/v1/network/engineering/assets')
         ]);
         const [sitesData, linksData, assetsData] = await Promise.all([sitesRes.json(),linksRes.json(),assetsRes.json()]);
         if (!sitesRes.ok || !linksRes.ok || !assetsRes.ok) throw new Error('Não foi possível carregar POPs, enlaces e elementos geográficos. Verifique a API e o banco.');
@@ -399,7 +400,7 @@ function GoogleNetworkMap() {
     setBusy(true); setMessage('');
     try {
       const body = new FormData(); body.append('file', file);
-      const response = await fetch(API + '/api/v1/network/import/google-earth?fiber_count=' + fiberCount,{method:'POST',body});
+      const response = await apiFetch(API + '/api/v1/network/import/google-earth?fiber_count=' + fiberCount,{method:'POST',body});
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail || 'Falha na importação.');
       setMessage('Importação concluída: ' + payload.pontos_importados + ' POP(s), ' + payload.linhas_importadas + ' traçado(s). Atualize o mapa para visualizar.');
@@ -495,7 +496,7 @@ function BackboneP2PDashboard() {
     if(!name.trim()||!code.trim()||!['FIBER','RADIO','ETHERNET','OTHER'].includes(medium.toUpperCase())||(capacity.trim()&&(!Number.isFinite(Number(capacity))||Number(capacity)<=0))){setError('Dados inválidos. Confira nome, código, meio e capacidade.');return;}
     setEditingLink(link.id);setError('');
     try{
-      const response=await fetch(API+'/api/v1/network/links/'+link.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:code.trim(),name:name.trim(),site_a_id:link.site_a_id,site_b_id:link.site_b_id,medium:medium.toUpperCase(),capacity_bps:capacity.trim()?Number(capacity):null,ring_id:link.ring_id||null,is_protected:Boolean(link.is_protected),notes:link.notes||null})});
+      const response=await apiFetch(API+'/api/v1/network/links/'+link.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:code.trim(),name:name.trim(),site_a_id:link.site_a_id,site_b_id:link.site_b_id,medium:medium.toUpperCase(),capacity_bps:capacity.trim()?Number(capacity):null,ring_id:link.ring_id||null,is_protected:Boolean(link.is_protected),notes:link.notes||null})});
       const out=await response.json();if(!response.ok)throw new Error(out.detail||'Falha ao atualizar enlace.');
       await load();setSelected(link.id);
     }catch(e){setError(e.message||'Falha ao atualizar enlace.');}finally{setEditingLink('');}
@@ -504,7 +505,7 @@ function BackboneP2PDashboard() {
     if(!window.confirm('Remover o enlace '+(link.name||link.code)+'? Esta ação não poderá ser desfeita.'))return;
     setEditingLink(link.id);setError('');
     try{
-      const response=await fetch(API+'/api/v1/network/links/'+link.id,{method:'DELETE'});
+      const response=await apiFetch(API+'/api/v1/network/links/'+link.id,{method:'DELETE'});
       const out=await response.json();if(!response.ok)throw new Error(out.detail||'Falha ao remover enlace.');
       if(selected===link.id)setSelected('');
       await load();
@@ -513,10 +514,10 @@ function BackboneP2PDashboard() {
   async function load(){
     try{
       const [lr,or,dr,hr]=await Promise.all([
-        fetch(API+'/api/v1/network/links'),
-        fetch(API+'/api/v1/integrations/zabbix/optical-items'),
-        fetch(API+'/api/v1/network/devices'),
-        fetch(API+'/api/v1/network/monitoring/history?hours=24&limit=5000')
+        apiFetch(API+'/api/v1/network/links'),
+        apiFetch(API+'/api/v1/integrations/zabbix/optical-items'),
+        apiFetch(API+'/api/v1/network/devices'),
+        apiFetch(API+'/api/v1/network/monitoring/history?hours=24&limit=5000')
       ]);
       const [ld,od,dd,hd]=await Promise.all([lr.json(),or.json(),dr.json(),hr.json()]);
       if(!lr.ok) throw new Error(ld.detail||'Falha ao consultar enlaces do backbone.');
@@ -601,7 +602,7 @@ function DeviceResourcePanel() {
   const [section,setSection]=useState('overview');
   const switches=devices.filter(d=>String(d.device_type||'').toUpperCase()==='SWITCH');
   async function loadDevices(){
-    const response=await fetch(API+'/api/v1/network/devices?device_type=SWITCH');
+    const response=await apiFetch(API+'/api/v1/network/devices?device_type=SWITCH');
     const payload=await response.json();
     if(!response.ok) throw new Error(payload.detail||'Falha ao carregar switches cadastrados.');
     const list=payload.items||[];
@@ -612,8 +613,8 @@ function DeviceResourcePanel() {
   async function loadSwitch(deviceId){
     if(!deviceId){setData(null);setPorts([]);return;}
     const [resourceResponse,portResponse]=await Promise.all([
-      fetch(API+'/api/v1/network/devices/'+deviceId+'/resources?hours='+period),
-      fetch(API+'/api/v1/network/devices/'+deviceId+'/ports')
+      apiFetch(API+'/api/v1/network/devices/'+deviceId+'/resources?hours='+period),
+      apiFetch(API+'/api/v1/network/devices/'+deviceId+'/ports')
     ]);
     const [resourcePayload,portPayload]=await Promise.all([resourceResponse.json(),portResponse.json()]);
     if(!resourceResponse.ok) throw new Error(resourcePayload.detail||'Falha ao consultar telemetria do switch.');
@@ -637,8 +638,8 @@ function DeviceResourcePanel() {
     let cancelled=false;
     setLoading(true);
     Promise.all([
-      fetch(API+'/api/v1/network/devices/'+selected+'/resources?hours='+period).then(async r=>{const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao consultar telemetria.');return p;}),
-      fetch(API+'/api/v1/network/devices/'+selected+'/ports').then(async r=>{const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao consultar portas.');return p;})
+      apiFetch(API+'/api/v1/network/devices/'+selected+'/resources?hours='+period).then(async r=>{const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao consultar telemetria.');return p;}),
+      apiFetch(API+'/api/v1/network/devices/'+selected+'/ports').then(async r=>{const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao consultar portas.');return p;})
     ]).then(([resources,portPayload])=>{if(!cancelled){setData(resources);setPorts(portPayload.items||[]);setError('');}})
       .catch(e=>{if(!cancelled)setError(e.message||'Falha ao consultar switch.');})
       .finally(()=>{if(!cancelled)setLoading(false);});
@@ -844,7 +845,7 @@ function ManualBackupPanel() {
   const [restoring, setRestoring] = useState(false);
 
   async function request(path, options={}) {
-    const response = await fetch(API + path, {
+    const response = await apiFetch(API + path, {
       ...options,
       headers: { ...(options.headers || {}), 'X-Backup-Token': token.trim() },
       cache: 'no-store'
@@ -1011,9 +1012,9 @@ export default function App() {
     setLoading(true);
     try {
       const responses = await Promise.all([
-        fetch(API + '/api/v1/dashboard/summary'),
-        fetch(API + '/api/v1/integrations/zabbix/status'),
-        fetch(API + '/api/v1/integrations/zabbix/hosts')
+        apiFetch(API + '/api/v1/dashboard/summary'),
+        apiFetch(API + '/api/v1/integrations/zabbix/status'),
+        apiFetch(API + '/api/v1/integrations/zabbix/hosts')
       ]);
       if (responses.some(response => !response.ok)) throw new Error('A API não conseguiu entregar todos os dados. Verifique o conector local.');
       const data = await Promise.all(responses.map(response => response.json()));
@@ -1032,17 +1033,17 @@ export default function App() {
     if (!endpoints[page]) return;
     setModuleLoading(true);
     try {
-      const response = await fetch(API + endpoints[page]);
+      const response = await apiFetch(API + endpoints[page]);
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail || 'Não foi possível carregar este módulo.');
       setModuleItems(page === 'integrations' ? [payload] : (payload.items || []));
       if (page === 'sites' || page === 'devices') {
-        const monitorResponse = await fetch(API + '/api/v1/integrations/zabbix/hosts');
+        const monitorResponse = await apiFetch(API + '/api/v1/integrations/zabbix/hosts');
         const monitorPayload = await monitorResponse.json();
         if (monitorResponse.ok) setHosts(Array.isArray(monitorPayload.hosts) ? monitorPayload.hosts : []);
       }
       if (page === 'sites' || page === 'devices') {
-        const candidateResponse = await fetch(API + '/api/v1/integrations/zabbix/mpls-pe-candidates');
+        const candidateResponse = await apiFetch(API + '/api/v1/integrations/zabbix/mpls-pe-candidates');
         const candidatePayload = await candidateResponse.json();
         if (!candidateResponse.ok) throw new Error(candidatePayload.detail || 'Não foi possível buscar os PE do grupo MPLS.');
         setMplsCandidates(candidatePayload.items || []);
@@ -1102,7 +1103,7 @@ export default function App() {
         <div className="module-list"><div className="module-row"><b>Conector Zabbix</b><span className={connected?'good':'warn'}>{connected?'Recebendo dados':'Aguardando comunicação'}</span></div><div className="module-row"><b>Versão da origem</b><span>{summary?.source_version || zabbix?.expected_version || '—'}</span></div><div className="module-row"><b>Última atualização</b><span>{updated ? updated.toLocaleString('pt-BR') : '—'}</span></div></div>
         <h3>Equipamentos com falha confirmada</h3>{downHosts.length ? <div className="module-list">{downHosts.map(h=><div className="module-row" key={h.hostid||h.host}><b>{h.name||h.host}</b><span className="red-text">FORA DO AR</span></div>)}</div> : <p className="module-message">Nenhuma falha ICMP confirmada nos dados recebidos.</p>}
         <p className="module-message">Os indicadores refletem os dados recebidos. O histórico já armazena contadores e erros de interface; taxa em Mbps, utilização percentual e SLA dependem da normalização dos contadores e da validação dos intervalos de coleta.</p>
-      </section></> : activePage === 'traffic' ? <TrafficHistoryPanel/> : activePage === 'availability' ? <section className="panel module-view"><div className="panel-head"><div><h2>Disponibilidade da rede</h2><p>Estado de alcance ICMP dos equipamentos recebidos do Zabbix.</p></div><span className="tag">VISÃO DE DISPONIBILIDADE</span></div><div className="monitoring-summary"><div><b>{hosts.filter(h=>h.reachability==='UP').length}</b><span>ONLINE</span></div><div className="monitoring-down"><b>{downHosts.length}</b><span>FORA DO AR</span></div><div><b>{hosts.filter(h=>h.reachability!=='UP'&&h.reachability!=='DOWN').length}</b><span>SEM CONFIRMAÇÃO</span></div></div><div className="module-list">{hosts.slice().sort((a,b)=>String(a.name||a.host).localeCompare(String(b.name||b.host),'pt-BR')).map(h=><div className="module-row" key={h.hostid||h.host}><b>{h.name||h.host}</b><span className={h.reachability==='UP'?'good':h.reachability==='DOWN'?'red-text':'warn'}>{h.reachability==='UP'?'ONLINE':h.reachability==='DOWN'?'FORA DO AR':'SEM CONFIRMAÇÃO'}</span></div>)}{!hosts.length&&<p className="module-message">Aguardando dados do conector local...</p>}</div></section> : activePage === 'events' ? <EventsPanel/> : activePage === 'backup' ? <ManualBackupPanel/> : activePage === 'mapsettings' ? <MapProviderSettings/> : activePage === 'otdr' ? <OtdrRemoteTest/> : activePage === 'wiki' ? <Wiki/> : activePage === 'backbone' ? <BackboneP2PDashboard/> : activePage === 'engineering' ? <NetworkEngineering onBack={() => openPage('overview')} onOpenRacks={() => openPage('racks')}/> : activePage === 'racks' ? <RackDocumentation/> : activePage === 'map' ? <GoogleNetworkMap/> : activePage === 'import' ? <section className="panel module-view"><div className="panel-head"><div><h2>Importar mapa do Google Earth</h2><p>Envie um arquivo KML ou KMZ para carregar POPs e traçados de fibra no inventário.</p></div></div><div className="import-tool"><label className="import-field">Arquivo KML ou KMZ<input type="file" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" onChange={e => {setImportFile(e.target.files?.[0] || null);setImportResult(null);setImportError('');}}/></label><label className="import-field">Fibras por cabo importado<select value={fiberCount} onChange={e => setFiberCount(e.target.value)}>{[12,24,36,48,60,72].map(n => <option key={n} value={n}>{n} fibras</option>)}</select></label><button className="refresh import-button" type="button" disabled={!importFile || importing} onClick={async () => {setImporting(true);setImportError('');setImportResult(null);try{const body=new FormData();body.append('file',importFile);const response=await fetch(API + '/api/v1/network/import/google-earth?fiber_count=' + fiberCount,{method:'POST',body});const payload=await response.json();if(!response.ok)throw new Error(payload.detail || 'Falha na importação.');setImportResult(payload);}catch(err){setImportError(err.message || 'Falha na importação.');}finally{setImporting(false);}}}>{importing ? 'Importando...' : 'Importar para o inventário'}</button></div>{importError && <div className="error-banner"><AlertTriangle size={16}/>{importError}</div>}{importResult && <div className="import-result"><h3>Importação concluída</h3><div className="import-stats"><span><b>{importResult.pontos_importados}</b> POPs importados</span><span><b>{importResult.linhas_importadas}</b> traçados importados</span><span><b>{importResult.elementos_ignorados}</b> elementos ignorados</span></div><p>{importResult.aviso}</p></div>}<p className="module-message">Os pontos viram POPs. As linhas viram cabos com status Planejado e a quantidade de fibras selecionada. A importação não cria enlaces lógicos entre POPs automaticamente.</p></section> : activePage !== 'overview' ? <section className="panel module-view">
+      </section></> : activePage === 'traffic' ? <TrafficHistoryPanel/> : activePage === 'availability' ? <section className="panel module-view"><div className="panel-head"><div><h2>Disponibilidade da rede</h2><p>Estado de alcance ICMP dos equipamentos recebidos do Zabbix.</p></div><span className="tag">VISÃO DE DISPONIBILIDADE</span></div><div className="monitoring-summary"><div><b>{hosts.filter(h=>h.reachability==='UP').length}</b><span>ONLINE</span></div><div className="monitoring-down"><b>{downHosts.length}</b><span>FORA DO AR</span></div><div><b>{hosts.filter(h=>h.reachability!=='UP'&&h.reachability!=='DOWN').length}</b><span>SEM CONFIRMAÇÃO</span></div></div><div className="module-list">{hosts.slice().sort((a,b)=>String(a.name||a.host).localeCompare(String(b.name||b.host),'pt-BR')).map(h=><div className="module-row" key={h.hostid||h.host}><b>{h.name||h.host}</b><span className={h.reachability==='UP'?'good':h.reachability==='DOWN'?'red-text':'warn'}>{h.reachability==='UP'?'ONLINE':h.reachability==='DOWN'?'FORA DO AR':'SEM CONFIRMAÇÃO'}</span></div>)}{!hosts.length&&<p className="module-message">Aguardando dados do conector local...</p>}</div></section> : activePage === 'events' ? <EventsPanel/> : activePage === 'backup' ? <ManualBackupPanel/> : activePage === 'mapsettings' ? <MapProviderSettings/> : activePage === 'otdr' ? <OtdrRemoteTest/> : activePage === 'wiki' ? <Wiki/> : activePage === 'backbone' ? <BackboneP2PDashboard/> : activePage === 'engineering' ? <NetworkEngineering onBack={() => openPage('overview')} onOpenRacks={() => openPage('racks')}/> : activePage === 'racks' ? <RackDocumentation/> : activePage === 'map' ? <GoogleNetworkMap/> : activePage === 'import' ? <section className="panel module-view"><div className="panel-head"><div><h2>Importar mapa do Google Earth</h2><p>Envie um arquivo KML ou KMZ para carregar POPs e traçados de fibra no inventário.</p></div></div><div className="import-tool"><label className="import-field">Arquivo KML ou KMZ<input type="file" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" onChange={e => {setImportFile(e.target.files?.[0] || null);setImportResult(null);setImportError('');}}/></label><label className="import-field">Fibras por cabo importado<select value={fiberCount} onChange={e => setFiberCount(e.target.value)}>{[12,24,36,48,60,72].map(n => <option key={n} value={n}>{n} fibras</option>)}</select></label><button className="refresh import-button" type="button" disabled={!importFile || importing} onClick={async () => {setImporting(true);setImportError('');setImportResult(null);try{const body=new FormData();body.append('file',importFile);const response=await apiFetch(API + '/api/v1/network/import/google-earth?fiber_count=' + fiberCount,{method:'POST',body});const payload=await response.json();if(!response.ok)throw new Error(payload.detail || 'Falha na importação.');setImportResult(payload);}catch(err){setImportError(err.message || 'Falha na importação.');}finally{setImporting(false);}}}>{importing ? 'Importando...' : 'Importar para o inventário'}</button></div>{importError && <div className="error-banner"><AlertTriangle size={16}/>{importError}</div>}{importResult && <div className="import-result"><h3>Importação concluída</h3><div className="import-stats"><span><b>{importResult.pontos_importados}</b> POPs importados</span><span><b>{importResult.linhas_importadas}</b> traçados importados</span><span><b>{importResult.elementos_ignorados}</b> elementos ignorados</span></div><p>{importResult.aviso}</p></div>}<p className="module-message">Os pontos viram POPs. As linhas viram cabos com status Planejado e a quantidade de fibras selecionada. A importação não cria enlaces lógicos entre POPs automaticamente.</p></section> : activePage !== 'overview' ? <section className="panel module-view">
         <div className="panel-head"><div><h2>{({sites:'POPs e equipamentos',devices:'Equipamentos',links:'Fibras e enlaces',import:'Importar KML / KMZ',events:'Alarmes e eventos',integrations:'Integrações'})[activePage]}</h2><p>{({sites:'Cadastro e consulta dos pontos de presença da rede.',import:'Importação geográfica de arquivos do Google Earth.',devices:'Inventário de switches, roteadores, OLTs e demais equipamentos.',links:'Consulta dos enlaces cadastrados entre POPs.',events:'Central de alarmes e ocorrências da rede.',integrations:'Estado da comunicação com o Zabbix e o conector local.'})[activePage]}</p></div><button className="refresh" type="button" onClick={() => openPage(activePage)} disabled={moduleLoading}><RefreshCw size={15} className={moduleLoading ? 'spin' : ''}/> Recarregar</button></div>
         {moduleLoading && <p className="module-message">Carregando informações...</p>}
         {moduleError && <div className="error-banner"><AlertTriangle size={16}/>{moduleError}</div>}
@@ -1128,12 +1129,12 @@ export default function App() {
             <button className="refresh import-button" type="button" disabled={!manualZabbixHost || !manualModel.trim() || manualImporting} onClick={async()=>{
               setManualImporting(true);setManualMessage('');
               try {
-                const response=await fetch(API+'/api/v1/integrations/zabbix/import-device',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hostid:manualZabbixHost,vendor:manualVendor,model:manualModel,device_type:manualDeviceType})});
+                const response=await apiFetch(API+'/api/v1/integrations/zabbix/import-device',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hostid:manualZabbixHost,vendor:manualVendor,model:manualModel,device_type:manualDeviceType})});
                 const payload=await response.json();
                 if(!response.ok) throw new Error(payload.detail||'Não foi possível importar o equipamento.');
                 setManualMessage((payload.created?'Equipamento importado com sucesso.':'Cadastro existente atualizado.')+' '+(payload.name||''));
                 setManualZabbixHost('');
-                const devicesResponse=await fetch(API+'/api/v1/network/devices');
+                const devicesResponse=await apiFetch(API+'/api/v1/network/devices');
                 const devicesPayload=await devicesResponse.json();
                 if(devicesResponse.ok) setModuleItems(devicesPayload.items||[]);
               } catch(err) { setManualMessage(err.message||'Falha na importação manual.'); }
@@ -1157,15 +1158,15 @@ export default function App() {
             <button className="refresh" type="button" disabled={!selectedMpls.length || mplsImporting} onClick={async()=>{
               setMplsImporting(true);setMplsMessage('');
               try {
-                const response=await fetch(API+'/api/v1/integrations/zabbix/import-mpls-pe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hostids:selectedMpls})});
+                const response=await apiFetch(API+'/api/v1/integrations/zabbix/import-mpls-pe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({hostids:selectedMpls})});
                 const payload=await response.json();
                 if(!response.ok) throw new Error(payload.detail || 'Falha ao importar os switches.');
                 setMplsMessage(`Importação concluída: ${payload.imported_count} novo(s), ${payload.updated_count} atualizado(s).`);
                 setSelectedMpls([]);
-                const refreshed=await fetch(API+'/api/v1/integrations/zabbix/mpls-pe-candidates');
+                const refreshed=await apiFetch(API+'/api/v1/integrations/zabbix/mpls-pe-candidates');
                 const refreshedPayload=await refreshed.json();
                 if(refreshed.ok) setMplsCandidates(refreshedPayload.items || []);
-                const devicesResponse=await fetch(API+'/api/v1/network/devices');
+                const devicesResponse=await apiFetch(API+'/api/v1/network/devices');
                 const devicesPayload=await devicesResponse.json();
                 if(devicesResponse.ok) setModuleItems(devicesPayload.items || []);
               } catch(err) { setMplsMessage(err.message || 'Erro ao importar.'); }
