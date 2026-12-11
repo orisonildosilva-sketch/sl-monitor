@@ -8,6 +8,76 @@ import { Activity, Cable, Server, ShieldCheck, AlertTriangle, RadioTower, Refres
 
 const API = (import.meta.env.VITE_API_URL || 'https://sl-monitor-development.up.railway.app').replace(/\/$/, '');
 
+function TrafficHistoryPanel() {
+  const [hours,setHours]=useState('24');
+  const [items,setItems]=useState([]);
+  const [selected,setSelected]=useState('');
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState('');
+  useEffect(()=>{
+    let cancelled=false;
+    async function load(){
+      setLoading(true);setError('');
+      try{
+        const response=await fetch(API+'/api/v1/network/monitoring/history?hours='+hours+'&limit=10000');
+        const payload=await response.json();
+        if(!response.ok) throw new Error(payload.detail||'Não foi possível consultar o histórico. Verifique o banco e a coleta do conector.');
+        if(!cancelled){
+          const rows=Array.isArray(payload.items)?payload.items:[];
+          setItems(rows);
+          const groups=[...new Set(rows.map(x=>String(x.device_id||'')+'|'+String(x.metric_key||'')))];
+          setSelected(current=>groups.includes(current)?current:(groups[0]||''));
+        }
+      }catch(err){if(!cancelled)setError(err.message||'Falha ao carregar histórico.');}
+      finally{if(!cancelled)setLoading(false);}
+    }
+    load();
+    return ()=>{cancelled=true;};
+  },[hours]);
+  const groups=useMemo(()=>{
+    const map=new Map();
+    items.forEach(item=>{
+      const key=String(item.device_id||'')+'|'+String(item.metric_key||'');
+      if(!map.has(key))map.set(key,{key,label:(item.display_name||item.hostname||'Equipamento')+' • '+(item.metric_key||'Métrica'),unit:item.unit||'',rows:[]});
+      map.get(key).rows.push(item);
+    });
+    return [...map.values()].map(group=>({...group,rows:group.rows.slice().sort((a,b)=>new Date(a.observed_at)-new Date(b.observed_at))}));
+  },[items]);
+  const active=groups.find(group=>group.key===selected);
+  const points=active?.rows||[];
+  const values=points.map(point=>Number(point.metric_value)).filter(Number.isFinite);
+  const min=values.length?Math.min(...values):0, max=values.length?Math.max(...values):0;
+  const span=max-min||Math.max(Math.abs(max)*.05,1);
+  const chartPoints=points.map((point,index)=>{
+    const value=Number(point.metric_value);
+    return Number.isFinite(value)?(24+((index/Math.max(points.length-1,1))*852))+','+(216-((value-min)/span)*184):null;
+  }).filter(Boolean).join(' ');
+  const latest=points[points.length-1];
+  return <section className="panel module-view">
+    <div className="panel-head"><div><h2>Tráfego e histórico</h2><p>Telemetria numérica recebida pelo conector local e armazenada no PostgreSQL.</p></div><span className="tag">HISTÓRICO ZABBIX</span></div>
+    <div className="import-tool">
+      <label className="import-field">Período<select value={hours} onChange={e=>setHours(e.target.value)}><option value="6">Últimas 6 horas</option><option value="24">Últimas 24 horas</option><option value="72">Últimos 3 dias</option><option value="168">Últimos 7 dias</option><option value="720">Últimos 30 dias</option></select></label>
+      <label className="import-field">Equipamento / métrica<select value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Selecione uma métrica</option>{groups.map(group=><option key={group.key} value={group.key}>{group.label}</option>)}</select></label>
+      <button className="refresh import-button" type="button" onClick={()=>setHours(value=>String(value))} disabled={loading}><RefreshCw size={15} className={loading?'spin':''}/> Atualizar</button>
+    </div>
+    {error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}
+    {loading&&<p className="module-message">Consultando amostras históricas...</p>}
+    {!loading&&!error&&!items.length&&<p className="module-message">Ainda não há amostras históricas para exibir. O histórico começa a ser preenchido quando o conector envia itens numéricos e o equipamento está cadastrado no inventário do SL Monitor.</p>}
+    {!loading&&!error&&items.length>0&&<>
+      <div className="monitoring-summary"><div><b>{items.length}</b><span>AMOSTRAS NO PERÍODO</span></div><div><b>{groups.length}</b><span>SÉRIES DISPONÍVEIS</span></div><div><b>{points.length}</b><span>PONTOS DA SÉRIE</span></div></div>
+      {active&&<><div className="panel-head"><div><h3>{active.label}</h3><p>Último valor: <b>{latest?Number(latest.metric_value).toLocaleString('pt-BR')+' '+active.unit:'—'}</b>{latest?' • '+new Date(latest.observed_at).toLocaleString('pt-BR'):''}</p></div></div>
+        <div style={{width:'100%',overflowX:'auto'}}><svg viewBox="0 0 900 250" role="img" aria-label={'Gráfico histórico de '+active.label} style={{display:'block',width:'100%',minWidth:320,height:'auto'}}>
+          {[32,78,124,170,216].map(y=><line key={y} x1="24" y1={y} x2="876" y2={y} stroke="currentColor" opacity=".12" strokeDasharray="4 5"/>)}
+          {chartPoints&&<polyline points={chartPoints} fill="none" stroke="#2684ff" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"/>}
+          {points.length>0&&<><text x="24" y="18" fill="currentColor" fontSize="12">{max.toLocaleString('pt-BR')} {active.unit}</text><text x="24" y="242" fill="currentColor" fontSize="12">{min.toLocaleString('pt-BR')} {active.unit}</text><text x="24" y="238" fill="currentColor" fontSize="10">{new Date(points[0].observed_at).toLocaleString('pt-BR')}</text><text x="876" y="238" textAnchor="end" fill="currentColor" fontSize="10">{new Date(latest.observed_at).toLocaleString('pt-BR')}</text></>}
+        </svg></div>
+      </>}
+      <div className="module-list">{groups.slice(0,12).map(group=><button type="button" className="module-row" key={group.key} onClick={()=>setSelected(group.key)} style={{width:'100%',textAlign:'left',cursor:'pointer',background:group.key===selected?'rgba(38,132,255,.09)':'transparent',color:'inherit',border:0}}><b>{group.label}</b><span>{group.rows.length} amostras • {group.rows[group.rows.length-1]?.metric_value??'—'} {group.unit}</span></button>)}</div>
+    </>}
+    <p className="module-message">Nota: o gráfico apresenta somente valores efetivamente recebidos do Zabbix. A identificação por porta/interface depende de o conector enviar o item correspondente; não são estimados tráfego ou velocidades.</p>
+  </section>;
+}
+
 function Metric({ icon: Icon, label, value, detail }) {
   return <article className="metric"><div className="metric-icon"><Icon size={20}/></div><div className="metric-copy"><span>{label}</span><strong>{value}</strong><small>{detail}</small></div></article>;
 }
@@ -886,6 +956,7 @@ export default function App() {
       <button type="button" className={'nav nav-noc ' + (activePage === 'noc' ? 'active' : '')} onClick={() => openPage('noc')}><Activity size={18}/> Painel NOC</button>
       <button type="button" className={'nav nav-noc ' + (activePage === 'events' ? 'active' : '')} onClick={() => openPage('events')}><AlertTriangle size={18}/> Alarmes</button>
       <button type="button" className={'nav nav-noc ' + (activePage === 'availability' ? 'active' : '')} onClick={() => openPage('availability')}><Wifi size={18}/> Disponibilidade</button>
+      <button type="button" className={'nav nav-noc ' + (activePage === 'traffic' ? 'active' : '')} onClick={() => openPage('traffic')}><Activity size={18}/> Tráfego e histórico</button>
       <button type="button" className={'nav nav-noc ' + (activePage === 'devices' ? 'active' : '')} onClick={() => openPage('devices')}><Server size={18}/> Equipamentos</button>
       <button type="button" className={'nav nav-noc ' + (activePage === 'integrations' ? 'active' : '')} onClick={() => openPage('integrations')}><Network size={18}/> Integrações</button>
       <div className="sidebar-bottom"><ShieldCheck size={17}/><span>{window.location.hostname.includes('development') || window.location.hostname.includes('localhost') ? 'Ambiente de desenvolvimento' : 'Ambiente de produção'}<br/><small>Conector local • Zabbix</small><span className="app-version" title="v1.1.8 • 08/12/2026&#10;Status do conector Zabbix e horário da última comunicação">SL Monitor v1.1.8 • 08/12/2026</span></span></div>
@@ -904,7 +975,7 @@ export default function App() {
         <div className="module-list"><div className="module-row"><b>Conector Zabbix</b><span className={connected?'good':'warn'}>{connected?'Recebendo dados':'Aguardando comunicação'}</span></div><div className="module-row"><b>Versão da origem</b><span>{summary?.source_version || zabbix?.expected_version || '—'}</span></div><div className="module-row"><b>Última atualização</b><span>{updated ? updated.toLocaleString('pt-BR') : '—'}</span></div></div>
         <h3>Equipamentos com falha confirmada</h3>{downHosts.length ? <div className="module-list">{downHosts.map(h=><div className="module-row" key={h.hostid||h.host}><b>{h.name||h.host}</b><span className="red-text">FORA DO AR</span></div>)}</div> : <p className="module-message">Nenhuma falha ICMP confirmada nos dados recebidos.</p>}
         <p className="module-message">Os indicadores refletem os dados disponíveis no conector. Tráfego, utilização de interfaces e SLA serão adicionados quando as séries históricas correspondentes estiverem integradas.</p>
-      </section></> : activePage === 'availability' ? <section className="panel module-view"><div className="panel-head"><div><h2>Disponibilidade da rede</h2><p>Estado de alcance ICMP dos equipamentos recebidos do Zabbix.</p></div><span className="tag">VISÃO DE DISPONIBILIDADE</span></div><div className="monitoring-summary"><div><b>{hosts.filter(h=>h.reachability==='UP').length}</b><span>ONLINE</span></div><div className="monitoring-down"><b>{downHosts.length}</b><span>FORA DO AR</span></div><div><b>{hosts.filter(h=>h.reachability!=='UP'&&h.reachability!=='DOWN').length}</b><span>SEM CONFIRMAÇÃO</span></div></div><div className="module-list">{hosts.slice().sort((a,b)=>String(a.name||a.host).localeCompare(String(b.name||b.host),'pt-BR')).map(h=><div className="module-row" key={h.hostid||h.host}><b>{h.name||h.host}</b><span className={h.reachability==='UP'?'good':h.reachability==='DOWN'?'red-text':'warn'}>{h.reachability==='UP'?'ONLINE':h.reachability==='DOWN'?'FORA DO AR':'SEM CONFIRMAÇÃO'}</span></div>)}{!hosts.length&&<p className="module-message">Aguardando dados do conector local...</p>}</div></section> : activePage === 'backup' ? <ManualBackupPanel/> : activePage === 'mapsettings' ? <MapProviderSettings/> : activePage === 'otdr' ? <OtdrRemoteTest/> : activePage === 'wiki' ? <Wiki/> : activePage === 'backbone' ? <BackboneP2PDashboard/> : activePage === 'engineering' ? <NetworkEngineering onBack={() => openPage('overview')} onOpenRacks={() => openPage('racks')}/> : activePage === 'racks' ? <RackDocumentation/> : activePage === 'map' ? <GoogleNetworkMap/> : activePage === 'import' ? <section className="panel module-view"><div className="panel-head"><div><h2>Importar mapa do Google Earth</h2><p>Envie um arquivo KML ou KMZ para carregar POPs e traçados de fibra no inventário.</p></div></div><div className="import-tool"><label className="import-field">Arquivo KML ou KMZ<input type="file" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" onChange={e => {setImportFile(e.target.files?.[0] || null);setImportResult(null);setImportError('');}}/></label><label className="import-field">Fibras por cabo importado<select value={fiberCount} onChange={e => setFiberCount(e.target.value)}>{[12,24,36,48,60,72].map(n => <option key={n} value={n}>{n} fibras</option>)}</select></label><button className="refresh import-button" type="button" disabled={!importFile || importing} onClick={async () => {setImporting(true);setImportError('');setImportResult(null);try{const body=new FormData();body.append('file',importFile);const response=await fetch(API + '/api/v1/network/import/google-earth?fiber_count=' + fiberCount,{method:'POST',body});const payload=await response.json();if(!response.ok)throw new Error(payload.detail || 'Falha na importação.');setImportResult(payload);}catch(err){setImportError(err.message || 'Falha na importação.');}finally{setImporting(false);}}}>{importing ? 'Importando...' : 'Importar para o inventário'}</button></div>{importError && <div className="error-banner"><AlertTriangle size={16}/>{importError}</div>}{importResult && <div className="import-result"><h3>Importação concluída</h3><div className="import-stats"><span><b>{importResult.pontos_importados}</b> POPs importados</span><span><b>{importResult.linhas_importadas}</b> traçados importados</span><span><b>{importResult.elementos_ignorados}</b> elementos ignorados</span></div><p>{importResult.aviso}</p></div>}<p className="module-message">Os pontos viram POPs. As linhas viram cabos com status Planejado e a quantidade de fibras selecionada. A importação não cria enlaces lógicos entre POPs automaticamente.</p></section> : activePage !== 'overview' ? <section className="panel module-view">
+      </section></> : activePage === 'traffic' ? <TrafficHistoryPanel/> : activePage === 'availability' ? <section className="panel module-view"><div className="panel-head"><div><h2>Disponibilidade da rede</h2><p>Estado de alcance ICMP dos equipamentos recebidos do Zabbix.</p></div><span className="tag">VISÃO DE DISPONIBILIDADE</span></div><div className="monitoring-summary"><div><b>{hosts.filter(h=>h.reachability==='UP').length}</b><span>ONLINE</span></div><div className="monitoring-down"><b>{downHosts.length}</b><span>FORA DO AR</span></div><div><b>{hosts.filter(h=>h.reachability!=='UP'&&h.reachability!=='DOWN').length}</b><span>SEM CONFIRMAÇÃO</span></div></div><div className="module-list">{hosts.slice().sort((a,b)=>String(a.name||a.host).localeCompare(String(b.name||b.host),'pt-BR')).map(h=><div className="module-row" key={h.hostid||h.host}><b>{h.name||h.host}</b><span className={h.reachability==='UP'?'good':h.reachability==='DOWN'?'red-text':'warn'}>{h.reachability==='UP'?'ONLINE':h.reachability==='DOWN'?'FORA DO AR':'SEM CONFIRMAÇÃO'}</span></div>)}{!hosts.length&&<p className="module-message">Aguardando dados do conector local...</p>}</div></section> : activePage === 'backup' ? <ManualBackupPanel/> : activePage === 'mapsettings' ? <MapProviderSettings/> : activePage === 'otdr' ? <OtdrRemoteTest/> : activePage === 'wiki' ? <Wiki/> : activePage === 'backbone' ? <BackboneP2PDashboard/> : activePage === 'engineering' ? <NetworkEngineering onBack={() => openPage('overview')} onOpenRacks={() => openPage('racks')}/> : activePage === 'racks' ? <RackDocumentation/> : activePage === 'map' ? <GoogleNetworkMap/> : activePage === 'import' ? <section className="panel module-view"><div className="panel-head"><div><h2>Importar mapa do Google Earth</h2><p>Envie um arquivo KML ou KMZ para carregar POPs e traçados de fibra no inventário.</p></div></div><div className="import-tool"><label className="import-field">Arquivo KML ou KMZ<input type="file" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" onChange={e => {setImportFile(e.target.files?.[0] || null);setImportResult(null);setImportError('');}}/></label><label className="import-field">Fibras por cabo importado<select value={fiberCount} onChange={e => setFiberCount(e.target.value)}>{[12,24,36,48,60,72].map(n => <option key={n} value={n}>{n} fibras</option>)}</select></label><button className="refresh import-button" type="button" disabled={!importFile || importing} onClick={async () => {setImporting(true);setImportError('');setImportResult(null);try{const body=new FormData();body.append('file',importFile);const response=await fetch(API + '/api/v1/network/import/google-earth?fiber_count=' + fiberCount,{method:'POST',body});const payload=await response.json();if(!response.ok)throw new Error(payload.detail || 'Falha na importação.');setImportResult(payload);}catch(err){setImportError(err.message || 'Falha na importação.');}finally{setImporting(false);}}}>{importing ? 'Importando...' : 'Importar para o inventário'}</button></div>{importError && <div className="error-banner"><AlertTriangle size={16}/>{importError}</div>}{importResult && <div className="import-result"><h3>Importação concluída</h3><div className="import-stats"><span><b>{importResult.pontos_importados}</b> POPs importados</span><span><b>{importResult.linhas_importadas}</b> traçados importados</span><span><b>{importResult.elementos_ignorados}</b> elementos ignorados</span></div><p>{importResult.aviso}</p></div>}<p className="module-message">Os pontos viram POPs. As linhas viram cabos com status Planejado e a quantidade de fibras selecionada. A importação não cria enlaces lógicos entre POPs automaticamente.</p></section> : activePage !== 'overview' ? <section className="panel module-view">
         <div className="panel-head"><div><h2>{({sites:'POPs e equipamentos',devices:'Equipamentos',links:'Fibras e enlaces',import:'Importar KML / KMZ',events:'Alarmes e eventos',integrations:'Integrações'})[activePage]}</h2><p>{({sites:'Cadastro e consulta dos pontos de presença da rede.',import:'Importação geográfica de arquivos do Google Earth.',devices:'Inventário de switches, roteadores, OLTs e demais equipamentos.',links:'Consulta dos enlaces cadastrados entre POPs.',events:'Central de alarmes e ocorrências da rede.',integrations:'Estado da comunicação com o Zabbix e o conector local.'})[activePage]}</p></div><button className="refresh" type="button" onClick={() => openPage(activePage)} disabled={moduleLoading}><RefreshCw size={15} className={moduleLoading ? 'spin' : ''}/> Recarregar</button></div>
         {moduleLoading && <p className="module-message">Carregando informações...</p>}
         {moduleError && <div className="error-banner"><AlertTriangle size={16}/>{moduleError}</div>}
