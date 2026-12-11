@@ -187,6 +187,130 @@ def list_assets():
             FROM network_map_assets ORDER BY name""").fetchall()
     return {"items": [dict(row) for row in rows]}
 
+class AssetEntityLinkIn(BaseModel):
+    entity_type: Literal[
+        "SITE", "DEVICE", "FIBER_INVENTORY_CABLE", "FIBER_ROUTE_CABLE",
+        "SPLICE_BOX", "SPLITTER", "BACKBONE_LINK", "OPTICAL_LINK"
+    ]
+    entity_id: str = Field(min_length=1, max_length=80)
+
+
+@router.get("/inventory/reconciliation")
+def inventory_reconciliation():
+    """Lista ativos de mapa sem vínculo operacional e candidatos para conciliação explícita."""
+    guard()
+    with connection() as conn:
+        assets = conn.execute("""SELECT id,code,name,asset_type,site_id,device_id,
+            fiber_inventory_cable_id,fiber_route_cable_id,splice_box_id,splitter_id,
+            backbone_link_id,optical_link_id
+            FROM network_map_assets ORDER BY asset_type,name""").fetchall()
+        sites = conn.execute("SELECT id,code,name FROM sites ORDER BY name").fetchall()
+        devices = conn.execute("SELECT id,hostname AS code,display_name AS name,device_type FROM network_devices ORDER BY display_name").fetchall()
+        inventory_cables = conn.execute("SELECT id,code,name FROM fiber_inventory_cables ORDER BY name").fetchall()
+        route_cables = conn.execute("SELECT id,code,name FROM fiber_cables ORDER BY name").fetchall()
+        splice_boxes = conn.execute("SELECT id,code,name FROM fiber_splice_boxes ORDER BY name").fetchall()
+        splitters = conn.execute("SELECT id,code,name FROM fiber_splitter_inventory ORDER BY name").fetchall()
+        backbone_links = conn.execute("SELECT id,code,name FROM backbone_links ORDER BY name").fetchall()
+        optical_links = conn.execute("SELECT id,code,name FROM fiber_optical_links ORDER BY name").fetchall()
+    candidate_map = {
+        "POP": [("SITE", sites)],
+        "OLT": [("DEVICE", [d for d in devices if d["device_type"] == "OLT"])],
+        "RADIO": [("DEVICE", [d for d in devices if d["device_type"] == "RADIO"])],
+        "MPLS_DEVICE": [("DEVICE", [d for d in devices if d["device_type"] in ("ROUTER","SWITCH")])],
+        "OTHER": [("DEVICE", [d for d in devices if d["device_type"] == "OTHER"])],
+        "FIBER_CABLE": [("FIBER_INVENTORY_CABLE", inventory_cables), ("FIBER_ROUTE_CABLE", route_cables)],
+        "CEO": [("SPLICE_BOX", splice_boxes)],
+        "SUB": [("SPLICE_BOX", splice_boxes)],
+        "DIO": [("SPLICE_BOX", splice_boxes)],
+        "SPLITTER": [("SPLITTER", splitters)],
+        "PTP_LINK": [("BACKBONE_LINK", backbone_links), ("OPTICAL_LINK", optical_links)],
+    }
+    pending = []
+    linked_count = 0
+    for row in assets:
+        item = dict(row)
+        fields = {
+            "POP": ("site_id",),
+            "OLT": ("device_id",), "RADIO": ("device_id",),
+            "MPLS_DEVICE": ("device_id",), "OTHER": ("device_id",),
+            "FIBER_CABLE": ("fiber_inventory_cable_id", "fiber_route_cable_id"),
+            "CEO": ("splice_box_id",), "SUB": ("splice_box_id",), "DIO": ("splice_box_id",),
+            "SPLITTER": ("splitter_id",),
+            "PTP_LINK": ("backbone_link_id", "optical_link_id"),
+        }.get(item["asset_type"], ())
+        if any(item.get(field) for field in fields):
+            linked_count += 1
+            continue
+        candidates = []
+        for entity_type, records in candidate_map.get(item["asset_type"], []):
+            for record in records:
+                candidates.append({"entity_type": entity_type, "id": str(record["id"]),
+                                   "code": record["code"], "name": record["name"]})
+        pending.append({"id": str(item["id"]), "code": item["code"], "name": item["name"],
+                        "asset_type": item["asset_type"], "candidates": candidates})
+    return {"summary": {"map_assets": len(assets), "linked_assets": linked_count,
+                        "pending_assets": len(pending)},
+            "items": pending,
+            "notice": "Vínculos automáticos são feitos somente por código/ID exato. Demais associações precisam ser escolhidas explicitamente; nenhum ativo é unido por semelhança de nome."}
+
+
+@router.post("/assets/{asset_id}/link")
+def link_map_asset(asset_id: str, data: AssetEntityLinkIn):
+    """Cria vínculo 1:1 entre um elemento geográfico e seu registro operacional."""
+    guard()
+    link_definitions = {
+        "SITE": ("site_id", "sites"),
+        "DEVICE": ("device_id", "network_devices"),
+        "FIBER_INVENTORY_CABLE": ("fiber_inventory_cable_id", "fiber_inventory_cables"),
+        "FIBER_ROUTE_CABLE": ("fiber_route_cable_id", "fiber_cables"),
+        "SPLICE_BOX": ("splice_box_id", "fiber_splice_boxes"),
+        "SPLITTER": ("splitter_id", "fiber_splitter_inventory"),
+        "BACKBONE_LINK": ("backbone_link_id", "backbone_links"),
+        "OPTICAL_LINK": ("optical_link_id", "fiber_optical_links"),
+    }
+    field, table = link_definitions[data.entity_type]
+    with connection() as conn:
+        asset = conn.execute("SELECT id,code,name,asset_type," + field +
+                             " FROM network_map_assets WHERE id=%s FOR UPDATE", (asset_id,)).fetchone()
+        if not asset:
+            raise HTTPException(404, "Ativo geográfico não encontrado.")
+        allowed = {
+            "SITE": {"POP"},
+            "DEVICE": {"OLT","RADIO","MPLS_DEVICE","OTHER"},
+            "FIBER_INVENTORY_CABLE": {"FIBER_CABLE"},
+            "FIBER_ROUTE_CABLE": {"FIBER_CABLE"},
+            "SPLICE_BOX": {"CEO","SUB","DIO"},
+            "SPLITTER": {"SPLITTER"},
+            "BACKBONE_LINK": {"PTP_LINK"},
+            "OPTICAL_LINK": {"PTP_LINK"},
+        }
+        if asset["asset_type"] not in allowed[data.entity_type]:
+            raise HTTPException(422, "Tipo de ativo incompatível com o cadastro operacional escolhido.")
+        entity = conn.execute(f"SELECT id,code,name FROM {table} WHERE id=%s", (data.entity_id,)).fetchone()
+        if not entity:
+            raise HTTPException(404, "Registro operacional escolhido não encontrado.")
+        current = asset[field]
+        if current and str(current) != str(entity["id"]):
+            raise HTTPException(409, "Este ativo já está vinculado a outro registro. Desfaça o vínculo atual antes de trocar.")
+        try:
+            row = conn.execute(f"""UPDATE network_map_assets SET {field}=%s,updated_at=now()
+                WHERE id=%s RETURNING id,code,name,asset_type,{field}""",
+                (entity["id"], asset_id)).fetchone()
+            if data.entity_type == "OPTICAL_LINK":
+                existing = conn.execute("SELECT asset_id FROM fiber_optical_links WHERE id=%s FOR UPDATE",
+                                        (entity["id"],)).fetchone()
+                if existing["asset_id"] and str(existing["asset_id"]) != str(asset_id):
+                    raise HTTPException(409, "O enlace óptico já está vinculado a outro elemento geográfico.")
+                conn.execute("UPDATE fiber_optical_links SET asset_id=%s,updated_at=now() WHERE id=%s",
+                             (asset_id, entity["id"]))
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(409, f"Não foi possível concluir o vínculo 1:1. ({type(exc).__name__})")
+    return {"linked": True, "asset": {**dict(row), "id": str(row["id"])},
+            "entity": {**dict(entity), "id": str(entity["id"])}, "entity_type": data.entity_type}
+
+
 class AssetUpdate(BaseModel):
     code: str = Field(min_length=1, max_length=60)
     name: str = Field(min_length=1, max_length=180)
