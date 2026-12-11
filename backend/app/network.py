@@ -40,6 +40,46 @@ class LinkIn(BaseModel):
     is_protected:bool=False
     notes:str|None=None
 
+@router.get("/events")
+def list_network_events(
+    status: str = Query(default="ACTIVE", pattern="^(ACTIVE|OPEN|ACKNOWLEDGED|RESOLVED|ALL)$"),
+    severity: str | None = Query(default=None, pattern="^(INFO|WARNING|CRITICAL)$"),
+    limit: int = Query(default=200, ge=1, le=1000),
+):
+    """Lista alarmes e recuperações reais recebidos do Zabbix e persistidos no SL Monitor."""
+    db_guard()
+    query = """SELECT e.id,e.zabbix_eventid,e.zabbix_triggerid,e.severity,e.event_status,
+        e.title,e.details,e.occurred_at,e.recovered_at,e.created_at,
+        d.id AS device_id,d.display_name AS device_name,d.hostname,
+        p.id AS port_id,p.port_name
+        FROM network_events e
+        LEFT JOIN network_devices d ON d.id=e.device_id
+        LEFT JOIN device_ports p ON p.id=e.port_id
+        WHERE 1=1"""
+    args = []
+    if status == "ACTIVE":
+        query += " AND e.event_status IN ('OPEN','ACKNOWLEDGED')"
+    elif status != "ALL":
+        query += " AND e.event_status=%s"
+        args.append(status)
+    if severity:
+        query += " AND e.severity=%s"
+        args.append(severity)
+    query += """ ORDER BY CASE WHEN e.event_status IN ('OPEN','ACKNOWLEDGED')
+        THEN 0 ELSE 1 END, e.occurred_at DESC LIMIT %s"""
+    args.append(limit)
+    with connection() as conn:
+        rows = conn.execute(query, args).fetchall()
+        totals = conn.execute("""SELECT
+            count(*) FILTER (WHERE event_status='OPEN')::int AS open,
+            count(*) FILTER (WHERE event_status='ACKNOWLEDGED')::int AS acknowledged,
+            count(*) FILTER (WHERE event_status='RESOLVED')::int AS resolved
+            FROM network_events""").fetchone()
+    return {"items": [dict(row) for row in rows], "count": len(rows),
+            "totals": dict(totals), "status_filter": status, "source": "ZABBIX",
+            "notice": "Eventos recebidos do conector local. Sem eventos ou sem coleta, nenhum alarme é inventado."}
+
+
 @router.get("/monitoring/history")
 def monitoring_history(device_id:str|None=None, metric_key:str|None=Query(default=None,max_length=100),
                        hours:int=Query(default=24,ge=1,le=720), limit:int=Query(default=2000,ge=1,le=10000)):
