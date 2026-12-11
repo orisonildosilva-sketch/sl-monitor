@@ -46,27 +46,41 @@ def list_network_events(
     severity: str | None = Query(default=None, pattern="^(INFO|WARNING|CRITICAL)$"),
     limit: int = Query(default=200, ge=1, le=1000),
 ):
-    """Lista alarmes e recuperações reais recebidos do Zabbix e persistidos no SL Monitor."""
+    """Lista alarmes Zabbix e falhas ópticas persistidas no SL Monitor."""
     db_guard()
-    query = """SELECT e.id,e.zabbix_eventid,e.zabbix_triggerid,e.severity,e.event_status,
-        e.title,e.details,e.occurred_at,e.recovered_at,e.created_at,
-        d.id AS device_id,d.display_name AS device_name,d.hostname,
-        p.id AS port_id,p.port_name
+    query = """SELECT * FROM (
+        SELECT e.id,e.zabbix_eventid,e.zabbix_triggerid,e.severity,e.event_status,
+            e.title,e.details,e.occurred_at,e.recovered_at,e.created_at,
+            d.id AS device_id,d.display_name AS device_name,d.hostname,
+            p.id AS port_id,p.port_name,
+            NULL::text AS optical_link_name,'ZABBIX'::text AS source_type
         FROM network_events e
         LEFT JOIN network_devices d ON d.id=e.device_id
         LEFT JOIN device_ports p ON p.id=e.port_id
-        WHERE 1=1"""
+        UNION ALL
+        SELECT f.id,NULL::varchar AS zabbix_eventid,NULL::varchar AS zabbix_triggerid,
+            f.severity,f.event_status,
+            COALESCE(l.name,'Enlace óptico') || ' — ' || f.reason AS title,
+            f.reason AS details,f.started_at AS occurred_at,f.resolved_at AS recovered_at,
+            f.started_at AS created_at,
+            NULL::uuid AS device_id,NULL::text AS device_name,NULL::text AS hostname,
+            NULL::uuid AS port_id,NULL::text AS port_name,
+            l.name AS optical_link_name,'OPTICAL_LINK'::text AS source_type
+        FROM fiber_fault_events f
+        LEFT JOIN fiber_optical_links l ON l.id=f.optical_link_id
+    ) events
+    WHERE 1=1"""
     args = []
     if status == "ACTIVE":
-        query += " AND e.event_status IN ('OPEN','ACKNOWLEDGED')"
+        query += " AND event_status IN ('OPEN','ACKNOWLEDGED')"
     elif status != "ALL":
-        query += " AND e.event_status=%s"
+        query += " AND event_status=%s"
         args.append(status)
     if severity:
-        query += " AND e.severity=%s"
+        query += " AND severity=%s"
         args.append(severity)
-    query += """ ORDER BY CASE WHEN e.event_status IN ('OPEN','ACKNOWLEDGED')
-        THEN 0 ELSE 1 END, e.occurred_at DESC LIMIT %s"""
+    query += """ ORDER BY CASE WHEN event_status IN ('OPEN','ACKNOWLEDGED')
+        THEN 0 ELSE 1 END, occurred_at DESC LIMIT %s"""
     args.append(limit)
     with connection() as conn:
         rows = conn.execute(query, args).fetchall()
@@ -74,10 +88,14 @@ def list_network_events(
             count(*) FILTER (WHERE event_status='OPEN')::int AS open,
             count(*) FILTER (WHERE event_status='ACKNOWLEDGED')::int AS acknowledged,
             count(*) FILTER (WHERE event_status='RESOLVED')::int AS resolved
-            FROM network_events""").fetchone()
+            FROM (
+                SELECT event_status FROM network_events
+                UNION ALL
+                SELECT event_status FROM fiber_fault_events
+            ) all_events""").fetchone()
     return {"items": [dict(row) for row in rows], "count": len(rows),
-            "totals": dict(totals), "status_filter": status, "source": "ZABBIX",
-            "notice": "Eventos recebidos do conector local. Sem eventos ou sem coleta, nenhum alarme é inventado."}
+            "totals": dict(totals), "status_filter": status,
+            "notice": "Eventos Zabbix e falhas ópticas reais. Sem dados recebidos, nenhum alarme é inventado."}
 
 
 @router.get("/monitoring/history")
