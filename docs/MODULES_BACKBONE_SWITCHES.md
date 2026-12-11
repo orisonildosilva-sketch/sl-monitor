@@ -86,3 +86,8 @@ Entidades: sites, network_devices, device_ports, backbone_rings, backbone_links,
 - Para telemetria SFP por porta: itens RX/TX e sensores DDM devem identificar o ifIndex ou trazer o nome literal e único da interface no nome do item.
 - Se o template expuser somente um valor agregado por switch, o SL Monitor não o atribui a uma porta SFP específica.
 - Sensores sem leitura ou sem unidade compatível aparecem como indisponíveis; não são estimados nem convertidos sem base técnica.
+
+
+## Taxa de interface
+
+Unidades explicitamente informadas pelo Zabbix como bps/kbps/mbps/gbps ou bytes/s são convertidas para Mbps no painel. Contadores SNMP brutos (ifIn/ifOutOctets) não são apresentados como taxa até haver cálculo de delta com precisão de 64 bits, intervalo e rollover validados.
