@@ -1,5 +1,5 @@
-$ErrorActionPreference = "Stop"
 #Requires -RunAsAdministrator
+$ErrorActionPreference = "Stop"
 $base = $PSScriptRoot
 $exe = Join-Path $base "SLMonitor.Connector.exe"
 $settings = Join-Path $base "appsettings.json"
