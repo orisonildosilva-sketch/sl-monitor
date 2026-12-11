@@ -119,8 +119,16 @@ def bootstrap_admin() -> None:
         logger.error("Bootstrap do administrador ignorado: SLM_AUTH_SECRET ausente ou menor que 32 bytes.")
         return
     with connection() as conn:
-        exists = conn.execute("SELECT id FROM app_users WHERE lower(username)=lower(%s)", (username,)).fetchone()
+        exists = conn.execute("SELECT id,role,active FROM app_users WHERE lower(username)=lower(%s) FOR UPDATE",
+                              (username,)).fetchone()
         if exists:
+            if exists["role"] != "admin" or not exists["active"]:
+                conn.execute("""UPDATE app_users SET role='admin',active=true,
+                    token_version=token_version+1,failed_login_attempts=0,locked_until=NULL,updated_at=now()
+                    WHERE id=%s""", (exists["id"],))
+                logger.warning("Conta de bootstrap reativada/promovida para administrador; sessões anteriores invalidadas.")
+            else:
+                logger.info("Conta de administrador inicial já existe e está ativa.")
             return
         conn.execute("""INSERT INTO app_users(username,display_name,password_hash,role,active)
             VALUES(%s,%s,%s,'admin',true)""", (username, username, hash_password(password)))
