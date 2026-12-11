@@ -230,6 +230,8 @@ def list_fttx_inventory(asset_type: Literal["CTO", "CUSTOMER", "MANHOLE"] | None
 @router.post("/fttx-inventory", status_code=201)
 def create_fttx_inventory(data: FttxInventoryCreate):
     guard()
+    if not data.code.strip() or not data.name.strip():
+        raise HTTPException(422, "Código e nome são obrigatórios.")
     with connection() as conn:
         if data.map_asset_id:
             asset = conn.execute("""SELECT id,asset_type,fttx_inventory_id
@@ -268,7 +270,9 @@ def update_fttx_inventory(inventory_id: str, data: FttxInventoryUpdate):
         if field in allowed_fields:
             updates.append(f"{field}=%s")
             value = getattr(data,field)
-            values.append(Jsonb(value) if field == "properties" and value is not None else value)
+            if field in ("name","status") and value is None:
+                raise HTTPException(422, f"O campo {field} não pode ficar vazio.")
+            values.append(Jsonb(value or {}) if field == "properties" else value)
     updates.append("updated_at=now()")
     values.append(inventory_id)
     with connection() as conn:
