@@ -680,6 +680,37 @@ def device_resource_overview(device_id: str, hours: int = Query(default=24, ge=1
     }
 
 
+@app.get("/api/v1/network/devices/{device_id}/traffic", tags=["monitoring"])
+def device_interface_traffic(device_id: str, hours: int = Query(default=24, ge=1, le=720)):
+    """Última taxa calculada por item SNMP IF-MIB; contadores sem delta válido não viram Mbps."""
+    if not os.getenv("DATABASE_URL"):
+        raise HTTPException(503, "Banco de dados não configurado.")
+    with connection() as conn:
+        device = conn.execute("SELECT id,display_name FROM network_devices WHERE id=%s",
+                              (device_id,)).fetchone()
+        if not device:
+            raise HTTPException(404, "Equipamento não encontrado no inventário.")
+        rows = conn.execute("""SELECT latest.id,latest.port_id,p.port_name,latest.if_index,
+            latest.zabbix_itemid,latest.direction,latest.counter_bits,
+            latest.counter_value::text AS counter_value,
+            latest.rate_bps,
+            CASE WHEN latest.rate_bps IS NOT NULL
+              THEN latest.rate_bps/1000000 ELSE NULL END AS rate_mbps,
+            latest.rate_status,latest.observed_at
+          FROM (
+            SELECT DISTINCT ON (zabbix_itemid) *
+            FROM interface_traffic_samples
+            WHERE device_id=%s AND observed_at >= now() - (%s * interval '1 hour')
+            ORDER BY zabbix_itemid,observed_at DESC,id DESC
+          ) latest
+          LEFT JOIN device_ports p ON p.id=latest.port_id
+          ORDER BY p.port_name NULLS LAST,latest.direction,latest.zabbix_itemid""",
+          (device_id,hours)).fetchall()
+    items = [dict(row) for row in rows]
+    return {"device": dict(device), "items": items, "count": len(items), "hours": hours,
+            "notice": "Mbps só aparece quando dois contadores SNMP consecutivos permitem calcular delta e intervalo válidos. Primeira leitura, reset ou coleta atrasada ficam sem taxa."}
+
+
 @app.post("/api/v1/connector/report", tags=["connector"])
 def connector_report(payload: dict, x_connector_key: str | None = Header(default=None)):
     global _latest_connector_report
