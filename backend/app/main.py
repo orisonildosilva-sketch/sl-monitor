@@ -614,9 +614,14 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
     received_at = datetime.now(timezone.utc)
     hosts = payload["hosts"][:5000]
     items = payload.get("items", [])[:20000]
+    triggers = payload.get("triggers", []) if isinstance(payload.get("triggers"), list) else []
+    events = payload.get("events", []) if isinstance(payload.get("events"), list) else []
+    triggers = triggers[:10000]
+    events = events[:5000]
     _latest_connector_report = {"agent_version": str(payload["agent_version"])[:40],
         "zabbix_version": str(payload.get("zabbix_version", "unknown"))[:40],
-        "hosts": hosts, "items": items, "received_at": received_at.isoformat()}
+        "hosts": hosts, "items": items, "triggers": triggers, "events": events,
+        "received_at": received_at.isoformat()}
     # Persist connector heartbeat and current snapshot so API restarts do not erase monitoring state.
     if os.getenv("DATABASE_URL"):
         try:
@@ -635,6 +640,79 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
             with connection() as conn:
                 rows = conn.execute("SELECT id, zabbix_hostid FROM network_devices WHERE zabbix_hostid IS NOT NULL").fetchall()
                 host_to_device = {str(row["zabbix_hostid"]): str(row["id"]) for row in rows}
+
+                # Sincroniza eventos do Zabbix por eventid/triggerid. Eventos de recuperação
+                # encerram somente alarmes abertos do mesmo trigger; reenvios são idempotentes.
+                trigger_by_id = {
+                    str(trigger.get("triggerid")): trigger
+                    for trigger in triggers if trigger.get("triggerid") is not None
+                }
+                trigger_device = {}
+                for trigger_id, trigger in trigger_by_id.items():
+                    trigger_hosts = trigger.get("hosts") if isinstance(trigger.get("hosts"), list) else []
+                    mapped_devices = {
+                        host_to_device[str(host.get("hostid"))]
+                        for host in trigger_hosts
+                        if isinstance(host, dict) and host.get("hostid") is not None
+                        and str(host.get("hostid")) in host_to_device
+                    }
+                    if len(mapped_devices) == 1:
+                        trigger_device[trigger_id] = next(iter(mapped_devices))
+                severity_map = {"0": "INFO", "1": "INFO", "2": "WARNING",
+                                "3": "WARNING", "4": "CRITICAL", "5": "CRITICAL"}
+                ordered_events = sorted(
+                    (event for event in events if isinstance(event, dict)),
+                    key=lambda event: int(event.get("clock") or 0)
+                )
+                for event in ordered_events:
+                    event_id = str(event.get("eventid") or "")
+                    trigger_id = str(event.get("objectid") or "")
+                    event_value = str(event.get("value") or "")
+                    if not event_id or not trigger_id:
+                        continue
+                    try:
+                        event_time = datetime.fromtimestamp(
+                            int(event.get("clock") or received_at.timestamp()), tz=timezone.utc
+                        )
+                    except (TypeError, ValueError, OSError, OverflowError):
+                        event_time = received_at
+                    trigger = trigger_by_id.get(trigger_id, {})
+                    title = str(trigger.get("description") or event.get("name") or
+                                f"Alarme Zabbix {trigger_id}")[:240]
+                    if event_value == "0":
+                        conn.execute("""UPDATE network_events
+                            SET event_status='RESOLVED', recovered_at=%s,
+                                details=COALESCE(details,'') || %s
+                            WHERE zabbix_triggerid=%s
+                              AND event_status IN ('OPEN','ACKNOWLEDGED')""",
+                            (event_time, f"\\nRecuperado pelo evento Zabbix {event_id}.", trigger_id))
+                        continue
+                    if event_value != "1":
+                        continue
+                    acknowledged = str(event.get("acknowledged") or "0") == "1"
+                    event_status = "ACKNOWLEDGED" if acknowledged else "OPEN"
+                    severity = severity_map.get(str(event.get("severity") or "0"), "INFO")
+                    details = json.dumps({
+                        "zabbix_eventid": event_id,
+                        "zabbix_triggerid": trigger_id,
+                        "acknowledged": acknowledged,
+                        "zabbix_severity": event.get("severity"),
+                        "trigger_status": trigger.get("status"),
+                    }, ensure_ascii=False)
+                    conn.execute("""INSERT INTO network_events
+                        (zabbix_eventid,zabbix_triggerid,device_id,severity,event_status,
+                         title,details,occurred_at)
+                        VALUES(%s,%s,%s,%s,%s,%s,%s,%s)
+                        ON CONFLICT(zabbix_eventid) DO UPDATE SET
+                          zabbix_triggerid=EXCLUDED.zabbix_triggerid,
+                          device_id=COALESCE(EXCLUDED.device_id,network_events.device_id),
+                          severity=EXCLUDED.severity,title=EXCLUDED.title,
+                          details=EXCLUDED.details,
+                          event_status=CASE WHEN network_events.event_status='RESOLVED'
+                            THEN 'RESOLVED' ELSE EXCLUDED.event_status END""",
+                        (event_id, trigger_id, trigger_device.get(trigger_id), severity,
+                         event_status, title, details, event_time))
+
                 sample_rows = []
                 # Descoberta automática de portas baseada nos itens SNMP já monitorados no Zabbix.
                 port_indexes_by_device = {}
