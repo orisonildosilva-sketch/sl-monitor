@@ -1050,6 +1050,7 @@ function PasswordPanel({ currentUser, onUpdated }) {
 
 function UsersPanel({ currentUser }) {
   const [items,setItems]=useState([]);
+  const [audit,setAudit]=useState([]);
   const [username,setUsername]=useState('');
   const [displayName,setDisplayName]=useState('');
   const [password,setPassword]=useState('');
@@ -1060,8 +1061,11 @@ function UsersPanel({ currentUser }) {
   const [reload,setReload]=useState(0);
   useEffect(()=>{
     let alive=true;
-    apiFetch(API+'/api/v1/auth/users').then(async r=>{const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao listar usuários.');if(alive)setItems(p.items||[]);})
-      .catch(e=>{if(alive)setError(e.message||'Falha ao carregar usuários.');});
+    Promise.all([apiFetch(API+'/api/v1/auth/users'),apiFetch(API+'/api/v1/auth/audit?limit=100')]).then(async responses=>{
+      const payloads=await Promise.all(responses.map(r=>r.json()));
+      if(responses.some(r=>!r.ok))throw new Error(payloads.find((p,i)=>!responses[i].ok)?.detail||'Falha ao carregar administração.');
+      if(alive){setItems(payloads[0].items||[]);setAudit(payloads[1].items||[]);}
+    }).catch(e=>{if(alive)setError(e.message||'Falha ao carregar usuários.');});
     return ()=>{alive=false;};
   },[reload]);
   async function create(event){
@@ -1103,6 +1107,8 @@ function UsersPanel({ currentUser }) {
       {!items.length&&<p className="module-message">Nenhum usuário cadastrado.</p>}
     </div>
     <p className="module-message">Administrador: gerencia usuários e backup. Operador: consulta e altera inventário. Consulta: somente leitura. Senhas são armazenadas com PBKDF2 e não podem ser visualizadas.</p>
+    <div className="panel-head" style={{marginTop:24}}><div><h3>Auditoria de acesso</h3><p>Últimos acessos, tentativas de login e alterações de permissões.</p></div></div>
+    <div className="module-list">{audit.slice(0,30).map(entry=><div className="module-row" key={entry.id} style={{gap:12,flexWrap:'wrap'}}><b>{entry.username||'—'}</b><span>{entry.action}</span><span className={entry.success?'good':'red-text'}>{entry.success?'Sucesso':'Falha'}</span><small>{entry.source_ip||'IP não disponível'} • {entry.created_at?new Date(entry.created_at).toLocaleString('pt-BR'):'—'}</small></div>)}{!audit.length&&<p className="module-message">Nenhum registro de auditoria ainda.</p>}</div>
   </section>;
 }
 
