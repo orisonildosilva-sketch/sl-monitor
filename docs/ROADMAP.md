@@ -33,6 +33,7 @@ Regra: não publicar em `main` nem alterar o ambiente de produção sem autoriza
 ## Fase 4 — Operação NOC
 - [x] Mapa/topologia e módulos de switches, portas, tráfego e SFP.
 - [x] Histórico de amostras numéricas e alarmes de enlaces ópticos por limites configurados.
+- [x] Central NOC de alarmes com filtros de ativos/abertos/reconhecidos/resolvidos e vínculo com equipamento quando confirmado.
 - [x] KPIs do dashboard ligados às tabelas de enlaces e eventos; sem banco, o valor fica indisponível em vez de zero.
 - [ ] Normalizar taxa de tráfego em Mbps a partir de amostras compatíveis e intervalos válidos, respeitando unidades e rollover de contadores.
 - [ ] Fechar política central de autenticação, perfis, permissões e auditoria para todas as rotas de escrita e administração.
