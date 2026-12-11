@@ -309,3 +309,29 @@ def test_dashboard_does_not_report_missing_database_counts_as_zero(monkeypatch):
     assert result["database_status"] == "NOT_CONFIGURED"
     assert result["links_total"] is None
     assert result["active_alerts"] is None
+
+
+
+def test_connector_report_keeps_zabbix_triggers_and_events(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setattr(main_module, "_authorize_connector", lambda _candidate: None)
+    previous = main_module._latest_connector_report
+    payload = {
+        "agent_version": "0.3.0",
+        "zabbix_version": "4.4.10",
+        "hosts": [{"hostid": "10001", "name": "Switch POP A"}],
+        "items": [],
+        "triggers": [{"triggerid": "20001", "description": "Interface down"}],
+        "events": [{
+            "eventid": "30001", "objectid": "20001", "clock": "1797033600",
+            "value": "1", "acknowledged": "0", "severity": "4",
+            "name": "Interface down", "hosts": [{"hostid": "10001"}],
+        }],
+    }
+    try:
+        response = client.post("/api/v1/connector/report", json=payload)
+        assert response.status_code == 200
+        assert main_module._latest_connector_report["triggers"][0]["triggerid"] == "20001"
+        assert main_module._latest_connector_report["events"][0]["eventid"] == "30001"
+    finally:
+        main_module._latest_connector_report = previous
