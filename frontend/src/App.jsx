@@ -1022,6 +1022,8 @@ function LoginScreen({ onLogin }) {
 function InventoryReconciliationPanel({ currentUser }) {
   const [summary,setSummary]=useState(null);
   const [items,setItems]=useState([]);
+  const [fttxRecords,setFttxRecords]=useState([]);
+  const [fttxEdits,setFttxEdits]=useState({});
   const [selection,setSelection]=useState({});
   const [drafts,setDrafts]=useState({});
   const [fttxBusy,setFttxBusy]=useState('');
@@ -1033,13 +1035,26 @@ function InventoryReconciliationPanel({ currentUser }) {
   useEffect(()=>{
     let alive=true;
     setLoading(true);setError('');
-    apiFetch(API+'/api/v1/network/engineering/inventory/reconciliation').then(async r=>{
-      const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao conferir inventário.');
-      if(alive){setSummary(p.summary);setItems(p.items||[]);setSelection(current=>{
-        const next={...current};
-        for(const item of p.items||[])if(!next[item.id]&&item.candidates?.length)next[item.id]=item.candidates[0].entity_type+':'+item.candidates[0].id;
-        return next;
-      });}
+    Promise.all([
+      apiFetch(API+'/api/v1/network/engineering/inventory/reconciliation'),
+      apiFetch(API+'/api/v1/network/engineering/fttx-inventory')
+    ]).then(async responses=>{
+      const payloads=await Promise.all(responses.map(r=>r.json()));
+      if(responses.some(r=>!r.ok))throw new Error(payloads.find((p,i)=>!responses[i].ok)?.detail||'Falha ao conferir inventário.');
+      if(alive){
+        const p=payloads[0],fttx=payloads[1].items||[];
+        setSummary(p.summary);setItems(p.items||[]);setFttxRecords(fttx);
+        setSelection(current=>{
+          const next={...current};
+          for(const item of p.items||[])if(!next[item.id]&&item.candidates?.length)next[item.id]=item.candidates[0].entity_type+':'+item.candidates[0].id;
+          return next;
+        });
+        setFttxEdits(current=>{
+          const next={...current};
+          for(const record of fttx)if(!next[record.id])next[record.id]={status:record.status,capacity_ports:record.capacity_ports??'',address:record.address||'',service_reference:record.service_reference||''};
+          return next;
+        });
+      }
     }).catch(e=>{if(alive)setError(e.message||'Falha ao conferir inventário.');})
       .finally(()=>{if(alive)setLoading(false);});
     return ()=>{alive=false;};
@@ -1072,8 +1087,20 @@ function InventoryReconciliationPanel({ currentUser }) {
     }catch(e){setError(e.message||'Falha ao criar cadastro FTTx.');}
     finally{setFttxBusy('');}
   }
+  async function saveFttx(record){
+    const edit=fttxEdits[record.id]||{};
+    setFttxBusy(record.id);setError('');setNotice('');
+    try{
+      const payload={status:edit.status,capacity_ports:edit.capacity_ports===''?null:Number(edit.capacity_ports),
+        address:edit.address||null,service_reference:edit.service_reference||null};
+      const r=await apiFetch(API+'/api/v1/network/engineering/fttx-inventory/'+record.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao atualizar cadastro FTTx.');
+      setNotice(record.code+' atualizado.');setReload(x=>x+1);
+    }catch(e){setError(e.message||'Falha ao atualizar cadastro FTTx.');}
+    finally{setFttxBusy('');}
+  }
   const typeLabel={POP:'POP',OLT:'OLT',RADIO:'Rádio',MPLS_DEVICE:'Equipamento MPLS',FIBER_CABLE:'Cabo de fibra',CEO:'CEO',SUB:'SUB',DIO:'DIO',SPLITTER:'Splitter',PTP_LINK:'Enlace PTP',CTO:'CTO',CUSTOMER:'Cliente',MANHOLE:'Caixa subterrânea',OTHER:'Outro'};
-  const entityLabel={SITE:'Cadastro de POP',DEVICE:'Equipamento',FIBER_INVENTORY_CABLE:'Cabo físico',FIBER_ROUTE_CABLE:'Cabo com rota',SPLICE_BOX:'Caixa de emenda / DIO',SPLITTER:'Splitter',BACKBONE_LINK:'Enlace backbone',OPTICAL_LINK:'Enlace óptico'};
+  const entityLabel={SITE:'Cadastro de POP',DEVICE:'Equipamento',FIBER_INVENTORY_CABLE:'Cabo físico',FIBER_ROUTE_CABLE:'Cabo com rota',SPLICE_BOX:'Caixa de emenda / DIO',SPLITTER:'Splitter',BACKBONE_LINK:'Enlace backbone',OPTICAL_LINK:'Enlace óptico',FTTX_INVENTORY:'Cadastro FTTx'};
   return <section className="panel module-view">
     <div className="panel-head"><div><h2>Conferência e conciliação do inventário</h2><p>Relaciona os elementos do mapa com POPs, equipamentos, cabos, caixas, splitters e enlaces sem duplicar registros.</p></div><span className="tag">INVENTÁRIO 1:1</span></div>
     <div className="monitoring-summary">
@@ -1101,6 +1128,15 @@ function InventoryReconciliationPanel({ currentUser }) {
         </div>}
       </div>)}
     </div>:<p className="module-message">Todos os elementos de mapa compatíveis já possuem vínculo operacional. Cadastros sem correspondência por código ou ID ficam separados até uma associação explícita.</p>}
+    <div className="panel-head" style={{marginTop:24}}><div><h3>Cadastros operacionais FTTx</h3><p>CTOs, clientes e caixas subterrâneas já vinculados ou cadastrados.</p></div><span className="tag">{fttxRecords.length} REGISTRO(S)</span></div>
+    {fttxRecords.length?<div className="module-list">{fttxRecords.map(record=><div className="module-row" key={record.id} style={{display:'grid',gridTemplateColumns:'minmax(120px,1fr) repeat(3,minmax(120px,1fr)) auto',gap:10,alignItems:'end'}}>
+      <span><b>{record.code} • {record.name}</b><small style={{display:'block',opacity:.7}}>{typeLabel[record.asset_type]||record.asset_type}</small></span>
+      <label className="import-field">Estado<select value={fttxEdits[record.id]?.status||record.status} onChange={e=>setFttxEdits(old=>({...old,[record.id]:{...old[record.id],status:e.target.value}}))}><option value="PLANNED">Planejado</option><option value="ACTIVE">Ativo</option><option value="MAINTENANCE">Manutenção</option><option value="INACTIVE">Inativo</option></select></label>
+      {record.asset_type==='CTO'&&<label className="import-field">Portas<input type="number" min="1" max="4096" value={fttxEdits[record.id]?.capacity_ports??''} onChange={e=>setFttxEdits(old=>({...old,[record.id]:{...old[record.id],capacity_ports:e.target.value}}))}/></label>}
+      <label className="import-field">Endereço<input value={fttxEdits[record.id]?.address??''} onChange={e=>setFttxEdits(old=>({...old,[record.id]:{...old[record.id],address:e.target.value}}))}/></label>
+      {record.asset_type==='CUSTOMER'&&<label className="import-field">Contrato<input value={fttxEdits[record.id]?.service_reference??''} onChange={e=>setFttxEdits(old=>({...old,[record.id]:{...old[record.id],service_reference:e.target.value}}))}/></label>}
+      <button className="refresh" type="button" disabled={fttxBusy===record.id||currentUser.role==='viewer'} onClick={()=>saveFttx(record)}>{fttxBusy===record.id?'Salvando...':'Salvar'}</button>
+    </div>)}</div>:<p className="module-message">Nenhum cadastro operacional FTTx criado ainda.</p>}
     <p className="module-message">O sistema faz associação automática somente por código ou ID exato. A vinculação manual cria relação 1:1 e não apaga nem move dados entre tabelas.</p>
   </section>;
 }
