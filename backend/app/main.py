@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="SL Monitor API", version="0.5.0",
               description="API de inventário, documentação e engenharia geográfica da rede Sem Limite Telecom.")
 app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in os.getenv("FRONTEND_ORIGIN", "").split(",") if origin.strip()], allow_credentials=True,
-                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type", "X-Connector-Key", "X-Backup-Token"])
+                   allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"], allow_headers=["Authorization", "Content-Type", "X-Connector-Key"])
 app.include_router(auth_router)
 app.include_router(network_router)
 app.include_router(engineering_router)
