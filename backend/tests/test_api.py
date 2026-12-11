@@ -1,4 +1,5 @@
 import pytest
+from datetime import datetime, timezone, timedelta
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
@@ -413,3 +414,74 @@ def test_openapi_includes_authentication_and_password_routes():
     assert "/api/v1/auth/change-password" in paths
     assert "/api/v1/auth/users" in paths
     assert "/api/v1/auth/audit" in paths
+
+
+
+@pytest.mark.parametrize(
+    ("key", "direction", "bits", "if_index"),
+    [
+        ("ifHCInOctets.17", "RX", 64, 17),
+        ("ifHCOutOctets.8", "TX", 64, 8),
+        ("ifInOctets.4", "RX", 32, 4),
+        ("net.if.out[ifOutOctets.21]", "TX", 32, 21),
+        ("system.cpu.util", None, None, None),
+    ],
+)
+def test_standard_if_mib_counters_are_identified_without_guessing(key, direction, bits, if_index):
+    info = main_module._zabbix_counter_info({"key_": key})
+    if direction is None:
+        assert info is None
+    else:
+        assert info == {"direction": direction, "counter_bits": bits, "if_index": if_index}
+
+
+def test_counter_rate_uses_exact_octet_delta_and_elapsed_time():
+    start = datetime(2026, 12, 11, 0, 0, tzinfo=timezone.utc)
+    rate, status = main_module._calculate_counter_rate(1_000_000_000_000, 1_000_001_000_000,
+                                                        start, start + timedelta(seconds=10), 64)
+    assert status == "VALID"
+    assert rate == 800_000
+
+
+@pytest.mark.parametrize(
+    ("bits", "previous", "current", "expected_delta"),
+    [
+        (32, (1 << 32) - 10, 5, 15),
+        (64, (1 << 64) - 100, 20, 120),
+    ],
+)
+def test_counter_rate_detects_only_plausible_counter_rollover(bits, previous, current, expected_delta):
+    start = datetime(2026, 12, 11, 0, 0, tzinfo=timezone.utc)
+    rate, status = main_module._calculate_counter_rate(previous, current, start,
+                                                        start + timedelta(seconds=10), bits)
+    assert status == "VALID"
+    assert rate == expected_delta * 8 / 10
+
+
+def test_counter_rate_marks_counter_reset_instead_of_reporting_spike():
+    start = datetime(2026, 12, 11, 0, 0, tzinfo=timezone.utc)
+    rate, status = main_module._calculate_counter_rate(100_000, 10, start,
+                                                        start + timedelta(seconds=10), 32)
+    assert rate is None
+    assert status == "RESET"
+
+
+def test_counter_rate_rejects_stale_or_non_positive_intervals():
+    start = datetime(2026, 12, 11, 0, 0, tzinfo=timezone.utc)
+    stale_rate, stale_status = main_module._calculate_counter_rate(
+        100, 200, start, start + timedelta(seconds=301), 32
+    )
+    invalid_rate, invalid_status = main_module._calculate_counter_rate(
+        100, 200, start, start, 32
+    )
+    assert stale_rate is None and stale_status == "STALE"
+    assert invalid_rate is None and invalid_status == "INVALID_INTERVAL"
+
+
+def test_traffic_endpoint_is_not_available_without_database(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    response = client.get(
+        "/api/v1/network/devices/00000000-0000-0000-0000-000000000001/traffic",
+        headers=AUTH_HEADERS,
+    )
+    assert response.status_code == 503
