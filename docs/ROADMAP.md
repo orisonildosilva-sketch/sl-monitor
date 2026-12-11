@@ -1,6 +1,6 @@
 # Roadmap — SL Monitor
 
-Última revisão: 11/12/2026  
+Última revisão: 10/12/2026  
 Branch de trabalho: `develop`  
 Regra: não publicar em `main` nem alterar o ambiente de produção sem autorização explícita.
 
