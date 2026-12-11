@@ -448,10 +448,16 @@ def device_resource_overview(device_id: str, hours: int = Query(default=24, ge=1
             FROM network_devices WHERE id=%s""", (device_id,)).fetchone()
         if not device:
             raise HTTPException(404, "Equipamento não encontrado no inventário.")
-        history = conn.execute("""SELECT metric_key,metric_value,unit,observed_at
-            FROM monitoring_samples WHERE device_id=%s
-            AND observed_at >= now() - (%s * interval '1 hour')
-            ORDER BY observed_at DESC LIMIT 5000""", (device_id, hours)).fetchall()
+        history = conn.execute("""SELECT ms.id,ms.metric_key,ms.metric_value,ms.unit,ms.observed_at,
+            ms.port_id,p.if_index,p.port_name
+            FROM monitoring_samples ms LEFT JOIN device_ports p ON p.id=ms.port_id
+            WHERE ms.device_id=%s AND ms.observed_at >= now() - (%s * interval '1 hour')
+            ORDER BY ms.observed_at DESC LIMIT 5000""", (device_id, hours)).fetchall()
+        port_rows = conn.execute(
+            "SELECT id,if_index,port_name FROM device_ports WHERE device_id=%s",
+            (device_id,)
+        ).fetchall()
+    port_by_index = {int(row["if_index"]): row for row in port_rows if row.get("if_index") is not None}
     report = _latest_connector_report or {}
     hostid = str(device["zabbix_hostid"] or "")
     host = next((h for h in report.get("hosts", [])
@@ -471,14 +477,24 @@ def device_resource_overview(device_id: str, hours: int = Query(default=24, ge=1
         category = _resource_category(item)
         if not category:
             continue
+        interface_index = _zabbix_interface_index(item) if category in ("INTERFACE", "OPTICAL") else None
+        matched_port = port_by_index.get(interface_index) if interface_index is not None else None
+        item_key = str(item.get("key_") or "")
+        item_label = (str(item.get("name") or "") + " " + item_key).lower()
+        direction = ("RX" if any(token in item_label for token in ("net.if.in", "ifhcin", "ifinoctets", "incoming", "received")) else
+                     "TX" if any(token in item_label for token in ("net.if.out", "ifhcout", "ifoutoctets", "outgoing", "sent")) else None)
         current.append({
             "category": category,
             "name": str(item.get("name") or item.get("key_") or "Item Zabbix"),
-            "key": str(item.get("key_") or ""),
+            "key": item_key,
             "itemid": str(item.get("itemid") or ""),
             "lastvalue": item.get("lastvalue"),
             "units": str(item.get("units") or ""),
             "lastclock": item.get("lastclock"),
+            "if_index": interface_index,
+            "port_id": str(matched_port["id"]) if matched_port else None,
+            "port_name": matched_port["port_name"] if matched_port else None,
+            "direction": direction,
         })
     categories = {key: [item for item in current if item["category"] == key]
                   for key in ("CPU", "MEMORY", "TEMPERATURE", "INTERFACE", "OPTICAL", "UPTIME", "PING")}
