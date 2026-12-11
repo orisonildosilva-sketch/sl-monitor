@@ -828,13 +828,14 @@ def _validate_optical_rx_item(
         raise HTTPException(422, f"Selecione somente itens de potência RX/Receive na ponta {endpoint}.")
     if "dbm" not in str(item.get("units", "")).lower():
         raise HTTPException(422, f"A leitura RX da ponta {endpoint} precisa estar em dBm.")
-    if expected_if_index is not None:
+    if expected_if_index is not None or port_name:
         from app import main as main_module
         item_index = main_module._zabbix_interface_index(item)
         normalized_port = "".join(ch for ch in str(port_name or "").lower() if ch.isalnum())
         normalized_label = "".join(ch for ch in label if ch.isalnum())
         named_match = bool(normalized_port and normalized_port in normalized_label)
-        if item_index != expected_if_index and not named_match:
+        index_match = expected_if_index is not None and item_index == int(expected_if_index)
+        if not index_match and not named_match:
             raise HTTPException(422, f"O item RX da ponta {endpoint} não identifica a porta SFP cadastrada (ifIndex/nome).")
 
 
@@ -864,13 +865,14 @@ def _validate_optional_optical_item(
     }[metric]
     if not any(value in unit for value in allowed):
         raise HTTPException(422, f"Unidade incompatível para {metric} na ponta {endpoint}.")
-    if expected_if_index is not None:
+    if expected_if_index is not None or port_name:
         from app import main as main_module
         item_index = main_module._zabbix_interface_index(item)
         normalized_port = "".join(ch for ch in str(port_name or "").lower() if ch.isalnum())
         normalized_label = "".join(ch for ch in label if ch.isalnum())
         named_match = bool(normalized_port and normalized_port in normalized_label)
-        if item_index != expected_if_index and not named_match:
+        index_match = expected_if_index is not None and item_index == int(expected_if_index)
+        if not index_match and not named_match:
             raise HTTPException(422, f"O item {metric} da ponta {endpoint} não identifica a porta SFP cadastrada.")
 
 
@@ -1010,6 +1012,17 @@ def optical_monitoring_status():
                 result["reason"] = "Leitura RX não pertence ao switch cadastrado na respectiva ponta; estado não confirmado."
             elif any("dbm" not in str(item.get("units") or "").lower() for item in selected):
                 result["reason"] = "A leitura RX perdeu a unidade dBm; estado não confirmado."
+            elif any(
+                (row.get(f"if_index_{side}") is not None
+                 and main_module._zabbix_interface_index(selected[index]) != int(row[f"if_index_{side}"])
+                 and "".join(ch for ch in str(row.get(f"port_{side}") or "").lower() if ch.isalnum())
+                     not in "".join(ch for ch in (str(selected[index].get("name", "")) + " " + str(selected[index].get("key_", ""))).lower() if ch.isalnum()))
+                or (row.get(f"if_index_{side}") is None
+                    and "".join(ch for ch in str(row.get(f"port_{side}") or "").lower() if ch.isalnum())
+                    not in "".join(ch for ch in (str(selected[index].get("name", "")) + " " + str(selected[index].get("key_", ""))).lower() if ch.isalnum()))
+                for index, side in enumerate(("a", "b"))
+            ):
+                result["reason"] = "A leitura RX não identifica a porta SFP cadastrada; estado não confirmado."
             else:
                 values=[]; clocks=[]
                 for item in selected:
