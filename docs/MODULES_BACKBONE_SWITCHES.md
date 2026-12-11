@@ -64,3 +64,21 @@ Entidades: sites, network_devices, device_ports, backbone_rings, backbone_links,
 2. Ampliar o conector local para coletar itens de interface e telemetria óptica disponíveis no Zabbix existente.
 3. Associar item/host/interface do Zabbix à porta cadastrada e mostrar TX/RX com horário da última coleta.
 4. Validar os dados em DEV com MikroTik, Huawei e ZTE antes de habilitar alertas.
+
+
+## Diagnóstico SFP — implementação na DEV
+- O endpoint de telemetria óptica classifica RX, TX, temperatura, tensão e corrente/bias com base nos nomes, chaves, unidades e valores enviados pelo conector.
+- A associação à porta é feita por ifIndex reconhecido ou pelo nome literal e inequívoco da porta presente no item Zabbix. Se não houver correspondência única, o item permanece sem associação física.
+- O cadastro de monitoramento exige RX em dBm, host Zabbix correto e correspondência com a porta física cadastrada nas duas pontas.
+- TX, temperatura, tensão e corrente são opcionais; quando selecionados, precisam pertencer ao host e à porta corretos e apresentar unidade compatível.
+- O status RX verifica direção, host, porta, unidade e atualidade da amostra. O estado fica UNKNOWN quando a telemetria está ausente, desatualizada ou não corresponde ao SFP cadastrado.
+- Limites RX são específicos por ponta e devem ser preenchidos conforme a ficha técnica do módulo e o orçamento óptico do enlace. Não há limites universais pré-configurados.
+- Alarmes de RX degradado/crítico são persistidos, reconhecidos e encerrados quando há recuperação confirmada. A ausência de leitura não encerra alarme.
+- Histórico numérico inclui métricas DDM/laser e associa à porta quando a identificação é inequívoca.
+- Campos adicionais de itemid TX, temperatura, tensão e corrente são adicionados por ALTER TABLE ... ADD COLUMN IF NOT EXISTS, sem apagar dados existentes.
+
+### Requisitos dos templates SNMP
+- Para descobrir interfaces: ifName/ifDescr, estado administrativo/operacional e contadores IF-MIB quando disponíveis.
+- Para telemetria SFP por porta: itens RX/TX e sensores DDM devem identificar o ifIndex ou trazer o nome literal e único da interface no nome do item.
+- Se o template expuser somente um valor agregado por switch, o SL Monitor não o atribui a uma porta SFP específica.
+- Sensores sem leitura ou sem unidade compatível aparecem como indisponíveis; não são estimados nem convertidos sem base técnica.
