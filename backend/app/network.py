@@ -174,7 +174,8 @@ def list_device_ports(device_id:str):
     db_guard()
     with connection() as conn:
         rows=conn.execute("""SELECT id,if_index,port_name,description,port_type,
-          admin_status,oper_status,speed_bps,duplex,last_change_at
+          admin_status,oper_status,speed_bps,duplex,mac_address::text AS mac_address,
+          zabbix_item_rx,zabbix_item_tx,last_change_at
           FROM device_ports WHERE device_id=%s ORDER BY port_name""",(device_id,)).fetchall()
     return {"items":[dict(r) for r in rows]}
 
