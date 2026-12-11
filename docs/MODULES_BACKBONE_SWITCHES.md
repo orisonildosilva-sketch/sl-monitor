@@ -76,6 +76,8 @@ Entidades: sites, network_devices, device_ports, backbone_rings, backbone_links,
 - Alarmes de RX degradado/crítico são persistidos, reconhecidos e encerrados quando há recuperação confirmada. A ausência de leitura não encerra alarme.
 - Histórico numérico inclui métricas DDM/laser e associa à porta quando a identificação é inequívoca.
 - Itens de erros de entrada/saída, descartes e CRC de interfaces também são classificados no painel e persistidos no histórico quando o template Zabbix os fornece.
+- O conector local consulta `trigger.get` e `event.get` no Zabbix 4.4.10, envia problemas/reconhecimentos/recuperações e preserva problemas ainda ativos há mais de 24 horas por meio do último evento do trigger.
+- O backend grava os eventos de forma idempotente por `eventid`, relaciona `triggerid` e associa o host ao inventário somente quando a correspondência é inequívoca. Recuperações encerram o alarme do mesmo trigger.
 - Campos adicionais de itemid TX, temperatura, tensão e corrente são adicionados por ALTER TABLE ... ADD COLUMN IF NOT EXISTS, sem apagar dados existentes.
 
 ### Requisitos dos templates SNMP
