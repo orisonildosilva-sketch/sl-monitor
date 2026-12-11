@@ -1091,7 +1091,7 @@ function UsersPanel({ currentUser }) {
     try{
       const r=await apiFetch(API+'/api/v1/auth/users/'+id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(patch)});
       const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao atualizar usuário.');
-      setNotice('Permissões atualizadas. As sessões anteriores desse usuário foram invalidadas.');setReload(x=>x+1);
+      setNotice(patch.new_password?'Senha redefinida. As sessões anteriores desse usuário foram invalidadas.':'Permissões atualizadas. As sessões anteriores desse usuário foram invalidadas.');setReload(x=>x+1);
     }catch(e){setError(e.message||'Falha ao atualizar usuário.');}
   }
   const roles={admin:'Administrador',operator:'Operador',viewer:'Consulta'};
