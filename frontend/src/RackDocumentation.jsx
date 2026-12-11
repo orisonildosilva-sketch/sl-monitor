@@ -137,7 +137,7 @@ export default function RackDocumentation(){
  async function save(){
   if(!rack.title.trim()){setError('Informe o nome do rack.');setTab('rack');return;}
   setSaving(true);setError('');setNotice('');
-  try{const url=API+'/api/v1/network/engineering/racks'+(selected?'/'+selected:'');const r=await fetch(url,{method:selected?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(rack)});const p=await r.json();if(!r.ok)throw new Error(p.detail||'Não foi possível salvar.');await load();setSelected(p.id);setRack({...fresh(),...p.data});setEditing(false);setNotice('Documentação salva com sucesso.');}
+  try{const url=API+'/api/v1/network/engineering/racks'+(selected?'/'+selected:'');const r=await apiFetch(url,{method:selected?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(rack)});const p=await r.json();if(!r.ok)throw new Error(p.detail||'Não foi possível salvar.');await load();setSelected(p.id);setRack({...fresh(),...p.data});setEditing(false);setNotice('Documentação salva com sucesso.');}
   catch(e){setError(e.message||'Falha ao salvar.');}finally{setSaving(false);}
  }
  async function remove(){
