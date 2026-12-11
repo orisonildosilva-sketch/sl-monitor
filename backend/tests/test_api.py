@@ -144,3 +144,38 @@ def test_delete_route_never_claims_success_without_database(monkeypatch):
         "/api/v1/network/engineering/assets/00000000-0000-0000-0000-000000000001"
     )
     assert response.status_code == 503
+
+
+@pytest.mark.parametrize(
+    ("item", "host_id", "endpoint", "message"),
+    [
+        ({"itemid": "1", "hostid": "host-a", "name": "SFP RX Power", "units": "dBm"}, "host-b", "A", "não pertence"),
+        ({"itemid": "1", "hostid": "host-a", "name": "SFP RX Power", "units": "dBm"}, "host-a", "A", "não pertence"),
+    ],
+)
+def test_optical_rx_item_must_belong_to_expected_zabbix_host(item, host_id, endpoint, message):
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException) as exc:
+        engineering._validate_optical_rx_item(item, host_id, endpoint)
+    assert exc.value.status_code == 422
+    assert message in exc.value.detail
+
+
+def test_optical_rx_item_rejects_missing_zabbix_host():
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException) as exc:
+        engineering._validate_optical_rx_item(
+            {"itemid": "1", "hostid": "host-a", "name": "SFP RX Power", "units": "dBm"},
+            None,
+            "A",
+        )
+    assert exc.value.status_code == 422
+    assert "hostid Zabbix" in exc.value.detail
+
+
+def test_optical_rx_item_accepts_matching_host_and_dbm():
+    engineering._validate_optical_rx_item(
+        {"itemid": "1", "hostid": "host-a", "name": "SFP RX Power", "units": "dBm"},
+        "host-a",
+        "A",
+    )
