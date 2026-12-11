@@ -5,6 +5,7 @@ from pydantic import ValidationError
 from app.main import app
 from app import main as main_module
 from app import network_engineering as engineering
+from app import network as network_module
 
 client = TestClient(app)
 
@@ -33,6 +34,7 @@ def test_openapi_exposes_engineering_crud_routes():
     schema = client.get("/openapi.json").json()
     paths = schema["paths"]
     expected = {
+        "/api/v1/network/events": {"get"},
         "/api/v1/network/engineering/assets": {"get", "post"},
         "/api/v1/network/engineering/assets/{asset_id}": {"patch", "delete"},
         "/api/v1/network/engineering/documents": {"get", "post"},
@@ -335,3 +337,11 @@ def test_connector_report_keeps_zabbix_triggers_and_events(monkeypatch):
         assert main_module._latest_connector_report["events"][0]["eventid"] == "30001"
     finally:
         main_module._latest_connector_report = previous
+
+
+
+def test_network_events_endpoint_never_claims_data_without_database(monkeypatch):
+    monkeypatch.setattr(network_module, "database_configured", lambda: False)
+    response = client.get("/api/v1/network/events")
+    assert response.status_code == 503
+    assert "Banco" in response.json()["detail"]
