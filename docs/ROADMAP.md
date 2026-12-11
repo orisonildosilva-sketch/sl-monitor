@@ -35,7 +35,8 @@ Regra: não publicar em `main` nem alterar o ambiente de produção sem autoriza
 - [x] Histórico de amostras numéricas e alarmes de enlaces ópticos por limites configurados.
 - [x] Central NOC de alarmes com filtros de ativos/abertos/reconhecidos/resolvidos e vínculo com equipamento quando confirmado.
 - [x] KPIs do dashboard ligados às tabelas de enlaces e eventos; sem banco, o valor fica indisponível em vez de zero.
-- [ ] Normalizar taxa de tráfego em Mbps a partir de amostras compatíveis e intervalos válidos, respeitando unidades e rollover de contadores.
+- [x] Converter para Mbps itens cuja unidade Zabbix identifica explicitamente bps/kbps/mbps/gbps ou bytes por segundo.
+- [ ] Calcular taxa a partir de contadores SNMP brutos (ifIn/ifOutOctets), com precisão para 64 bits, intervalo válido, rollover e detecção de reset.
 - [ ] Fechar política central de autenticação, perfis, permissões e auditoria para todas as rotas de escrita e administração.
 - [ ] Unificar definitivamente os cadastros legados e os ativos geográficos, evitando duplicidade de POPs, cabos e enlaces.
 - [ ] Teste de aceitação ponta a ponta com dados reais do conector, sem comandos de configuração nos equipamentos.
