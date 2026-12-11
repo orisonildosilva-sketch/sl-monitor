@@ -843,6 +843,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     const required=['link_id','asset_id','rx_itemid_a','rx_itemid_b','degraded_threshold_a','critical_threshold_a','degraded_threshold_b','critical_threshold_b'];
     if(required.some(k=>String(monitorForm[k]??'').trim()==='')){setError('Selecione o traçado, as duas leituras RX e os quatro limites dBm.');return;}
     const payload={...monitorForm,degraded_threshold_a:Number(monitorForm.degraded_threshold_a),critical_threshold_a:Number(monitorForm.critical_threshold_a),degraded_threshold_b:Number(monitorForm.degraded_threshold_b),critical_threshold_b:Number(monitorForm.critical_threshold_b)};
+    ['tx_itemid_a','tx_itemid_b','temperature_itemid_a','temperature_itemid_b','voltage_itemid_a','voltage_itemid_b','bias_current_itemid_a','bias_current_itemid_b'].forEach(key=>{payload[key]=payload[key]||null;});
     setSaving(true);setError('');
     try{
       const response=await fetch(API+'/api/v1/network/engineering/fiber/optical-links/'+monitorForm.link_id+'/monitoring',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
@@ -1202,9 +1203,9 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
       {fiberTab==='enlaces'&&<>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(135px,1fr))',gap:12,margin:'14px 0'}}>
         <div className="engineering-records"><b style={{fontSize:24}}>{opticalLinks.length}</b><span>Enlaces cadastrados</span></div>
-        <div className="engineering-records"><b style={{fontSize:24,color:'#159957'}}>{opticalLinks.filter(x=>x.operational_status==='UP').length}</b><span>Ativos</span></div>
-        <div className="engineering-records"><b style={{fontSize:24,color:'#d97706'}}>{opticalLinks.filter(x=>['DEGRADED','MAINTENANCE'].includes(x.operational_status)).length}</b><span>Atenção</span></div>
-        <div className="engineering-records"><b style={{fontSize:24,color:'#dc3545'}}>{opticalLinks.filter(x=>x.operational_status==='DOWN').length}</b><span>Inoperantes</span></div>
+        <div className="engineering-records"><b style={{fontSize:24,color:'#159957'}}>{fiberMonitorStatuses.filter(x=>x.status==='UP').length}</b><span>Ativos</span></div>
+        <div className="engineering-records"><b style={{fontSize:24,color:'#d97706'}}>{fiberMonitorStatuses.filter(x=>['DEGRADED','MAINTENANCE'].includes(x.status)).length}</b><span>Atenção</span></div>
+        <div className="engineering-records"><b style={{fontSize:24,color:'#dc3545'}}>{fiberMonitorStatuses.filter(x=>x.status==='DOWN').length}</b><span>Inoperantes</span></div>
       </div>
       <div style={{background:'var(--card-soft, rgba(100,116,139,.08))',border:'1px solid var(--border-color, rgba(128,128,128,.2))',borderRadius:12,padding:14,marginBottom:14}}>
         <b>Como funciona o enlace</b>
