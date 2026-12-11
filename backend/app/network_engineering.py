@@ -812,8 +812,11 @@ def export_engineering_kmz():
         headers={"Content-Disposition": 'attachment; filename="sem-limite-engenharia.kmz"'})
 
 
-def _validate_optical_rx_item(item: dict | None, expected_host_id: str | None, endpoint: str) -> None:
-    """Garante que a leitura RX em dBm pertence ao host Zabbix da ponta do enlace."""
+def _validate_optical_rx_item(
+    item: dict | None, expected_host_id: str | None, endpoint: str,
+    expected_if_index: int | None = None, port_name: str | None = None,
+) -> None:
+    """Garante host correto, leitura RX em dBm e identificação da porta física."""
     if not expected_host_id:
         raise HTTPException(422, f"O switch da ponta {endpoint} não possui hostid Zabbix associado.")
     if not item:
@@ -825,12 +828,64 @@ def _validate_optical_rx_item(item: dict | None, expected_host_id: str | None, e
         raise HTTPException(422, f"Selecione somente itens de potência RX/Receive na ponta {endpoint}.")
     if "dbm" not in str(item.get("units", "")).lower():
         raise HTTPException(422, f"A leitura RX da ponta {endpoint} precisa estar em dBm.")
+    if expected_if_index is not None:
+        from app import main as main_module
+        item_index = main_module._zabbix_interface_index(item)
+        normalized_port = "".join(ch for ch in str(port_name or "").lower() if ch.isalnum())
+        normalized_label = "".join(ch for ch in label if ch.isalnum())
+        named_match = bool(normalized_port and normalized_port in normalized_label)
+        if item_index != expected_if_index and not named_match:
+            raise HTTPException(422, f"O item RX da ponta {endpoint} não identifica a porta SFP cadastrada (ifIndex/nome).")
+
+
+def _validate_optional_optical_item(
+    item: dict | None, expected_host_id: str | None, expected_if_index: int | None,
+    port_name: str | None, endpoint: str, metric: str,
+) -> None:
+    if not item:
+        return
+    if not expected_host_id or str(item.get("hostid") or "") != str(expected_host_id):
+        raise HTTPException(422, f"O item {metric} da ponta {endpoint} não pertence ao switch cadastrado.")
+    label = (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
+    tokens = {
+        "TX": ("tx", "transmit", "transmitted"),
+        "TEMPERATURA": ("temperature", "temp"),
+        "TENSÃO": ("voltage", "volt"),
+        "CORRENTE": ("current", "bias"),
+    }[metric]
+    if not any(token in label for token in tokens):
+        raise HTTPException(422, f"O item selecionado para {metric} na ponta {endpoint} não corresponde à métrica.")
+    unit = str(item.get("units") or "").lower()
+    allowed = {
+        "TX": ("dbm", "mw", "w"),
+        "TEMPERATURA": ("c", "°c"),
+        "TENSÃO": ("v", "mv"),
+        "CORRENTE": ("a", "ma", "ua", "µa"),
+    }[metric]
+    if not any(value in unit for value in allowed):
+        raise HTTPException(422, f"Unidade incompatível para {metric} na ponta {endpoint}.")
+    if expected_if_index is not None:
+        from app import main as main_module
+        item_index = main_module._zabbix_interface_index(item)
+        normalized_port = "".join(ch for ch in str(port_name or "").lower() if ch.isalnum())
+        normalized_label = "".join(ch for ch in label if ch.isalnum())
+        named_match = bool(normalized_port and normalized_port in normalized_label)
+        if item_index != expected_if_index and not named_match:
+            raise HTTPException(422, f"O item {metric} da ponta {endpoint} não identifica a porta SFP cadastrada.")
 
 
 class OpticalLinkMonitoringIn(BaseModel):
     asset_id: str
     rx_itemid_a: str = Field(min_length=1, max_length=100)
     rx_itemid_b: str = Field(min_length=1, max_length=100)
+    tx_itemid_a: str | None = Field(default=None, max_length=100)
+    tx_itemid_b: str | None = Field(default=None, max_length=100)
+    temperature_itemid_a: str | None = Field(default=None, max_length=100)
+    temperature_itemid_b: str | None = Field(default=None, max_length=100)
+    voltage_itemid_a: str | None = Field(default=None, max_length=100)
+    voltage_itemid_b: str | None = Field(default=None, max_length=100)
+    bias_current_itemid_a: str | None = Field(default=None, max_length=100)
+    bias_current_itemid_b: str | None = Field(default=None, max_length=100)
     degraded_threshold_a: float
     critical_threshold_a: float
     degraded_threshold_b: float
@@ -842,18 +897,34 @@ def configure_optical_link_monitoring(link_id: str, data: OpticalLinkMonitoringI
     if data.critical_threshold_a >= data.degraded_threshold_a or data.critical_threshold_b >= data.degraded_threshold_b:
         raise HTTPException(422, "O limite crítico deve ser menor (mais negativo) que o limite de degradação.")
     with connection() as conn:
-        link_hosts = conn.execute("""SELECT da.zabbix_hostid AS hostid_a, db.zabbix_hostid AS hostid_b
+        link_hosts = conn.execute("""SELECT da.zabbix_hostid AS hostid_a, db.zabbix_hostid AS hostid_b,
+            pa.if_index AS if_index_a, pb.if_index AS if_index_b,
+            pa.port_name AS port_name_a, pb.port_name AS port_name_b
             FROM fiber_optical_links l
             JOIN network_devices da ON da.id=l.device_a_id
             JOIN network_devices db ON db.id=l.device_b_id
+            JOIN device_ports pa ON pa.id=l.port_a_id
+            JOIN device_ports pb ON pb.id=l.port_b_id
             WHERE l.id=%s""", (link_id,)).fetchone()
     if not link_hosts:
         raise HTTPException(404, "Enlace óptico não encontrado.")
     from app import main as main_module
     snapshot = main_module._latest_connector_report or {}
     snapshot_items = {str(item.get("itemid")): item for item in snapshot.get("items", []) if item.get("itemid") is not None}
-    _validate_optical_rx_item(snapshot_items.get(str(data.rx_itemid_a)), link_hosts["hostid_a"], "A")
-    _validate_optical_rx_item(snapshot_items.get(str(data.rx_itemid_b)), link_hosts["hostid_b"], "B")
+    _validate_optical_rx_item(snapshot_items.get(str(data.rx_itemid_a)), link_hosts["hostid_a"], "A",
+        link_hosts["if_index_a"], link_hosts["port_name_a"])
+    _validate_optical_rx_item(snapshot_items.get(str(data.rx_itemid_b)), link_hosts["hostid_b"], "B",
+        link_hosts["if_index_b"], link_hosts["port_name_b"])
+    for metric, item_a, item_b in (
+        ("TX", data.tx_itemid_a, data.tx_itemid_b),
+        ("TEMPERATURA", data.temperature_itemid_a, data.temperature_itemid_b),
+        ("TENSÃO", data.voltage_itemid_a, data.voltage_itemid_b),
+        ("CORRENTE", data.bias_current_itemid_a, data.bias_current_itemid_b),
+    ):
+        _validate_optional_optical_item(snapshot_items.get(str(item_a)) if item_a else None,
+            link_hosts["hostid_a"], link_hosts["if_index_a"], link_hosts["port_name_a"], "A", metric)
+        _validate_optional_optical_item(snapshot_items.get(str(item_b)) if item_b else None,
+            link_hosts["hostid_b"], link_hosts["if_index_b"], link_hosts["port_name_b"], "B", metric)
     try:
         with connection() as conn:
             asset = conn.execute("""SELECT id FROM network_map_assets
@@ -862,12 +933,21 @@ def configure_optical_link_monitoring(link_id: str, data: OpticalLinkMonitoringI
                 raise HTTPException(404, "Selecione um traçado de cabo ou enlace existente no mapa.")
             updated = conn.execute("""UPDATE fiber_optical_links SET
                 asset_id=%s, rx_itemid_a=%s, rx_itemid_b=%s,
+                tx_itemid_a=%s, tx_itemid_b=%s,
+                temperature_itemid_a=%s, temperature_itemid_b=%s,
+                voltage_itemid_a=%s, voltage_itemid_b=%s,
+                bias_current_itemid_a=%s, bias_current_itemid_b=%s,
                 degraded_threshold_a=%s, critical_threshold_a=%s,
                 degraded_threshold_b=%s, critical_threshold_b=%s, updated_at=now()
                 WHERE id=%s RETURNING id,code,name,asset_id,rx_itemid_a,rx_itemid_b,
+                tx_itemid_a,tx_itemid_b,temperature_itemid_a,temperature_itemid_b,
+                voltage_itemid_a,voltage_itemid_b,bias_current_itemid_a,bias_current_itemid_b,
                 degraded_threshold_a,critical_threshold_a,degraded_threshold_b,critical_threshold_b""",
-                (data.asset_id,data.rx_itemid_a,data.rx_itemid_b,data.degraded_threshold_a,
-                 data.critical_threshold_a,data.degraded_threshold_b,data.critical_threshold_b,link_id)).fetchone()
+                (data.asset_id,data.rx_itemid_a,data.rx_itemid_b,data.tx_itemid_a,data.tx_itemid_b,
+                 data.temperature_itemid_a,data.temperature_itemid_b,data.voltage_itemid_a,
+                 data.voltage_itemid_b,data.bias_current_itemid_a,data.bias_current_itemid_b,
+                 data.degraded_threshold_a,data.critical_threshold_a,data.degraded_threshold_b,
+                 data.critical_threshold_b,link_id)).fetchone()
             if not updated:
                 raise HTTPException(404, "Enlace óptico não encontrado.")
         return dict(updated)
