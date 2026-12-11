@@ -303,7 +303,7 @@ def zabbix_optical_items():
         for host in report.get("hosts", [])
     }
     device_by_host = {}
-    port_by_device_index = {}
+    ports_by_device = {}
     if os.getenv("DATABASE_URL"):
         with connection() as conn:
             rows = conn.execute("""SELECT id,zabbix_hostid,display_name FROM network_devices
@@ -313,12 +313,13 @@ def zabbix_optical_items():
                 for row in rows
             }
             ports = conn.execute("""SELECT id,device_id,if_index,port_name
-                FROM device_ports WHERE if_index IS NOT NULL""").fetchall()
+                FROM device_ports""").fetchall()
             for port in ports:
-                port_by_device_index[(str(port["device_id"]), int(port["if_index"]))] = {
-                    "id": str(port["id"]), "if_index": int(port["if_index"]),
+                ports_by_device.setdefault(str(port["device_id"]), []).append({
+                    "id": str(port["id"]),
+                    "if_index": int(port["if_index"]) if port["if_index"] is not None else None,
                     "port_name": port["port_name"],
-                }
+                })
     for item in items:
         label = (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
         if not any(word in label for word in optical_words):
@@ -326,7 +327,17 @@ def zabbix_optical_items():
         host_id = str(item.get("hostid") or "")
         device = device_by_host.get(host_id)
         interface_index = _zabbix_interface_index(item)
-        matched_port = port_by_device_index.get((device["id"], interface_index)) if device and interface_index else None
+        matched_port = None
+        if device:
+            device_ports = ports_by_device.get(device["id"], [])
+            if interface_index is not None:
+                matched_port = next((port for port in device_ports if port["if_index"] == interface_index), None)
+            if matched_port is None:
+                matches = [port for port in device_ports if _zabbix_item_matches_port(item, port["port_name"])]
+                if len(matches) == 1:
+                    matched_port = matches[0]
+            if matched_port and interface_index is None:
+                interface_index = matched_port["if_index"]
         direction = (
             "RX" if any(token in label for token in ("rx", "receive", "received")) else
             "TX" if any(token in label for token in ("tx", "transmit", "transmitted")) else
@@ -364,6 +375,16 @@ def zabbix_optical_items():
         "notice": None if candidates else "Nenhum item óptico foi identificado no snapshot atual do Zabbix.",
         "association_note": "A associação automática à porta exige ifIndex reconhecido e correspondente no inventário. Itens sem índice permanecem sem associação.",
     }
+
+
+def _zabbix_item_matches_port(item: dict, port_name: str | None) -> bool:
+    """Match por nome literal de porta quando o item não expõe um ifIndex padrão."""
+    import re
+    name = str(port_name or "").strip()
+    if not name:
+        return False
+    label = str(item.get("name") or "") + " " + str(item.get("key_") or "")
+    return re.search(r"(?<![A-Za-z0-9])" + re.escape(name) + r"(?![A-Za-z0-9])", label, re.IGNORECASE) is not None
 
 
 def _zabbix_interface_index(item: dict) -> int | None:
@@ -622,15 +643,24 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
                         observed_at = received_at
                     if device_id in port_indexes_by_device:
                         port_index = _zabbix_interface_index(item)
+                        port_row = None
                         if port_index is not None:
                             port_row = conn.execute(
                                 "SELECT id FROM device_ports WHERE device_id=%s AND if_index=%s",
                                 (device_id, port_index)
                             ).fetchone()
-                            if port_row:
-                                sample_rows.append((device_id, str(item.get("key_") or item.get("name") or "zabbix_item")[:100],
-                                    numeric_value, str(item.get("units") or "")[:20], observed_at, port_row["id"]))
-                                continue
+                        if port_row is None:
+                            candidates = conn.execute(
+                                "SELECT id,port_name FROM device_ports WHERE device_id=%s",
+                                (device_id,)
+                            ).fetchall()
+                            matches = [port for port in candidates if _zabbix_item_matches_port(item, port["port_name"])]
+                            if len(matches) == 1:
+                                port_row = matches[0]
+                        if port_row:
+                            sample_rows.append((device_id, str(item.get("key_") or item.get("name") or "zabbix_item")[:100],
+                                numeric_value, str(item.get("units") or "")[:20], observed_at, port_row["id"]))
+                            continue
                     sample_rows.append((device_id, str(item.get("key_") or item.get("name") or "zabbix_item")[:100],
                         numeric_value, str(item.get("units") or "")[:20], observed_at, None))
                 if sample_rows:
