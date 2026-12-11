@@ -485,3 +485,15 @@ def test_traffic_endpoint_is_not_available_without_database(monkeypatch):
         headers=AUTH_HEADERS,
     )
     assert response.status_code == 503
+
+
+
+def test_64_bit_counter_delta_preserves_integer_precision_above_float_safe_range():
+    start = datetime(2026, 12, 11, 0, 0, tzinfo=timezone.utc)
+    previous = (1 << 63) + 123
+    current = previous + 9
+    rate, status = main_module._calculate_counter_rate(
+        previous, current, start, start + timedelta(seconds=3), 64
+    )
+    assert status == "VALID"
+    assert rate == 24
