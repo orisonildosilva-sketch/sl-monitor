@@ -92,13 +92,33 @@ def dashboard_summary():
         1 for h in hosts for interface in (h.get("interfaces") or [])
         if str(interface.get("available")) == "2"
     )
+    links_total = None
+    active_alerts = None
+    database_status = "NOT_CONFIGURED"
+    if os.getenv("DATABASE_URL"):
+        try:
+            with connection() as conn:
+                totals = conn.execute("""
+                    SELECT
+                      (SELECT count(*) FROM backbone_links) +
+                      (SELECT count(*) FROM fiber_optical_links) AS links_total,
+                      (SELECT count(*) FROM network_events WHERE event_status IN ('OPEN','ACKNOWLEDGED')) +
+                      (SELECT count(*) FROM fiber_fault_events WHERE event_status IN ('OPEN','ACKNOWLEDGED')) AS active_alerts
+                """).fetchone()
+            links_total = int(totals["links_total"])
+            active_alerts = int(totals["active_alerts"])
+            database_status = "CONNECTED"
+        except Exception as exc:
+            logger.exception("Falha ao consultar indicadores do dashboard: %s", type(exc).__name__)
+            database_status = "ERROR"
     return {"environment": "development", "source_connected": bool(report),
             "source_version": report.get("zabbix_version", "unknown"), "hosts_total": len(hosts),
             "hosts_enabled": enabled_hosts, "interfaces_available": available_interfaces,
             "interfaces_unavailable": unavailable_interfaces,
-            "links_total": 0, "active_alerts": 0, "last_connector_seen": report.get("received_at"),
+            "links_total": links_total, "active_alerts": active_alerts,
+            "database_status": database_status, "last_connector_seen": report.get("received_at"),
             "notice": "Dados recebidos pelo conector local." if report else "Aguardando o primeiro envio do conector local.",
-            "availability_note": "Hosts habilitados e disponibilidade de interfaces são indicadores diferentes."}
+            "availability_note": "Hosts habilitados e disponibilidade de interfaces são indicadores diferentes. Indicadores sem banco permanecem indisponíveis, nunca são apresentados como zero."}
 
 @app.get("/api/v1/integrations/zabbix/status", tags=["integrations"])
 async def zabbix_status():
@@ -631,7 +651,7 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
                     "receive power", "transmit power", "dbm", "ddm", "digital diagnostic", "laser",
                     "temperature", "voltage", "bias current", "cpu", "processor", "memory",
                     "memória", "memoria", "vm.memory", "swap", "net.if.in", "net.if.out",
-                    "incoming traffic", "outgoing traffic", "bits received", "bits sent", "interface traffic")
+                    "incoming traffic", "outgoing traffic", "bits received", "bits sent", "interface traffic",\n                    "ifinerrors", "ifouterrors", "ifindiscards", "ifoutdiscards", "crc",\n                    "interface errors", "interface discards")
                 for item in items:
                     label = (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
                     if not any(term in label for term in history_terms):
