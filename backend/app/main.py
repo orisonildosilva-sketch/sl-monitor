@@ -383,9 +383,9 @@ def _discover_zabbix_switch_ports(conn, device_id: str, items: list[dict]) -> di
     for idx, data in grouped.items():
         port_name = data.get("if_name") or data.get("if_descr") or data.get("title_name") or f"ifIndex {idx}"
         description = data.get("alias") or data.get("if_descr") or data.get("title_name")
-        def status(value):
+        def status(value, allow_dormant=False):
             v = str(value or "").strip().lower()
-            return "UP" if v in ("1", "up", "1.0") else "DOWN" if v in ("2", "6", "7", "down", "6.0", "7.0") else "DORMANT" if v in ("5", "dormant", "5.0") else "UNKNOWN"
+            return "UP" if v in ("1", "up", "1.0") else "DOWN" if v in ("2", "6", "7", "down", "6.0", "7.0") else "DORMANT" if allow_dormant and v in ("5", "dormant", "5.0") else "UNKNOWN"
         try:
             speed_raw = float(str(data.get("speed") or ""))
             speed_bps = int(speed_raw * (1_000_000 if speed_raw < 100000 else 1))
@@ -411,7 +411,7 @@ def _discover_zabbix_switch_ports(conn, device_id: str, items: list[dict]) -> di
               zabbix_item_rx=COALESCE(EXCLUDED.zabbix_item_rx,device_ports.zabbix_item_rx),
               zabbix_item_tx=COALESCE(EXCLUDED.zabbix_item_tx,device_ports.zabbix_item_tx)""",
             (device_id, idx, port_name, description, status(data.get("admin")),
-             status(data.get("oper")), speed_bps, mac, data.get("rx_item"), data.get("tx_item")))
+             status(data.get("oper"), True), speed_bps, mac, data.get("rx_item"), data.get("tx_item")))
         discovered[idx] = port_name
     return discovered
 
