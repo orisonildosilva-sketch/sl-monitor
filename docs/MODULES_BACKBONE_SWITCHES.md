@@ -99,4 +99,4 @@ Unidades explicitamente informadas pelo Zabbix como bps/kbps/mbps/gbps ou bytes/
 - A migração relaciona automaticamente somente registros com código idêntico ou identificador explícito (ID/hostid); não faz associação por semelhança de nome.
 - A tela **Conferência do inventário** apresenta ativos pendentes, candidatos compatíveis e permite confirmar o vínculo manualmente.
 - Os registros originais permanecem em suas tabelas; o vínculo não apaga, move ou duplica o cadastro operacional.
-- CTO, clientes e infraestrutura de passagem ainda precisam de cadastros operacionais próprios para deixar de existir somente como elementos geográficos.
+- CTO, clientes e caixas subterrâneas agora possuem cadastro operacional FTTx próprio (capacidade, endereço, referência de contrato, estado e observações) e podem ser criados e vinculados diretamente na tela de conciliação.
