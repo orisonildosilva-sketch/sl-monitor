@@ -628,9 +628,10 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
                             conn, zdevice_id, items_by_host.get(zhostid, [])
                         )
                 history_terms = ("sfp", "optical", "transceiver", "rx power", "tx power",
-                    "receive power", "transmit power", "dbm", "temperature", "voltage",
-                    "bias current", "cpu", "processor", "memory", "memória", "memoria", "vm.memory", "swap", "net.if.in", "net.if.out", "incoming traffic",
-                    "outgoing traffic", "bits received", "bits sent", "interface traffic")
+                    "receive power", "transmit power", "dbm", "ddm", "digital diagnostic", "laser",
+                    "temperature", "voltage", "bias current", "cpu", "processor", "memory",
+                    "memória", "memoria", "vm.memory", "swap", "net.if.in", "net.if.out",
+                    "incoming traffic", "outgoing traffic", "bits received", "bits sent", "interface traffic")
                 for item in items:
                     label = (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
                     if not any(term in label for term in history_terms):
