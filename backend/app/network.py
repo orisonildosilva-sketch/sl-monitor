@@ -113,7 +113,7 @@ def network_status():
               (SELECT count(*) FROM device_ports) AS ports,
               (SELECT count(*) FROM backbone_links) AS links,
               (SELECT count(*) FROM backbone_rings) AS rings,
-              (SELECT count(*) FROM network_events WHERE event_status='OPEN') AS open_events""").fetchone()
+              (SELECT count(*) FROM network_events WHERE event_status IN ('OPEN','ACKNOWLEDGED')) AS open_events""").fetchone()
         return dict(row)
     except Exception as exc:
         raise HTTPException(503, f"Falha ao consultar banco: {type(exc).__name__}")
