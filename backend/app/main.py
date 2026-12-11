@@ -46,9 +46,11 @@ async def require_authenticated_api(request, call_next):
     user = await run_in_threadpool(user_from_token, token.strip())
     if not user:
         return JSONResponse(status_code=401, content={"detail": "Sessão inválida ou expirada. Entre novamente."})
-    if request.method in ("POST", "PUT", "PATCH", "DELETE") and user["role"] == "viewer":
+    if (request.method in ("POST", "PUT", "PATCH", "DELETE")
+            and user["role"] == "viewer"
+            and path != "/api/v1/auth/change-password"):
         return JSONResponse(status_code=403, content={"detail": "Seu perfil possui acesso somente para consulta."})
-    admin_only = path.startswith("/api/v1/auth/users") or "backup" in path.lower()
+    admin_only = path.startswith("/api/v1/auth/users") or path == "/api/v1/auth/audit" or "backup" in path.lower()
     if admin_only and user["role"] != "admin":
         return JSONResponse(status_code=403, content={"detail": "Esta operação exige perfil administrador."})
     request.state.auth_user = user
