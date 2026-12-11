@@ -708,8 +708,17 @@ def device_interface_traffic(device_id: str, hours: int = Query(default=24, ge=1
           LEFT JOIN device_ports p ON p.id=latest.port_id
           ORDER BY p.port_name NULLS LAST,latest.direction,latest.zabbix_itemid""",
           (device_id,hours)).fetchall()
+        history = conn.execute("""SELECT t.id,t.port_id,p.port_name,t.if_index,t.direction,
+            t.rate_bps,t.rate_bps/1000000 AS rate_mbps,t.observed_at
+            FROM interface_traffic_samples t
+            LEFT JOIN device_ports p ON p.id=t.port_id
+            WHERE t.device_id=%s AND t.rate_status='VALID'
+              AND t.observed_at >= now() - (%s * interval '1 hour')
+            ORDER BY t.observed_at DESC LIMIT 2000""", (device_id,hours)).fetchall()
     items = [dict(row) for row in rows]
-    return {"device": dict(device), "items": items, "count": len(items), "hours": hours,
+    history_items = [dict(row) for row in history]
+    return {"device": dict(device), "items": items, "history": history_items,
+            "count": len(items), "history_count": len(history_items), "hours": hours,
             "notice": "Mbps só aparece quando dois contadores SNMP consecutivos permitem calcular delta e intervalo válidos. Primeira leitura, reset ou coleta atrasada ficam sem taxa."}
 
 
