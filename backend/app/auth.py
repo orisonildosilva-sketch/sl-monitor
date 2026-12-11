@@ -153,7 +153,7 @@ class UserUpdateIn(BaseModel):
 
 @router.get("/status")
 def auth_status():
-    ready = database_configured() and len(os.getenv("SLM_AUTH_SECRET", "").encode("utf-8")) >= 32
+    configured = database_configured() and len(os.getenv("SLM_AUTH_SECRET", "").encode("utf-8")) >= 32
     users = 0
     if database_configured():
         try:
@@ -161,10 +161,11 @@ def auth_status():
                 row = conn.execute("SELECT count(*) AS total FROM app_users WHERE active=true").fetchone()
                 users = int(row["total"])
         except Exception:
-            ready = False
+            configured = False
+    ready = configured and users > 0
     return {"ready": ready, "active_users": users,
-            "bootstrap_required": ready and users == 0,
-            "message": None if ready and users else
+            "bootstrap_required": configured and users == 0,
+            "message": None if ready else
                 "Configure DATABASE_URL, SLM_AUTH_SECRET (32 bytes ou mais), SLM_ADMIN_USERNAME e SLM_ADMIN_PASSWORD na API DEV."}
 
 
