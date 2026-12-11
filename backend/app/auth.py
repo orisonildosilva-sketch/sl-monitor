@@ -220,13 +220,14 @@ def list_users():
 
 
 @router.post("/users", status_code=201)
-def create_user(data: UserCreateIn):
+def create_user(data: UserCreateIn, request: Request):
     with connection() as conn:
         try:
             row = conn.execute("""INSERT INTO app_users(username,display_name,password_hash,role)
                 VALUES(%s,%s,%s,%s)
                 RETURNING id,username,display_name,role,active,created_at""",
                 (data.username.strip(), data.display_name.strip(), hash_password(data.password), data.role)).fetchone()
+            _audit(conn, data.username.strip(), "USER_CREATED", True, request, "Perfil: " + data.role)
         except Exception as exc:
             if "unique" in str(exc).lower():
                 raise HTTPException(409, "Já existe um usuário com esse login.")
@@ -266,4 +267,6 @@ def update_user(user_id: str, data: UserUpdateIn, request: Request):
         args.append(user_id)
         row = conn.execute(f"""UPDATE app_users SET {', '.join(updates)}
             WHERE id=%s RETURNING id,username,display_name,role,active,last_login_at,created_at""", args).fetchone()
+        _audit(conn, row["username"], "USER_UPDATED", True, request,
+               "Perfil/estado/senha alterados; sessões anteriores invalidadas.")
     return {**dict(row), "id": str(row["id"])}
