@@ -970,11 +970,15 @@ def optical_monitoring_status():
     results = []
     with connection() as conn:
         rows = conn.execute("""SELECT l.id AS link_id,l.code,l.name,l.operational_status,
-            l.asset_id,l.rx_itemid_a,l.rx_itemid_b,l.degraded_threshold_a,l.critical_threshold_a,
-            l.degraded_threshold_b,l.critical_threshold_b,a.code AS asset_code,
+            l.asset_id,l.rx_itemid_a,l.rx_itemid_b,
+            l.tx_itemid_a,l.tx_itemid_b,l.temperature_itemid_a,l.temperature_itemid_b,
+            l.voltage_itemid_a,l.voltage_itemid_b,l.bias_current_itemid_a,l.bias_current_itemid_b,
+            l.degraded_threshold_a,l.critical_threshold_a,l.degraded_threshold_b,l.critical_threshold_b,
+            a.code AS asset_code,
             da.zabbix_hostid AS zabbix_hostid_a, db.zabbix_hostid AS zabbix_hostid_b,
             da.display_name AS switch_a, db.display_name AS switch_b,
-            pa.port_name AS port_a, pb.port_name AS port_b
+            pa.port_name AS port_a, pb.port_name AS port_b,
+            pa.if_index AS if_index_a, pb.if_index AS if_index_b
             FROM fiber_optical_links l
             LEFT JOIN network_map_assets a ON a.id=l.asset_id
             JOIN network_devices da ON da.id=l.device_a_id
@@ -985,7 +989,9 @@ def optical_monitoring_status():
     for row in rows:
         result = dict(row)
         result.update({"status":"UNKNOWN","reason":"Monitoramento não configurado para este traçado.",
-                       "rx_a":None,"rx_b":None,"last_sample_at":None})
+                       "rx_a":None,"rx_b":None,"last_sample_at":None,
+                       "tx_a":None,"tx_b":None,"temperature_a":None,"temperature_b":None,
+                       "voltage_a":None,"voltage_b":None,"bias_current_a":None,"bias_current_b":None})
         if row["operational_status"] == "MAINTENANCE":
             result.update({"status":"MAINTENANCE","reason":"Enlace em manutenção."})
         elif row["operational_status"] == "PLANNED":
@@ -1047,6 +1053,53 @@ def optical_monitoring_status():
             with connection() as conn:
                 conn.execute("""UPDATE fiber_fault_events SET event_status='RESOLVED',resolved_at=now()
                     WHERE optical_link_id=%s AND event_status IN ('OPEN','ACKNOWLEDGED')""", (row["link_id"],))
+        # Leituras auxiliares do diagnóstico SFP são expostas somente quando host,
+        # tipo de métrica, unidade e porta física correspondem ao cadastro.
+        from app import main as main_module
+        optional_metrics = (
+            ("tx", "tx_itemid", "TX", ("dbm", "mw", "w")),
+            ("temperature", "temperature_itemid", "TEMPERATURA", ("c", "°c")),
+            ("voltage", "voltage_itemid", "TENSÃO", ("v", "mv")),
+            ("bias_current", "bias_current_itemid", "CORRENTE", ("a", "ma", "ua", "µa")),
+        )
+        for metric_name, column_prefix, direction, allowed_units in optional_metrics:
+            for side in ("a", "b"):
+                item_id = row.get(f"{column_prefix}_{side}")
+                item = items.get(str(item_id)) if item_id else None
+                host_id = str(row.get(f"zabbix_hostid_{side}") or "")
+                port_index = row.get(f"if_index_{side}")
+                port_name = str(row.get(f"port_{side}") or "")
+                if not item or not host_id or str(item.get("hostid") or "") != host_id:
+                    continue
+                label = (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
+                tokens = {
+                    "TX": ("tx", "transmit", "transmitted"),
+                    "TEMPERATURA": ("temperature", "temp"),
+                    "TENSÃO": ("voltage", "volt"),
+                    "CORRENTE": ("current", "bias"),
+                }[direction]
+                if not any(token in label for token in tokens):
+                    continue
+                unit = str(item.get("units") or "").lower()
+                if not any(token in unit for token in allowed_units):
+                    continue
+                if port_index is not None:
+                    item_index = main_module._zabbix_interface_index(item)
+                    normalized_port = "".join(ch for ch in port_name.lower() if ch.isalnum())
+                    normalized_label = "".join(ch for ch in label if ch.isalnum())
+                    if item_index != int(port_index) and not (normalized_port and normalized_port in normalized_label):
+                        continue
+                try:
+                    metric_value = float(str(item.get("lastvalue", "")).replace(",", "."))
+                    metric_clock = int(item.get("lastclock") or 0)
+                except (TypeError, ValueError):
+                    continue
+                if metric_clock and datetime.now(timezone.utc).timestamp() - metric_clock > 300:
+                    continue
+                result[f"{metric_name}_{side}"] = {
+                    "value": metric_value, "unit": str(item.get("units") or ""),
+                    "lastclock": metric_clock or None,
+                }
         results.append(result)
     return {"items":results,"connector_seen":received_at,"connector_age_seconds":heartbeat_age,
             "connected":heartbeat_age is not None and heartbeat_age <= 300,
