@@ -262,3 +262,10 @@ def test_optional_sfp_metric_requires_correct_host_and_direction():
         )
     assert exc.value.status_code == 422
     assert "não pertence" in exc.value.detail
+
+
+def test_zabbix_item_port_name_match_is_exact():
+    item = {"name": "SFP RX Optical Power on TenGigabitEthernet1/0/1", "key_": "vendor.sfp.rx"}
+    assert main_module._zabbix_item_matches_port(item, "TenGigabitEthernet1/0/1")
+    assert not main_module._zabbix_item_matches_port(item, "TenGigabitEthernet1/0/10")
+    assert not main_module._zabbix_item_matches_port(item, None)
