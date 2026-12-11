@@ -651,7 +651,9 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
                     "receive power", "transmit power", "dbm", "ddm", "digital diagnostic", "laser",
                     "temperature", "voltage", "bias current", "cpu", "processor", "memory",
                     "memória", "memoria", "vm.memory", "swap", "net.if.in", "net.if.out",
-                    "incoming traffic", "outgoing traffic", "bits received", "bits sent", "interface traffic",\n                    "ifinerrors", "ifouterrors", "ifindiscards", "ifoutdiscards", "crc",\n                    "interface errors", "interface discards")
+                    "incoming traffic", "outgoing traffic", "bits received", "bits sent", "interface traffic",
+                    "ifinerrors", "ifouterrors", "ifindiscards", "ifoutdiscards", "crc",
+                    "interface errors", "interface discards")
                 for item in items:
                     label = (str(item.get("name", "")) + " " + str(item.get("key_", ""))).lower()
                     if not any(term in label for term in history_terms):
