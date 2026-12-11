@@ -328,8 +328,8 @@ def _zabbix_interface_index(item: dict) -> int | None:
     import re
     key = str(item.get("key_") or "")
     patterns = (
-        r"net\\.if\\.(?:in|out|name|status|speed|alias|physaddress)\\[[^]]*?[.,](\\d+)\\]$",
-        r"if(?:In|Out|HCIn|HCOut|Descr|Name|Alias|OperStatus|AdminStatus|HighSpeed|PhysAddress)\\.(\\d+)$",
+        r"net\.if\.(?:in|out|name|status|speed|alias|physaddress)\[[^]]*?[.,](\d+)\]$",
+        r"if(?:In|Out|HCIn|HCOut|Descr|Name|Alias|OperStatus|AdminStatus|HighSpeed|PhysAddress)\.(\d+)$",
     )
     for pattern in patterns:
         match = re.search(pattern, key, re.IGNORECASE)
@@ -375,7 +375,7 @@ def _discover_zabbix_switch_ports(conn, device_id: str, items: list[dict]) -> di
             row["tx_item"] = str(item.get("itemid") or key)[:100]
         # Compatibilidade com templates que trazem o nome da interface no título.
         if not row.get("if_name") and name:
-            m = re.search(r"(?:interface|porta)\\s+([^:]+)", name, re.IGNORECASE)
+            m = re.search(r"(?:interface|porta)\s+([^:]+)", name, re.IGNORECASE)
             if m:
                 row["title_name"] = m.group(1).strip()[:100]
 
