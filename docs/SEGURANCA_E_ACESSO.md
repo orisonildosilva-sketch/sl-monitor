@@ -31,7 +31,7 @@ O perfil Consulta pode alterar somente a própria senha.
 - Desativação, troca de perfil ou redefinição de senha invalida as sessões anteriores.
 - Pelo menos um administrador ativo deve ser mantido.
 - Auditoria de login, falhas de login, criação de usuário, mudanças de perfil e troca de senha.
-- Rotas de backup exigem perfil administrador e continuam exigindo o token específico de backup.
+- Todas as rotas de backup exigem sessão de administrador; a restauração também exige confirmação explícita na tela e validação de integridade/compatibilidade do arquivo.
 - O conector Zabbix continua com autenticação própria `X-Connector-Key`; não precisa de sessão de usuário.
 - A rota `/health` e os endpoints de login/status permanecem acessíveis sem sessão.
 - Todas as demais rotas `/api/v1` exigem sessão válida.
