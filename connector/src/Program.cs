@@ -71,10 +71,9 @@ sealed class ConnectorWorker : BackgroundService
                 {
                     var triggerResult = await Rpc("trigger.get", new {
                         output = new[] { "triggerid", "description", "priority", "status", "value", "lastchange" },
-                        monitored = true,
-                        active = true,
                         expandDescription = true,
                         selectHosts = new[] { "hostid", "name" },
+                        selectLastEvent = "extend",
                         sortfield = "priority",
                         sortorder = "DESC",
                         limit = 10000
@@ -93,6 +92,7 @@ sealed class ConnectorWorker : BackgroundService
                         output = new[] { "eventid", "objectid", "clock", "value", "acknowledged", "severity", "name", "r_eventid" },
                         source = 0,
                         @object = 0,
+                        selectHosts = new[] { "hostid", "name" },
                         time_from = DateTimeOffset.UtcNow.AddHours(-24).ToUnixTimeSeconds(),
                         sortfield = "clock",
                         sortorder = "DESC",
