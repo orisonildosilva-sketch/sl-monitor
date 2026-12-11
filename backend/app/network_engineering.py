@@ -295,7 +295,7 @@ def inventory_reconciliation():
     with connection() as conn:
         assets = conn.execute("""SELECT id,code,name,asset_type,site_id,device_id,
             fiber_inventory_cable_id,fiber_route_cable_id,splice_box_id,splitter_id,
-            backbone_link_id,optical_link_id
+            backbone_link_id,optical_link_id,fttx_inventory_id
             FROM network_map_assets ORDER BY asset_type,name LIMIT 1000""").fetchall()
         sites = conn.execute("SELECT id,code,name FROM sites ORDER BY name").fetchall()
         devices = conn.execute("SELECT id,hostname AS code,display_name AS name,device_type FROM network_devices ORDER BY display_name").fetchall()
