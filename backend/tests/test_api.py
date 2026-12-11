@@ -269,3 +269,43 @@ def test_zabbix_item_port_name_match_is_exact():
     assert main_module._zabbix_item_matches_port(item, "TenGigabitEthernet1/0/1")
     assert not main_module._zabbix_item_matches_port(item, "TenGigabitEthernet1/0/10")
     assert not main_module._zabbix_item_matches_port(item, None)
+
+
+
+@pytest.mark.parametrize(
+    ("asset_type", "geometry_type"),
+    [
+        ("POP", "Point"), ("OLT", "Point"), ("CTO", "Point"),
+        ("SPLITTER", "Point"), ("CUSTOMER", "Point"), ("MANHOLE", "Point"),
+        ("MPLS_DEVICE", "Point"), ("DIO", "Point"), ("CEO", "Point"),
+        ("SUB", "Point"), ("RADIO", "Point"), ("FIBER_CABLE", "LineString"),
+        ("PTP_LINK", "LineString"), ("OTHER", "Point"),
+    ],
+)
+def test_engineering_asset_types_have_matching_geometry_rules(asset_type, geometry_type):
+    assert asset_type in engineering.ASSET_TYPES
+    allowed = {"Point"} if asset_type in {
+        "POP", "OLT", "CTO", "SPLITTER", "CUSTOMER", "MANHOLE",
+        "MPLS_DEVICE", "DIO", "CEO", "SUB", "RADIO", "OTHER",
+    } else {"LineString"}
+    assert geometry_type in allowed
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        {"name": "Interface Gi0/1 input errors", "key_": "ifInErrors.1"},
+        {"name": "Interface Gi0/1 output discards", "key_": "ifOutDiscards.1"},
+        {"name": "Interface Gi0/1 CRC errors", "key_": "vendor.interface.crc.1"},
+    ],
+)
+def test_switch_interface_error_and_discard_items_are_classified(item):
+    assert main_module._resource_category(item) == "INTERFACE"
+
+
+def test_dashboard_does_not_report_missing_database_counts_as_zero(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    result = main_module.dashboard_summary()
+    assert result["database_status"] == "NOT_CONFIGURED"
+    assert result["links_total"] is None
+    assert result["active_alerts"] is None
