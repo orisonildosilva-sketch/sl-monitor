@@ -30,3 +30,6 @@ Thumbs.db
 *.log
 *.sqlite3
 storage/
+
+# Generated Windows connector binaries
+connector/artifacts/
