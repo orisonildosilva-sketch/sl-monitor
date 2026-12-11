@@ -36,7 +36,7 @@ O executável autocontido será gerado em `connector/artifacts/win-x64`. Copie `
 
 1. Compile com `build-windows.ps1`.
 2. No diretório `connector/artifacts/win-x64`, copie `appsettings.example.json` para `appsettings.json`.
-3. Configure no arquivo local o endereço privado do Zabbix, a URL da API DEV e a chave `CONNECTOR_KEY`. Não envie esse arquivo ao Git.
+3. Configure no arquivo local o endereço privado do Zabbix, a URL da API DEV e o valor da propriedade `ConnectorKey` igual ao segredo `CONNECTOR_SHARED_SECRET` do serviço API DEV na Railway. Não envie esse arquivo ao Git.
 4. Abra PowerShell como Administrador e execute `./install-service.ps1`.
 5. Para remover o serviço sem apagar os arquivos/configuração, execute `./remove-service.ps1`.
 
