@@ -1,4 +1,5 @@
 $ErrorActionPreference = "Stop"
+#Requires -RunAsAdministrator
 $base = $PSScriptRoot
 $exe = Join-Path $base "SLMonitor.Connector.exe"
 $settings = Join-Path $base "appsettings.json"
@@ -17,7 +18,8 @@ if ($existing) {
     sc.exe delete $serviceName | Out-Null
     Start-Sleep -Seconds 2
 }
-New-Service -Name $serviceName -BinaryPathName "`"$exe`"" -DisplayName "SL Monitor - Conector Zabbix" -Description "Coleta somente leitura do Zabbix para o SL Monitor." -StartupType Automatic | Out-Null
+New-Service -Name $serviceName -BinaryPathName "`"$exe`"" -DisplayName "SL Monitor - Conector Zabbix" -StartupType Automatic | Out-Null
+sc.exe description $serviceName "Coleta somente leitura do Zabbix para o SL Monitor." | Out-Null
 Start-Service -Name $serviceName
 Write-Host "Serviço $serviceName instalado e iniciado." -ForegroundColor Green
 Write-Host "Confira o Event Viewer e os logs do conector para validar a primeira comunicação." -ForegroundColor Yellow
