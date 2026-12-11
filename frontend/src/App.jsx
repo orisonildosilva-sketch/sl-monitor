@@ -1051,6 +1051,8 @@ function PasswordPanel({ currentUser, onUpdated }) {
 function UsersPanel({ currentUser }) {
   const [items,setItems]=useState([]);
   const [audit,setAudit]=useState([]);
+  const [resetFor,setResetFor]=useState('');
+  const [resetPassword,setResetPassword]=useState('');
   const [username,setUsername]=useState('');
   const [displayName,setDisplayName]=useState('');
   const [password,setPassword]=useState('');
@@ -1103,6 +1105,8 @@ function UsersPanel({ currentUser }) {
         <select value={user.role} disabled={user.id===currentUser.id} onChange={e=>update(user.id,{role:e.target.value})} aria-label={'Perfil de '+user.username}>{Object.entries(roles).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select>
         <span className={'state-pill '+(user.active?'enabled':'disabled')}>{user.active?'Ativo':'Desativado'}</span>
         <button className="refresh" type="button" disabled={user.id===currentUser.id} onClick={()=>update(user.id,{active:!user.active})}>{user.active?'Desativar':'Ativar'}</button>
+        {user.id!==currentUser.id&&<button className="refresh" type="button" onClick={()=>{setResetFor(resetFor===user.id?'':user.id);setResetPassword('');}}>Redefinir senha</button>}
+        {resetFor===user.id&&<div style={{display:'flex',gap:8,flexBasis:'100%',flexWrap:'wrap'}}><input type="password" value={resetPassword} onChange={e=>setResetPassword(e.target.value)} minLength={12} maxLength={128} placeholder="Nova senha (mín. 12 caracteres)"/><button className="refresh" type="button" disabled={resetPassword.length<12} onClick={async()=>{await update(user.id,{new_password:resetPassword});setResetFor('');setResetPassword('');}}>Salvar nova senha</button></div>}
       </div>)}
       {!items.length&&<p className="module-message">Nenhum usuário cadastrado.</p>}
     </div>
