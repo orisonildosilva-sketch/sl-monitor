@@ -1023,6 +1023,8 @@ function InventoryReconciliationPanel({ currentUser }) {
   const [summary,setSummary]=useState(null);
   const [items,setItems]=useState([]);
   const [selection,setSelection]=useState({});
+  const [drafts,setDrafts]=useState({});
+  const [fttxBusy,setFttxBusy]=useState('');
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState('');
   const [error,setError]=useState('');
@@ -1057,7 +1059,20 @@ function InventoryReconciliationPanel({ currentUser }) {
     }catch(e){setError(e.message||'Falha ao vincular.');}
     finally{setBusy('');}
   }
-  const typeLabel={POP:'POP',OLT:'OLT',RADIO:'Rádio',MPLS_DEVICE:'Equipamento MPLS',FIBER_CABLE:'Cabo de fibra',CEO:'CEO',SUB:'SUB',DIO:'DIO',SPLITTER:'Splitter',PTP_LINK:'Enlace PTP',OTHER:'Outro'};
+  async function createFttx(item){
+    const draft=drafts[item.id]||{};
+    setFttxBusy(item.id);setError('');setNotice('');
+    try{
+      const payload={code:item.code,name:(draft.name||item.name).trim(),asset_type:item.asset_type,status:'PLANNED',
+        capacity_ports:draft.capacity_ports?Number(draft.capacity_ports):null,
+        address:draft.address||null,service_reference:draft.service_reference||null,map_asset_id:item.id};
+      const r=await apiFetch(API+'/api/v1/network/engineering/fttx-inventory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const p=await r.json();if(!r.ok)throw new Error(p.detail||'Não foi possível criar o cadastro FTTx.');
+      setNotice(item.code+' cadastrado e vinculado ao mapa.');setReload(x=>x+1);
+    }catch(e){setError(e.message||'Falha ao criar cadastro FTTx.');}
+    finally{setFttxBusy('');}
+  }
+  const typeLabel={POP:'POP',OLT:'OLT',RADIO:'Rádio',MPLS_DEVICE:'Equipamento MPLS',FIBER_CABLE:'Cabo de fibra',CEO:'CEO',SUB:'SUB',DIO:'DIO',SPLITTER:'Splitter',PTP_LINK:'Enlace PTP',CTO:'CTO',CUSTOMER:'Cliente',MANHOLE:'Caixa subterrânea',OTHER:'Outro'};
   const entityLabel={SITE:'Cadastro de POP',DEVICE:'Equipamento',FIBER_INVENTORY_CABLE:'Cabo físico',FIBER_ROUTE_CABLE:'Cabo com rota',SPLICE_BOX:'Caixa de emenda / DIO',SPLITTER:'Splitter',BACKBONE_LINK:'Enlace backbone',OPTICAL_LINK:'Enlace óptico'};
   return <section className="panel module-view">
     <div className="panel-head"><div><h2>Conferência e conciliação do inventário</h2><p>Relaciona os elementos do mapa com POPs, equipamentos, cabos, caixas, splitters e enlaces sem duplicar registros.</p></div><span className="tag">INVENTÁRIO 1:1</span></div>
@@ -1076,7 +1091,14 @@ function InventoryReconciliationPanel({ currentUser }) {
           {(item.candidates||[]).map(candidate=><option key={candidate.entity_type+':'+candidate.id} value={candidate.entity_type+':'+candidate.id}>{entityLabel[candidate.entity_type]||candidate.entity_type} • {candidate.code} — {candidate.name}</option>)}
         </select>
         <button className="refresh" type="button" disabled={!item.candidates?.length||busy===item.id||currentUser.role==='viewer'} onClick={()=>link(item)}>{currentUser.role==='viewer'?'Somente consulta':busy===item.id?'Vinculando...':'Vincular'}</button>
-        {!item.candidates?.length&&<small style={{gridColumn:'1 / -1',opacity:.7}}>Cadastre primeiro o registro correspondente no módulo operacional ou revise o código do elemento.</small>}
+        {!item.candidates?.length&&<small style={{gridColumn:'1 / -1',opacity:.7}}>Ainda não existe um cadastro operacional compatível.</small>}
+        {['CTO','CUSTOMER','MANHOLE'].includes(item.asset_type)&&<div style={{gridColumn:'1 / -1',display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))',gap:8,alignItems:'end',paddingTop:8,borderTop:'1px solid var(--border,#dfe4ea)'}}>
+          <label className="import-field">Nome do cadastro<input value={drafts[item.id]?.name??item.name} onChange={e=>setDrafts(old=>({...old,[item.id]:{...old[item.id],name:e.target.value}}))}/></label>
+          {item.asset_type==='CTO'&&<label className="import-field">Portas<input type="number" min="1" max="4096" value={drafts[item.id]?.capacity_ports||''} onChange={e=>setDrafts(old=>({...old,[item.id]:{...old[item.id],capacity_ports:e.target.value}}))} placeholder="Ex.: 16"/></label>}
+          <label className="import-field">Endereço<input value={drafts[item.id]?.address||''} onChange={e=>setDrafts(old=>({...old,[item.id]:{...old[item.id],address:e.target.value}}))} placeholder="Endereço ou referência"/></label>
+          {item.asset_type==='CUSTOMER'&&<label className="import-field">Código do contrato<input value={drafts[item.id]?.service_reference||''} onChange={e=>setDrafts(old=>({...old,[item.id]:{...old[item.id],service_reference:e.target.value}}))} placeholder="Contrato/assinante"/></label>}
+          <button className="refresh" type="button" disabled={fttxBusy===item.id||currentUser.role==='viewer'} onClick={()=>createFttx(item)}>{fttxBusy===item.id?'Criando...':'Criar cadastro e vincular'}</button>
+        </div>}
       </div>)}
     </div>:<p className="module-message">Todos os elementos de mapa compatíveis já possuem vínculo operacional. Cadastros sem correspondência por código ou ID ficam separados até uma associação explícita.</p>}
     <p className="module-message">O sistema faz associação automática somente por código ou ID exato. A vinculação manual cria relação 1:1 e não apaga nem move dados entre tabelas.</p>
