@@ -84,17 +84,16 @@ def user_from_token(token: str) -> dict | None:
         claims = json.loads(_b64d(payload))
         if claims.get("exp", 0) <= int(time.time()) or not claims.get("sub"):
             return None
-        if not database_configured():
-            return None
-        with connection() as conn:
-            row = conn.execute("""SELECT id,username,display_name,role,active,token_version
-                FROM app_users WHERE id=%s""", (claims["sub"],)).fetchone()
-        if not row or not row["active"] or int(row["token_version"]) != int(claims.get("ver", -1)):
-            return None
-        return {**dict(row), "id": str(row["id"])}
     except Exception:
         return None
-
+    if not database_configured():
+        raise RuntimeError("Banco de dados indisponível para validar a sessão.")
+    with connection() as conn:
+        row = conn.execute("""SELECT id,username,display_name,role,active,token_version
+            FROM app_users WHERE id=%s""", (claims["sub"],)).fetchone()
+    if not row or not row["active"] or int(row["token_version"]) != int(claims.get("ver", -1)):
+        return None
+    return {**dict(row), "id": str(row["id"])}
 
 def _audit(conn, username: str | None, action: str, success: bool, request: Request, details: str | None = None) -> None:
     source_ip = None
