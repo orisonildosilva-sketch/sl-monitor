@@ -184,7 +184,7 @@ def list_assets():
     with connection() as conn:
         rows = conn.execute("""SELECT id,code,name,asset_type,properties,site_id,device_id,
             fiber_inventory_cable_id,fiber_route_cable_id,splice_box_id,splitter_id,
-            backbone_link_id,optical_link_id,
+            backbone_link_id,optical_link_id,fttx_inventory_id,
             ST_AsGeoJSON(geom)::json AS geometry, created_at, updated_at
             FROM network_map_assets ORDER BY name""").fetchall()
     return {"items": [dict(row) for row in rows]}
@@ -192,7 +192,7 @@ def list_assets():
 class AssetEntityLinkIn(BaseModel):
     entity_type: Literal[
         "SITE", "DEVICE", "FIBER_INVENTORY_CABLE", "FIBER_ROUTE_CABLE",
-        "SPLICE_BOX", "SPLITTER", "BACKBONE_LINK", "OPTICAL_LINK"
+        "SPLICE_BOX", "SPLITTER", "BACKBONE_LINK", "OPTICAL_LINK", "FTTX_INVENTORY"
     ]
     entity_id: str = Field(min_length=1, max_length=80)
 
@@ -214,6 +214,7 @@ def inventory_reconciliation():
         splitters = conn.execute("SELECT id,code,name FROM fiber_splitter_inventory ORDER BY name").fetchall()
         backbone_links = conn.execute("SELECT id,code,name FROM backbone_links ORDER BY name").fetchall()
         optical_links = conn.execute("SELECT id,code,name FROM fiber_optical_links ORDER BY name").fetchall()
+        fttx_rows = conn.execute("SELECT id,code,name,asset_type FROM fttx_inventory ORDER BY name").fetchall()
     candidate_map = {
         "POP": [("SITE", sites)],
         "OLT": [("DEVICE", [d for d in devices if d["device_type"] == "OLT"])],
@@ -226,6 +227,9 @@ def inventory_reconciliation():
         "DIO": [("SPLICE_BOX", splice_boxes)],
         "SPLITTER": [("SPLITTER", splitters)],
         "PTP_LINK": [("BACKBONE_LINK", backbone_links), ("OPTICAL_LINK", optical_links)],
+        "CTO": [("FTTX_INVENTORY", [x for x in fttx_rows if x["asset_type"] == "CTO"])],
+        "CUSTOMER": [("FTTX_INVENTORY", [x for x in fttx_rows if x["asset_type"] == "CUSTOMER"])],
+        "MANHOLE": [("FTTX_INVENTORY", [x for x in fttx_rows if x["asset_type"] == "MANHOLE"])],
     }
     pending = []
     linked_count = 0
@@ -239,6 +243,8 @@ def inventory_reconciliation():
             "CEO": ("splice_box_id",), "SUB": ("splice_box_id",), "DIO": ("splice_box_id",),
             "SPLITTER": ("splitter_id",),
             "PTP_LINK": ("backbone_link_id", "optical_link_id"),
+            "CTO": ("fttx_inventory_id",), "CUSTOMER": ("fttx_inventory_id",),
+            "MANHOLE": ("fttx_inventory_id",),
         }.get(item["asset_type"], ())
         if any(item.get(field) for field in fields):
             linked_count += 1
@@ -269,6 +275,7 @@ def link_map_asset(asset_id: str, data: AssetEntityLinkIn):
         "SPLITTER": ("splitter_id", "fiber_splitter_inventory"),
         "BACKBONE_LINK": ("backbone_link_id", "backbone_links"),
         "OPTICAL_LINK": ("optical_link_id", "fiber_optical_links"),
+        "FTTX_INVENTORY": ("fttx_inventory_id", "fttx_inventory"),
     }
     field, table = link_definitions[data.entity_type]
     with connection() as conn:
@@ -285,14 +292,18 @@ def link_map_asset(asset_id: str, data: AssetEntityLinkIn):
             "SPLITTER": {"SPLITTER"},
             "BACKBONE_LINK": {"PTP_LINK"},
             "OPTICAL_LINK": {"PTP_LINK"},
+            "FTTX_INVENTORY": {"CTO","CUSTOMER","MANHOLE"},
         }
         if asset["asset_type"] not in allowed[data.entity_type]:
             raise HTTPException(422, "Tipo de ativo incompatível com o cadastro operacional escolhido.")
         entity = conn.execute(f"SELECT id,code,name" +
-                              (",device_type" if data.entity_type == "DEVICE" else "") +
+                              (",device_type" if data.entity_type == "DEVICE" else
+                               ",asset_type" if data.entity_type == "FTTX_INVENTORY" else "") +
                               f" FROM {table} WHERE id=%s", (data.entity_id,)).fetchone()
         if not entity:
             raise HTTPException(404, "Registro operacional escolhido não encontrado.")
+        if data.entity_type == "FTTX_INVENTORY" and entity["asset_type"] != asset["asset_type"]:
+            raise HTTPException(422, "O tipo do cadastro FTTx não corresponde ao elemento geográfico.")
         if data.entity_type == "DEVICE":
             device_types = {
                 "OLT": {"OLT"}, "RADIO": {"RADIO"},
