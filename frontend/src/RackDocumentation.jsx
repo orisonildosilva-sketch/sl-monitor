@@ -1,3 +1,4 @@
+import { apiFetch } from './api.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { RACK_EQUIPMENT_CATALOG } from './rackEquipmentCatalog';
 import { Plus, Save, Trash2, Cable, Server, Network, Boxes, RefreshCw, X, Pencil, Link2, CheckCircle2 } from 'lucide-react';
@@ -125,7 +126,7 @@ export default function RackDocumentation(){
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  async function load(){
   setLoading(true);setError('');
-  try{const r=await fetch(API+'/api/v1/network/engineering/racks');const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao carregar racks.');setItems(p.items||[]);}
+  try{const r=await apiFetch(API+'/api/v1/network/engineering/racks');const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao carregar racks.');setItems(p.items||[]);}
   catch(e){setError(e.message||'Falha ao carregar documentação.');}finally{setLoading(false);}
  }
  useEffect(()=>{load();},[]);
@@ -141,7 +142,7 @@ export default function RackDocumentation(){
  }
  async function remove(){
   if(!selected||!window.confirm('Remover esta documentação de rack?'))return;
-  try{const r=await fetch(API+'/api/v1/network/engineering/racks/'+selected,{method:'DELETE'});const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao remover.');setSelected('');setRack(fresh());setEditing(false);setNotice('Rack removido.');await load();}
+  try{const r=await apiFetch(API+'/api/v1/network/engineering/racks/'+selected,{method:'DELETE'});const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao remover.');setSelected('');setRack(fresh());setEditing(false);setNotice('Rack removido.');await load();}
   catch(e){setError(e.message||'Falha ao remover.');}
  }
  const suggestedEquipmentId=(rawPrefix=devicePrefix)=>{
