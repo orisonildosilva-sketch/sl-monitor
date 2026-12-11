@@ -65,8 +65,49 @@ sealed class ConnectorWorker : BackgroundService
                         items = itemArray.Clone();
                 }
 
-                var report = new { agent_version = "0.2.0", zabbix_version = version?.GetString() ?? "unknown",
-                    hosts = hosts ?? JsonDocument.Parse("[]").RootElement, items };
+                JsonElement triggers = JsonDocument.Parse("[]").RootElement;
+                JsonElement events = JsonDocument.Parse("[]").RootElement;
+                try
+                {
+                    var triggerResult = await Rpc("trigger.get", new {
+                        output = new[] { "triggerid", "description", "priority", "status", "value", "lastchange" },
+                        monitored = true,
+                        active = true,
+                        expandDescription = true,
+                        selectHosts = new[] { "hostid", "name" },
+                        sortfield = "priority",
+                        sortorder = "DESC",
+                        limit = 10000
+                    }, auth?.GetString(), zabbixUrl, stoppingToken);
+                    if (triggerResult is JsonElement triggerArray && triggerArray.ValueKind == JsonValueKind.Array)
+                        triggers = triggerArray.Clone();
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning("Falha ao coletar triggers do Zabbix ({Type}).", ex.GetType().Name);
+                }
+
+                try
+                {
+                    var eventResult = await Rpc("event.get", new {
+                        output = new[] { "eventid", "objectid", "clock", "value", "acknowledged", "severity", "name", "r_eventid" },
+                        source = 0,
+                        @object = 0,
+                        time_from = DateTimeOffset.UtcNow.AddHours(-24).ToUnixTimeSeconds(),
+                        sortfield = "clock",
+                        sortorder = "DESC",
+                        limit = 5000
+                    }, auth?.GetString(), zabbixUrl, stoppingToken);
+                    if (eventResult is JsonElement eventArray && eventArray.ValueKind == JsonValueKind.Array)
+                        events = eventArray.Clone();
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning("Falha ao coletar eventos do Zabbix ({Type}).", ex.GetType().Name);
+                }
+
+                var report = new { agent_version = "0.3.0", zabbix_version = version?.GetString() ?? "unknown",
+                    hosts = hosts ?? JsonDocument.Parse("[]").RootElement, items, triggers, events };
                 using var request = new HttpRequestMessage(HttpMethod.Post, apiBase + "/api/v1/connector/report");
                 request.Headers.Add("X-Connector-Key", connectorKey);
                 request.Content = JsonContent.Create(report);
