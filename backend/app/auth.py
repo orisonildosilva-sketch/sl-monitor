@@ -132,6 +132,11 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class PasswordChangeIn(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=12, max_length=128)
+
+
 class UserCreateIn(BaseModel):
     username: str = Field(min_length=3, max_length=40, pattern=r"^[A-Za-z0-9._-]{3,40}$")
     display_name: str = Field(min_length=1, max_length=100)
@@ -209,6 +214,29 @@ def current_user(request: Request):
     if not user:
         raise HTTPException(401, "Sessão inválida.")
     return {"user": {k: user[k] for k in ("id", "username", "display_name", "role")}}
+
+
+@router.post("/change-password")
+def change_password(data: PasswordChangeIn, request: Request):
+    current = request.state.auth_user
+    with connection() as conn:
+        user = conn.execute("SELECT id,username,display_name,role,password_hash FROM app_users WHERE id=%s FOR UPDATE",
+                            (current["id"],)).fetchone()
+        if not user or not verify_password(data.current_password, user["password_hash"]):
+            _audit(conn, current["username"], "PASSWORD_CHANGE", False, request, "Senha atual inválida.")
+            raise HTTPException(401, "A senha atual está incorreta.")
+        row = conn.execute("""UPDATE app_users SET password_hash=%s,
+            token_version=token_version+1,failed_login_attempts=0,locked_until=NULL,updated_at=now()
+            WHERE id=%s RETURNING token_version""",
+            (hash_password(data.new_password), current["id"])).fetchone()
+        _audit(conn, current["username"], "PASSWORD_CHANGE", True, request,
+               "Senha alterada; sessões anteriores invalidadas.")
+    profile = {"id": str(user["id"]), "username": user["username"],
+               "display_name": user["display_name"], "role": user["role"],
+               "token_version": int(row["token_version"])}
+    return {"access_token": issue_token(profile), "token_type": "bearer",
+            "expires_in": TOKEN_TTL_SECONDS,
+            "user": {k: profile[k] for k in ("id", "username", "display_name", "role")}}
 
 
 @router.get("/users")
