@@ -532,3 +532,18 @@ def test_backup_restore_requires_active_admin_in_archive():
     assert not main_module._backup_has_active_admin(inactive)
     assert not main_module._backup_has_active_admin(viewer_only)
     assert not main_module._backup_has_active_admin({})
+
+
+
+def test_fttx_inventory_create_requires_database(monkeypatch):
+    monkeypatch.setattr(engineering, "database_configured", lambda: False)
+    response = client.post("/api/v1/network/engineering/fttx-inventory", json={
+        "code": "CTO-TESTE", "name": "CTO teste", "asset_type": "CTO",
+        "capacity_ports": 16,
+    }, headers=AUTH_HEADERS)
+    assert response.status_code == 503
+
+
+def test_fttx_inventory_model_rejects_invalid_asset_type():
+    with pytest.raises(ValidationError):
+        engineering.FttxInventoryCreate(code="X1", name="Teste", asset_type="OLT")
