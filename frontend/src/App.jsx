@@ -596,6 +596,7 @@ function DeviceResourcePanel() {
   const [selected,setSelected]=useState('');
   const [data,setData]=useState(null);
   const [ports,setPorts]=useState([]);
+  const [trafficRates,setTrafficRates]=useState([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
   const [period,setPeriod]=useState('24');
@@ -611,16 +612,19 @@ function DeviceResourcePanel() {
     return list;
   }
   async function loadSwitch(deviceId){
-    if(!deviceId){setData(null);setPorts([]);return;}
-    const [resourceResponse,portResponse]=await Promise.all([
+    if(!deviceId){setData(null);setPorts([]);setTrafficRates([]);return;}
+    const [resourceResponse,portResponse,trafficResponse]=await Promise.all([
       apiFetch(API+'/api/v1/network/devices/'+deviceId+'/resources?hours='+period),
-      apiFetch(API+'/api/v1/network/devices/'+deviceId+'/ports')
+      apiFetch(API+'/api/v1/network/devices/'+deviceId+'/ports'),
+      apiFetch(API+'/api/v1/network/devices/'+deviceId+'/traffic?hours='+period)
     ]);
-    const [resourcePayload,portPayload]=await Promise.all([resourceResponse.json(),portResponse.json()]);
+    const [resourcePayload,portPayload,trafficPayload]=await Promise.all([resourceResponse.json(),portResponse.json(),trafficResponse.json()]);
     if(!resourceResponse.ok) throw new Error(resourcePayload.detail||'Falha ao consultar telemetria do switch.');
     if(!portResponse.ok) throw new Error(portPayload.detail||'Falha ao consultar inventário de portas.');
+    if(!trafficResponse.ok) throw new Error(trafficPayload.detail||'Falha ao consultar taxas de interface.');
     setData(resourcePayload);
     setPorts(portPayload.items||[]);
+    setTrafficRates(trafficPayload.items||[]);
   }
   async function refresh(){
     setLoading(true);
@@ -639,8 +643,9 @@ function DeviceResourcePanel() {
     setLoading(true);
     Promise.all([
       apiFetch(API+'/api/v1/network/devices/'+selected+'/resources?hours='+period).then(async r=>{const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao consultar telemetria.');return p;}),
-      apiFetch(API+'/api/v1/network/devices/'+selected+'/ports').then(async r=>{const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao consultar portas.');return p;})
-    ]).then(([resources,portPayload])=>{if(!cancelled){setData(resources);setPorts(portPayload.items||[]);setError('');}})
+      apiFetch(API+'/api/v1/network/devices/'+selected+'/ports').then(async r=>{const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao consultar portas.');return p;}),
+      apiFetch(API+'/api/v1/network/devices/'+selected+'/traffic?hours='+period).then(async r=>{const p=await r.json();if(!r.ok)throw new Error(p.detail||'Falha ao consultar taxas de interface.');return p;})
+    ]).then(([resources,portPayload,trafficPayload])=>{if(!cancelled){setData(resources);setPorts(portPayload.items||[]);setTrafficRates(trafficPayload.items||[]);setError('');}})
       .catch(e=>{if(!cancelled)setError(e.message||'Falha ao consultar switch.');})
       .finally(()=>{if(!cancelled)setLoading(false);});
     return()=>{cancelled=true;};
@@ -717,7 +722,9 @@ function DeviceResourcePanel() {
         </tbody></table></div></>:<p className="module-message">Nenhuma porta descoberta ainda. O conector precisa enviar itens SNMP de interface do switch (ifName/ifDescr, ifOperStatus e contadores ifIn/ifOut ou ifHCIn/ifHCOut). A descoberta é automática no próximo relatório do Zabbix.</p>}
       </div>}
       {section==='traffic'&&<div style={{marginTop:16}}>
-        <div className="panel-head"><div><h3>Tráfego por interface</h3><p>Itens de interface recebidos do Zabbix. A taxa em Mbps só é convertida quando a unidade informa explicitamente uma taxa de bits ou bytes por segundo.</p></div></div>
+        <div className="panel-head"><div><h3>Tráfego por interface</h3><p>Taxa calculada por delta dos contadores SNMP IF-MIB, sem perda de precisão dos contadores de 64 bits.</p></div></div>
+        {trafficRates.length>0?<div className="bb-table-wrap"><table className="bb-table"><thead><tr><th>Porta</th><th>Direção</th><th>ifIndex</th><th>Contador</th><th>Largura</th><th>Taxa calculada</th><th>Estado da amostra</th><th>Última coleta</th></tr></thead><tbody>{trafficRates.map((rate,i)=><tr key={rate.id||rate.zabbix_itemid||i}><td><b>{rate.port_name||'Porta não associada'}</b></td><td>{rate.direction}</td><td>{rate.if_index??'—'}</td><td>{rate.counter_value??'—'}</td><td>{rate.counter_bits} bits</td><td><b>{rate.rate_status==='VALID'&&rate.rate_mbps!==null?Number(rate.rate_mbps).toFixed(3)+' Mbps':'—'}</b></td><td>{rate.rate_status==='VALID'?'Válida':rate.rate_status==='WARMUP'?'Aguardando próxima leitura':rate.rate_status==='RESET'?'Reset detectado':rate.rate_status==='STALE'?'Intervalo acima de 5 min':'Intervalo inválido'}</td><td>{rate.observed_at?new Date(rate.observed_at).toLocaleString('pt-BR'):'—'}</td></tr>)}</tbody></table></div>:<p className="module-message">Ainda não há duas leituras válidas de contadores para calcular a taxa. A taxa aparecerá após a próxima coleta SNMP compatível. Não há estimativa baseada em um único contador.</p>}
+        <p className="module-message">Contadores de 32 bits e 64 bits são tratados separadamente. Rollover só é aceito quando o valor anterior está próximo do limite e o atual próximo de zero; outros recuos são marcados como reset.</p>
         {interfaceItems.length?<div className="bb-table-wrap"><table className="bb-table"><thead><tr><th>Porta</th><th>Direção</th><th>Índice</th><th>Métrica</th><th>Chave Zabbix</th><th>Valor recebido</th><th>Taxa (Mbps)</th><th>Última coleta</th></tr></thead><tbody>{interfaceItems.map((item,i)=><tr key={item.itemid||i}><td><b>{item.port_name||'Não associada'}</b></td><td>{item.direction||'—'}</td><td>{item.if_index??'—'}</td><td>{item.name}</td><td>{item.key||'—'}</td><td><b>{valueText(item)}</b></td><td>{rateMbps(item)===null?'—':rateMbps(item).toFixed(3)+' Mbps'}</td><td>{item.lastclock?new Date(Number(item.lastclock)*1000).toLocaleString('pt-BR'):'—'}</td></tr>)}</tbody></table></div>:<p className="module-message">Sem itens de tráfego/interface recebidos para este switch. Configure no Zabbix a coleta SNMP de ifInOctets/ifOutOctets ou ifHCInOctets/ifHCOutOctets e os contadores correspondentes.</p>}
       </div>}
       {section==='optical'&&<div style={{marginTop:16}}>
