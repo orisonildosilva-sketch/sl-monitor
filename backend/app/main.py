@@ -543,6 +543,12 @@ def device_resource_overview(device_id: str, hours: int = Query(default=24, ge=1
             continue
         interface_index = _zabbix_interface_index(item) if category in ("INTERFACE", "OPTICAL") else None
         matched_port = port_by_index.get(interface_index) if interface_index is not None else None
+        if matched_port is None and category in ("INTERFACE", "OPTICAL"):
+            matches = [port for port in port_rows if _zabbix_item_matches_port(item, port["port_name"])]
+            if len(matches) == 1:
+                matched_port = matches[0]
+                if interface_index is None:
+                    interface_index = matched_port.get("if_index")
         item_key = str(item.get("key_") or "")
         item_label = (str(item.get("name") or "") + " " + item_key).lower()
         direction = ("RX" if any(token in item_label for token in ("net.if.in", "ifhcin", "ifinoctets", "incoming", "received")) else
