@@ -20,3 +20,14 @@ A API do SL Monitor associa eventos a equipamentos do inventário somente quando
 - Preferir HTTPS/TLS para o endpoint do SL Monitor e rede privada/VPN para o Zabbix.
 - O conector não envia comandos de configuração aos equipamentos nem altera hosts, itens, triggers ou eventos no Zabbix.
 - Se a consulta de triggers ou eventos falhar, o ciclo continua enviando hosts/itens; a falha é registrada sem expor credenciais.
+
+## Compilar executável Windows
+
+Com o SDK .NET 8 instalado, abra PowerShell na raiz do repositório:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\connector\build-windows.ps1
+```
+
+O executável autocontido será gerado em `connector/artifacts/win-x64`. Copie `appsettings.example.json` para `appsettings.json` e preencha os dados do Zabbix privado, a URL da API DEV e a chave do conector. Não versionar `appsettings.json`.
