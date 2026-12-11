@@ -958,14 +958,14 @@ function ManualBackupPanel() {
     </div>
     <section className="backup-section">
       <div className="backup-section-head"><div><History size={18}/><div><b>Histórico de backups</b><small>Últimas 100 cópias registradas no servidor • acesso administrador</small></div></div><button className="refresh" type="button" onClick={loadHistory} disabled={historyLoading}><RefreshCw size={14} className={historyLoading?'spin':''}/> Atualizar</button></div>
-      {!history.length ? <p className="backup-empty">{historyLoading ? 'Carregando histórico...' : 'Nenhum backup registrado nesta instalação ou informe o token para consultar.'}</p> :
+      {!history.length ? <p className="backup-empty">{historyLoading ? 'Carregando histórico...' : 'Nenhum backup registrado nesta instalação.'}</p> :
         <div className="backup-history-list">{history.map(item=><div className="backup-history-row" key={item.id}>
           <div><b>{item.filename}</b><small>{new Date(item.created_at).toLocaleString('pt-BR')} • {item.tables_count} tabelas • {item.total_rows} registros • {(item.archive_size/1024/1024).toFixed(2)} MB</small></div>
           <button className="refresh" type="button" onClick={()=>downloadHistory(item.id,item.filename)}><Download size={14}/> Baixar</button>
         </div>)}</div>}
     </section>
     <section className="backup-section">
-      <div className="backup-section-head"><div><Upload size={18}/><div><b>Restaurar backup</b><small>Informe o token, selecione o ZIP e valide antes de restaurar</small></div></div></div>
+      <div className="backup-section-head"><div><Upload size={18}/><div><b>Restaurar backup</b><small>Selecione o ZIP e valide antes de restaurar • acesso administrador</small></div></div></div>
       <label className="backup-file-label">Arquivo de backup (.zip)
         <input id="sl-backup-restore-file" type="file" accept=".zip,application/zip" onChange={e=>{setRestoreFile(e.target.files?.[0] || null);setValidation(null);setMessage('');}}/>
       </label>
