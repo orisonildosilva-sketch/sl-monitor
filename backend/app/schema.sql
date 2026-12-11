@@ -349,6 +349,16 @@ ALTER TABLE fiber_optical_links
   ADD COLUMN IF NOT EXISTS degraded_threshold_b double precision,
   ADD COLUMN IF NOT EXISTS critical_threshold_b double precision;
 CREATE INDEX IF NOT EXISTS ix_fiber_optical_links_asset ON fiber_optical_links(asset_id);
+ALTER TABLE fiber_optical_links
+  ADD COLUMN IF NOT EXISTS tx_itemid_a varchar(100),
+  ADD COLUMN IF NOT EXISTS tx_itemid_b varchar(100),
+  ADD COLUMN IF NOT EXISTS temperature_itemid_a varchar(100),
+  ADD COLUMN IF NOT EXISTS temperature_itemid_b varchar(100),
+  ADD COLUMN IF NOT EXISTS voltage_itemid_a varchar(100),
+  ADD COLUMN IF NOT EXISTS voltage_itemid_b varchar(100),
+  ADD COLUMN IF NOT EXISTS bias_current_itemid_a varchar(100),
+  ADD COLUMN IF NOT EXISTS bias_current_itemid_b varchar(100);
+
 
 
 -- Topologia física validada do backbone: conexão entre ativos, portas e fibras.
