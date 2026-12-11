@@ -1043,10 +1043,7 @@ def _read_backup_archive(contents: bytes):
 
 
 @app.get("/api/v1/admin/backup/history", tags=["backup"])
-def list_manual_backups(x_backup_token: str | None = Header(default=None)):
-    expected = os.getenv("BACKUP_ADMIN_TOKEN", "")
-    if not expected or not x_backup_token or not hmac.compare_digest(x_backup_token, expected):
-        raise HTTPException(401, "Token de backup inválido.")
+def list_manual_backups():
     with connection() as conn:
         _ensure_backup_history(conn)
         rows = conn.execute("""
@@ -1058,10 +1055,7 @@ def list_manual_backups(x_backup_token: str | None = Header(default=None)):
 
 
 @app.get("/api/v1/admin/backup/history/{backup_id}/download", tags=["backup"])
-def download_historical_backup(backup_id: int, x_backup_token: str | None = Header(default=None)):
-    expected = os.getenv("BACKUP_ADMIN_TOKEN", "")
-    if not expected or not x_backup_token or not hmac.compare_digest(x_backup_token, expected):
-        raise HTTPException(401, "Token de backup inválido.")
+def download_historical_backup(backup_id: int):
     with connection() as conn:
         _ensure_backup_history(conn)
         row = conn.execute("""
@@ -1074,10 +1068,7 @@ def download_historical_backup(backup_id: int, x_backup_token: str | None = Head
 
 
 @app.post("/api/v1/admin/backup/validate", tags=["backup"])
-def validate_manual_backup(file: UploadFile = File(...), x_backup_token: str | None = Header(default=None)):
-    expected = os.getenv("BACKUP_ADMIN_TOKEN", "")
-    if not expected or not x_backup_token or not hmac.compare_digest(x_backup_token, expected):
-        raise HTTPException(401, "Token de backup inválido.")
+def validate_manual_backup(file: UploadFile = File(...)):
     payload = _read_backup_archive(file.file.read())
     return {
         "valid": True,
@@ -1095,11 +1086,7 @@ def validate_manual_backup(file: UploadFile = File(...), x_backup_token: str | N
 def restore_manual_backup(
     file: UploadFile = File(...),
     confirm: bool = Form(default=False),
-    x_backup_token: str | None = Header(default=None)
 ):
-    expected = os.getenv("BACKUP_ADMIN_TOKEN", "")
-    if not expected or not x_backup_token or not hmac.compare_digest(x_backup_token, expected):
-        raise HTTPException(401, "Token de backup inválido.")
     if not confirm:
         raise HTTPException(400, "Confirme explicitamente a substituição dos dados atuais.")
     payload = _read_backup_archive(file.file.read())
@@ -1213,13 +1200,8 @@ def restore_manual_backup(
 
 
 @app.get("/api/v1/admin/backup", tags=["backup"])
-def download_manual_backup(x_backup_token: str | None = Header(default=None)):
+def download_manual_backup():
     """Gera e registra uma cópia lógica de todas as tabelas públicas do SL Monitor."""
-    expected = os.getenv("BACKUP_ADMIN_TOKEN", "")
-    if not expected:
-        raise HTTPException(503, "Backup bloqueado: configure BACKUP_ADMIN_TOKEN nas variáveis do serviço da API.")
-    if not x_backup_token or not hmac.compare_digest(x_backup_token, expected):
-        raise HTTPException(401, "Token de backup inválido.")
     if not os.getenv("DATABASE_URL"):
         raise HTTPException(503, "Banco de dados não configurado.")
     try:
