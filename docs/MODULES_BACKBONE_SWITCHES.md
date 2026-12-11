@@ -91,3 +91,12 @@ Entidades: sites, network_devices, device_ports, backbone_rings, backbone_links,
 ## Taxa de interface
 
 Unidades explicitamente informadas pelo Zabbix como bps/kbps/mbps/gbps ou bytes/s são convertidas para Mbps no painel. Contadores IF-MIB `ifInOctets`/`ifOutOctets` (32 bits) e `ifHCInOctets`/`ifHCOutOctets` (64 bits) são armazenados como inteiros exatos em tabela própria. A taxa é calculada por delta de octetos × 8 / segundos, limitada a intervalos de até 5 minutos. Rollover só é aceito quando o contador anterior está acima de 75% do limite e o atual abaixo de 25%; outros recuos são marcados como reset. A primeira leitura fica em aquecimento e não exibe Mbps.
+
+
+## Conciliação do inventário geográfico e operacional
+
+- `network_map_assets` continua sendo a camada geográfica e agora possui vínculos 1:1 para POP, equipamento, cabo de rota, cabo físico, caixa, splitter, enlace backbone e enlace óptico.
+- A migração relaciona automaticamente somente registros com código idêntico ou identificador explícito (ID/hostid); não faz associação por semelhança de nome.
+- A tela **Conferência do inventário** apresenta ativos pendentes, candidatos compatíveis e permite confirmar o vínculo manualmente.
+- Os registros originais permanecem em suas tabelas; o vínculo não apaga, move ou duplica o cadastro operacional.
+- CTO, clientes e infraestrutura de passagem ainda precisam de cadastros operacionais próprios para deixar de existir somente como elementos geográficos.
