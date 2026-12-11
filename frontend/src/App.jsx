@@ -665,12 +665,12 @@ function DeviceResourcePanel() {
     const n=Number(item?.lastvalue);
     if(!Number.isFinite(n))return null;
     const raw=String(item?.units||'').trim();
+    if(['Bps','B/s','byte/s','bytes/s'].includes(raw))return n*8/1e6;
     const unit=raw.toLowerCase().replace(/\s/g,'');
     if(['bps','bit/s','bits/s'].includes(unit))return n/1e6;
     if(['kbps','kbit/s','kbits/s'].includes(unit))return n/1e3;
     if(['mbps','mbit/s','mbits/s'].includes(unit))return n;
     if(['gbps','gbit/s','gbits/s'].includes(unit))return n*1e3;
-    if(['Bps','B/s','byte/s','bytes/s'].includes(raw))return n*8/1e6;
     return null;
   };
   return <section className="panel" style={{marginBottom:18}}>
