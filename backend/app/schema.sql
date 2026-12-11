@@ -477,3 +477,82 @@ CREATE INDEX IF NOT EXISTS ix_fiber_fault_events_status_time
   ON fiber_fault_events(event_status, started_at DESC);
 CREATE INDEX IF NOT EXISTS ix_fiber_fault_events_asset_time
   ON fiber_fault_events(asset_id, started_at DESC);
+
+-- Vínculos explícitos entre o mapa de engenharia e os cadastros operacionais legados.
+-- Mantém os registros originais e permite reconciliar sem duplicar nem apagar dados.
+ALTER TABLE network_map_assets
+  ADD COLUMN IF NOT EXISTS site_id uuid REFERENCES sites(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS device_id uuid REFERENCES network_devices(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS fiber_inventory_cable_id uuid REFERENCES fiber_inventory_cables(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS fiber_route_cable_id uuid REFERENCES fiber_cables(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS splice_box_id uuid REFERENCES fiber_splice_boxes(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS splitter_id uuid REFERENCES fiber_splitter_inventory(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS backbone_link_id uuid REFERENCES backbone_links(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS optical_link_id uuid REFERENCES fiber_optical_links(id) ON DELETE SET NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_map_asset_site ON network_map_assets(site_id) WHERE site_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_map_asset_device ON network_map_assets(device_id) WHERE device_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_map_asset_inventory_cable ON network_map_assets(fiber_inventory_cable_id) WHERE fiber_inventory_cable_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_map_asset_route_cable ON network_map_assets(fiber_route_cable_id) WHERE fiber_route_cable_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_map_asset_splice_box ON network_map_assets(splice_box_id) WHERE splice_box_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_map_asset_splitter ON network_map_assets(splitter_id) WHERE splitter_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_map_asset_backbone_link ON network_map_assets(backbone_link_id) WHERE backbone_link_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_map_asset_optical_link ON network_map_assets(optical_link_id) WHERE optical_link_id IS NOT NULL;
+
+ALTER TABLE network_map_assets DROP CONSTRAINT IF EXISTS ck_map_asset_site_type;
+ALTER TABLE network_map_assets ADD CONSTRAINT ck_map_asset_site_type
+  CHECK (site_id IS NULL OR asset_type='POP');
+ALTER TABLE network_map_assets DROP CONSTRAINT IF EXISTS ck_map_asset_device_type;
+ALTER TABLE network_map_assets ADD CONSTRAINT ck_map_asset_device_type
+  CHECK (device_id IS NULL OR asset_type IN ('OLT','RADIO','MPLS_DEVICE','OTHER'));
+ALTER TABLE network_map_assets DROP CONSTRAINT IF EXISTS ck_map_asset_fiber_inventory_type;
+ALTER TABLE network_map_assets ADD CONSTRAINT ck_map_asset_fiber_inventory_type
+  CHECK ((fiber_inventory_cable_id IS NULL AND fiber_route_cable_id IS NULL) OR asset_type='FIBER_CABLE');
+ALTER TABLE network_map_assets DROP CONSTRAINT IF EXISTS ck_map_asset_splice_type;
+ALTER TABLE network_map_assets ADD CONSTRAINT ck_map_asset_splice_type
+  CHECK (splice_box_id IS NULL OR asset_type IN ('CEO','SUB','DIO'));
+ALTER TABLE network_map_assets DROP CONSTRAINT IF EXISTS ck_map_asset_splitter_type;
+ALTER TABLE network_map_assets ADD CONSTRAINT ck_map_asset_splitter_type
+  CHECK (splitter_id IS NULL OR asset_type='SPLITTER');
+ALTER TABLE network_map_assets DROP CONSTRAINT IF EXISTS ck_map_asset_backbone_type;
+ALTER TABLE network_map_assets ADD CONSTRAINT ck_map_asset_backbone_type
+  CHECK ((backbone_link_id IS NULL AND optical_link_id IS NULL) OR asset_type='PTP_LINK');
+
+-- Backfill seguro: somente códigos/IDs explicitamente iguais e correspondência 1:1.
+UPDATE network_map_assets a SET site_id=s.id
+  FROM sites s WHERE a.asset_type='POP' AND a.site_id IS NULL AND a.code=s.code;
+UPDATE network_map_assets a SET fiber_inventory_cable_id=f.id
+  FROM fiber_inventory_cables f
+  WHERE a.asset_type='FIBER_CABLE' AND a.fiber_inventory_cable_id IS NULL AND a.code=f.code;
+UPDATE network_map_assets a SET fiber_route_cable_id=f.id
+  FROM fiber_cables f
+  WHERE a.asset_type='FIBER_CABLE' AND a.fiber_route_cable_id IS NULL AND a.code=f.code;
+UPDATE network_map_assets a SET splice_box_id=b.id
+  FROM fiber_splice_boxes b
+  WHERE a.asset_type IN ('CEO','SUB','DIO') AND a.splice_box_id IS NULL AND a.code=b.code;
+UPDATE network_map_assets a SET splitter_id=s.id
+  FROM fiber_splitter_inventory s
+  WHERE a.asset_type='SPLITTER' AND a.splitter_id IS NULL AND a.code=s.code;
+UPDATE network_map_assets a SET backbone_link_id=b.id
+  FROM backbone_links b
+  WHERE a.asset_type='PTP_LINK' AND a.backbone_link_id IS NULL AND a.code=b.code;
+UPDATE network_map_assets a SET optical_link_id=o.id
+  FROM fiber_optical_links o
+  WHERE a.asset_type='PTP_LINK' AND a.optical_link_id IS NULL AND a.code=o.code;
+UPDATE fiber_optical_links o SET asset_id=a.id
+  FROM network_map_assets a
+  WHERE a.optical_link_id=o.id AND o.asset_id IS NULL;
+
+WITH explicit_device_matches AS (
+  SELECT a.id AS asset_id,d.id AS device_id,
+    count(*) OVER (PARTITION BY a.id) AS asset_matches,
+    count(*) OVER (PARTITION BY d.id) AS device_matches
+  FROM network_map_assets a
+  JOIN network_devices d ON
+    (a.properties->>'device_id'=d.id::text OR
+     (d.zabbix_hostid IS NOT NULL AND a.properties->>'zabbix_hostid'=d.zabbix_hostid))
+  WHERE a.asset_type IN ('OLT','RADIO','MPLS_DEVICE','OTHER') AND a.device_id IS NULL
+)
+UPDATE network_map_assets a SET device_id=m.device_id
+FROM explicit_device_matches m
+WHERE a.id=m.asset_id AND m.asset_matches=1 AND m.device_matches=1;
