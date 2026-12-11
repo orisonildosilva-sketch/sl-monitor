@@ -891,8 +891,16 @@ def optical_monitoring_status():
     with connection() as conn:
         rows = conn.execute("""SELECT l.id AS link_id,l.code,l.name,l.operational_status,
             l.asset_id,l.rx_itemid_a,l.rx_itemid_b,l.degraded_threshold_a,l.critical_threshold_a,
-            l.degraded_threshold_b,l.critical_threshold_b,a.code AS asset_code
-            FROM fiber_optical_links l LEFT JOIN network_map_assets a ON a.id=l.asset_id
+            l.degraded_threshold_b,l.critical_threshold_b,a.code AS asset_code,
+            da.zabbix_hostid AS zabbix_hostid_a, db.zabbix_hostid AS zabbix_hostid_b,
+            da.display_name AS switch_a, db.display_name AS switch_b,
+            pa.port_name AS port_a, pb.port_name AS port_b
+            FROM fiber_optical_links l
+            LEFT JOIN network_map_assets a ON a.id=l.asset_id
+            JOIN network_devices da ON da.id=l.device_a_id
+            JOIN network_devices db ON db.id=l.device_b_id
+            JOIN device_ports pa ON pa.id=l.port_a_id
+            JOIN device_ports pb ON pb.id=l.port_b_id
             WHERE l.operational_status <> 'RETIRED' ORDER BY l.code""").fetchall()
     for row in rows:
         result = dict(row)
@@ -908,8 +916,14 @@ def optical_monitoring_status():
             result["reason"] = "Conector Zabbix sem atualização recente; estado não confirmado."
         else:
             selected = [items.get(str(row["rx_itemid_a"])), items.get(str(row["rx_itemid_b"]))]
+            expected_hosts = [str(row["zabbix_hostid_a"] or ""), str(row["zabbix_hostid_b"] or "")]
             if any(item is None for item in selected):
                 result["reason"] = "Uma ou ambas as leituras RX não chegaram no último snapshot."
+            elif any(not expected_hosts[i] or str(selected[i].get("hostid") or "") != expected_hosts[i]
+                     for i in range(2)):
+                result["reason"] = "Leitura RX não pertence ao switch cadastrado na respectiva ponta; estado não confirmado."
+            elif any("dbm" not in str(item.get("units") or "").lower() for item in selected):
+                result["reason"] = "A leitura RX perdeu a unidade dBm; estado não confirmado."
             else:
                 values=[]; clocks=[]
                 for item in selected:
@@ -1023,8 +1037,10 @@ def list_optical_links():
         rows = conn.execute("""SELECT l.*,
             sa.code AS pop_a_code, sa.name AS pop_a_name,
             sb.code AS pop_b_code, sb.name AS pop_b_name,
-            da.display_name AS switch_a_name, pa.port_name AS sfp_a_port,
-            db.display_name AS switch_b_name, pb.port_name AS sfp_b_port
+            da.display_name AS switch_a_name, da.zabbix_hostid AS zabbix_hostid_a,
+            pa.port_name AS sfp_a_port, pa.if_index AS if_index_a, pa.id AS sfp_a_port_id,
+            db.display_name AS switch_b_name, db.zabbix_hostid AS zabbix_hostid_b,
+            pb.port_name AS sfp_b_port, pb.if_index AS if_index_b, pb.id AS sfp_b_port_id
             FROM fiber_optical_links l
             JOIN sites sa ON sa.id=l.site_a_id
             JOIN sites sb ON sb.id=l.site_b_id
