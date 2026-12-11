@@ -393,7 +393,7 @@ def _zabbix_interface_index(item: dict) -> int | None:
     key = str(item.get("key_") or "")
     patterns = (
         r"net\.if\.(?:in|out|name|descr|status|speed|alias|physaddress)\[[^]]*?[.,](\d+)\]$",
-        r"if(?:In|Out|HCIn|HCOut|Descr|Name|Alias|OperStatus|AdminStatus|HighSpeed|Speed|PhysAddress)\.(\d+)$",
+        r"(?:ifInOctets|ifOutOctets|ifHCInOctets|ifHCOutOctets|ifDescr|ifName|ifAlias|ifOperStatus|ifAdminStatus|ifHighSpeed|ifSpeed|ifPhysAddress)\.(\d+)$",
     )
     for pattern in patterns:
         match = re.search(pattern, key, re.IGNORECASE)
