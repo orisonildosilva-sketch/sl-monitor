@@ -286,9 +286,18 @@ def link_map_asset(asset_id: str, data: AssetEntityLinkIn):
         }
         if asset["asset_type"] not in allowed[data.entity_type]:
             raise HTTPException(422, "Tipo de ativo incompatível com o cadastro operacional escolhido.")
-        entity = conn.execute(f"SELECT id,code,name FROM {table} WHERE id=%s", (data.entity_id,)).fetchone()
+        entity = conn.execute(f"SELECT id,code,name" +
+                              (",device_type" if data.entity_type == "DEVICE" else "") +
+                              f" FROM {table} WHERE id=%s", (data.entity_id,)).fetchone()
         if not entity:
             raise HTTPException(404, "Registro operacional escolhido não encontrado.")
+        if data.entity_type == "DEVICE":
+            device_types = {
+                "OLT": {"OLT"}, "RADIO": {"RADIO"},
+                "MPLS_DEVICE": {"ROUTER","SWITCH"}, "OTHER": {"OTHER"},
+            }
+            if entity["device_type"] not in device_types.get(asset["asset_type"], set()):
+                raise HTTPException(422, "O tipo do equipamento não corresponde ao tipo do ativo geográfico.")
         current = asset[field]
         if current and str(current) != str(entity["id"]):
             raise HTTPException(409, "Este ativo já está vinculado a outro registro. Desfaça o vínculo atual antes de trocar.")
