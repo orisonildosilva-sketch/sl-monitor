@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.main import app
+from app import main as main_module
 from app import network_engineering as engineering
 
 client = TestClient(app)
@@ -178,3 +179,58 @@ def test_optical_rx_item_accepts_matching_host_and_dbm():
         "host-a",
         "A",
     )
+
+
+@pytest.mark.parametrize(
+    ("item", "expected_host", "endpoint", "detail"),
+    [
+        ({"itemid": "2", "hostid": "host-a", "name": "SFP RX Power", "units": "mW"}, "host-a", "A", "dBm"),
+        ({"itemid": "3", "hostid": "host-a", "name": "SFP TX Power", "units": "dBm"}, "host-a", "A", "RX/Receive"),
+    ],
+)
+def test_optical_rx_item_rejects_wrong_unit_or_direction(item, expected_host, endpoint, detail):
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException) as exc:
+        engineering._validate_optical_rx_item(item, expected_host, endpoint)
+    assert exc.value.status_code == 422
+    assert detail in exc.value.detail
+
+
+@pytest.mark.parametrize(
+    ("key", "expected"),
+    [
+        ("ifHCInOctets.17", 17),
+        ("ifOutOctets.8", 8),
+        ("net.if.in[ifHCInOctets.23]", 23),
+        ("net.if.name[ifName.4]", 4),
+        ("system.cpu.util", None),
+        ("ifHCInOctets.0", None),
+    ],
+)
+def test_zabbix_interface_index_extracts_only_positive_interface_indexes(key, expected):
+    assert main_module._zabbix_interface_index({"key_": key}) == expected
+
+
+def test_optical_items_expose_direction_and_never_guess_port_without_ifindex(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    previous = main_module._latest_connector_report
+    main_module._latest_connector_report = {
+        "zabbix_version": "4.4.10",
+        "received_at": "2026-12-11T00:00:00+00:00",
+        "hosts": [{"hostid": "host-a", "name": "Switch POP A"}],
+        "items": [{
+            "itemid": "9001", "hostid": "host-a", "name": "SFP RX Optical Power",
+            "key_": "vendor.sfp.rx.power[1]", "lastvalue": "-8.2", "units": "dBm",
+            "lastclock": "1797033600",
+        }],
+    }
+    try:
+        result = main_module.zabbix_optical_items()
+        assert result["items_total"] == 1
+        item = result["items"][0]
+        assert item["metric_direction"] == "RX"
+        assert item["metric_type"] == "RX_POWER"
+        assert item["port_association"] == "UNMATCHED"
+        assert item["port_name"] is None
+    finally:
+        main_module._latest_connector_report = previous
