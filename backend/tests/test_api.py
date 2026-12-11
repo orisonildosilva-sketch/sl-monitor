@@ -47,6 +47,8 @@ def test_openapi_exposes_engineering_crud_routes():
     paths = schema["paths"]
     expected = {
         "/api/v1/network/events": {"get"},
+        "/api/v1/network/engineering/inventory/reconciliation": {"get"},
+        "/api/v1/network/engineering/assets/{asset_id}/link": {"post"},
         "/api/v1/network/engineering/assets": {"get", "post"},
         "/api/v1/network/engineering/assets/{asset_id}": {"patch", "delete"},
         "/api/v1/network/engineering/documents": {"get", "post"},
@@ -497,3 +499,25 @@ def test_64_bit_counter_delta_preserves_integer_precision_above_float_safe_range
     )
     assert status == "VALID"
     assert rate == 24
+
+
+
+def test_inventory_reconciliation_requires_database(monkeypatch):
+    monkeypatch.setattr(engineering, "database_configured", lambda: False)
+    response = client.get("/api/v1/network/engineering/inventory/reconciliation", headers=AUTH_HEADERS)
+    assert response.status_code == 503
+
+
+def test_map_asset_link_requires_database(monkeypatch):
+    monkeypatch.setattr(engineering, "database_configured", lambda: False)
+    response = client.post(
+        "/api/v1/network/engineering/assets/00000000-0000-0000-0000-000000000001/link",
+        json={"entity_type": "SITE", "entity_id": "00000000-0000-0000-0000-000000000002"},
+        headers=AUTH_HEADERS,
+    )
+    assert response.status_code == 503
+
+
+def test_asset_link_model_rejects_unknown_entity_types():
+    with pytest.raises(ValidationError):
+        engineering.AssetEntityLinkIn(entity_type="UNKNOWN", entity_id="entity-1")
