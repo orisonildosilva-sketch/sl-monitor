@@ -43,7 +43,11 @@ async def require_authenticated_api(request, call_next):
     scheme, _, token = authorization.partition(" ")
     if scheme.lower() != "bearer" or not token.strip():
         return JSONResponse(status_code=401, content={"detail": "Faça login para acessar o SL Monitor."})
-    user = await run_in_threadpool(user_from_token, token.strip())
+    try:
+        user = await run_in_threadpool(user_from_token, token.strip())
+    except Exception as exc:
+        logger.exception("Falha ao validar sessão da API: %s", type(exc).__name__)
+        return JSONResponse(status_code=503, content={"detail": "Serviço de autenticação temporariamente indisponível."})
     if not user:
         return JSONResponse(status_code=401, content={"detail": "Sessão inválida ou expirada. Entre novamente."})
     if (request.method in ("POST", "PUT", "PATCH", "DELETE")
