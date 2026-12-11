@@ -219,25 +219,29 @@ def current_user(request: Request):
 @router.post("/change-password")
 def change_password(data: PasswordChangeIn, request: Request):
     current = request.state.auth_user
+    invalid = False
     with connection() as conn:
         user = conn.execute("SELECT id,username,display_name,role,password_hash FROM app_users WHERE id=%s FOR UPDATE",
                             (current["id"],)).fetchone()
         if not user or not verify_password(data.current_password, user["password_hash"]):
             _audit(conn, current["username"], "PASSWORD_CHANGE", False, request, "Senha atual inválida.")
-            raise HTTPException(401, "A senha atual está incorreta.")
-        row = conn.execute("""UPDATE app_users SET password_hash=%s,
-            token_version=token_version+1,failed_login_attempts=0,locked_until=NULL,updated_at=now()
-            WHERE id=%s RETURNING token_version""",
-            (hash_password(data.new_password), current["id"])).fetchone()
-        _audit(conn, current["username"], "PASSWORD_CHANGE", True, request,
-               "Senha alterada; sessões anteriores invalidadas.")
+            invalid = True
+            row = None
+        else:
+            row = conn.execute("""UPDATE app_users SET password_hash=%s,
+                token_version=token_version+1,failed_login_attempts=0,locked_until=NULL,updated_at=now()
+                WHERE id=%s RETURNING token_version""",
+                (hash_password(data.new_password), current["id"])).fetchone()
+            _audit(conn, current["username"], "PASSWORD_CHANGE", True, request,
+                   "Senha alterada; sessões anteriores invalidadas.")
+    if invalid:
+        raise HTTPException(401, "A senha atual está incorreta.")
     profile = {"id": str(user["id"]), "username": user["username"],
                "display_name": user["display_name"], "role": user["role"],
                "token_version": int(row["token_version"])}
     return {"access_token": issue_token(profile), "token_type": "bearer",
             "expires_in": TOKEN_TTL_SECONDS,
             "user": {k: profile[k] for k in ("id", "username", "display_name", "role")}}
-
 
 @router.get("/users")
 def list_users():
