@@ -234,3 +234,31 @@ def test_optical_items_expose_direction_and_never_guess_port_without_ifindex(mon
         assert item["port_name"] is None
     finally:
         main_module._latest_connector_report = previous
+
+
+def test_optical_rx_item_must_match_registered_port_index():
+    from fastapi import HTTPException
+    good = {"hostid": "host-a", "name": "SFP RX Power", "key_": "ifHCInOctets.17", "units": "dBm"}
+    engineering._validate_optical_rx_item(good, "host-a", "A", 17, "TenGigabitEthernet1/0/17")
+    with pytest.raises(HTTPException) as exc:
+        engineering._validate_optical_rx_item(
+            {"hostid": "host-a", "name": "SFP RX Power", "key_": "ifHCInOctets.18", "units": "dBm"},
+            "host-a", "A", 17, "TenGigabitEthernet1/0/17",
+        )
+    assert exc.value.status_code == 422
+    assert "porta SFP cadastrada" in exc.value.detail
+
+
+def test_optional_sfp_metric_requires_correct_host_and_direction():
+    from fastapi import HTTPException
+    good = {"hostid": "host-a", "name": "SFP TX Optical Power", "key_": "ifHCOutOctets.17", "units": "dBm"}
+    engineering._validate_optional_optical_item(
+        good, "host-a", 17, "TenGigabitEthernet1/0/17", "A", "TX"
+    )
+    with pytest.raises(HTTPException) as exc:
+        engineering._validate_optional_optical_item(
+            {"hostid": "host-b", "name": "SFP TX Optical Power", "key_": "ifHCOutOctets.17", "units": "dBm"},
+            "host-a", 17, "TenGigabitEthernet1/0/17", "A", "TX",
+        )
+    assert exc.value.status_code == 422
+    assert "não pertence" in exc.value.detail
