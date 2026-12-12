@@ -213,17 +213,33 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
         if(g.type==='Point'){
           const isCeo=['CEO','SPLICE_BOX','CTO','MANHOLE','SUB'].includes(item.asset_type)||/CEO|CAIXA.?EMENDA|CAIXA.?SUB|SPLICE.?BOX|MANHOLE|(^|[^A-Z])SUB([^A-Z]|$)/i.test(String(item.code||'')+' '+String(item.name||'')+' '+JSON.stringify(props));
           const marker=new window.google.maps.Marker({map:map.current,position:{lat:g.coordinates[1],lng:g.coordinates[0]},title:item.name,cursor:'pointer',clickable:true,zIndex:isCeo?1000:undefined,label:{text:item.asset_type==='DIO'?'D':isCeo&&(['SUB','MANHOLE'].includes(item.asset_type)||/CAIXA.?SUB|MANHOLE|(^|[^A-Z])SUB([^A-Z]|$)/i.test(String(item.code||'')+' '+String(item.name||'')))?'S':isCeo?'C':'•',color:'#fff'},icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:isCeo?11:8,fillColor:isCeo?'#d97706':color,fillOpacity:1,strokeColor:'#fff',strokeWeight:2}});
-          const editButtonId='edit-asset-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
-          // A janela de detalhes só é criada quando o usuário abre o marcador.
-          // Evita centenas de InfoWindows/listeners durante a carga inicial do mapa.
+          const assetKey=String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
+          const editButtonId='edit-asset-'+assetKey,moveButtonId='move-asset-'+assetKey;
+          // A janela de detalhes é criada apenas quando o marcador é selecionado.
           let info=null;
           const openInfo=()=>{
             if(!info){
               const details=Object.entries(props).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>');
-              info=new window.google.maps.InfoWindow({content:'<div style="font:13px Arial,sans-serif;min-width:190px;color:#172033"><b style="font-size:14px">'+safe(item.name||'Elemento sem nome')+'</b><br><span style="color:#64748b">'+safe(item.code)+'</span><br>'+safe(item.asset_type)+(details?'<br><div style="margin-top:5px;color:#475569">'+details+'</div>':'')+'<br><button id="'+editButtonId+'" type="button" style="margin-top:8px;padding:6px 10px;cursor:pointer">Editar elemento</button></div>'});
+              const actionStyle='margin:7px 4px 0 0;padding:6px 9px;border:1px solid #dbe3ec;border-radius:6px;background:#fff;color:#334155;font-size:12px;font-weight:700;cursor:pointer';
+              info=new window.google.maps.InfoWindow({content:'<div style="font:13px Arial,sans-serif;min-width:205px;color:#172033"><b style="font-size:14px">'+safe(item.name||'Elemento sem nome')+'</b><br><span style="color:#64748b">'+safe(item.code)+'</span><br>'+safe(item.asset_type)+(details?'<br><div style="margin-top:5px;color:#475569">'+details+'</div>':'')+'<br><div style="white-space:nowrap"><button id="'+editButtonId+'" type="button" style="'+actionStyle+'">✎ Editar</button><button id="'+moveButtonId+'" type="button" style="'+actionStyle+'">↔ Mover</button></div></div>'});
               info.addListener('domready',()=>{
-                const button=document.getElementById(editButtonId);
+                const button=document.getElementById(editButtonId),move=document.getElementById(moveButtonId);
                 if(button)button.onclick=async()=>{await editAsset(item);info.close();};
+                if(move)move.onclick=()=>{
+                  info.close();marker.setDraggable(true);
+                  setMessage('Arraste o marcador '+(item.code||item.name)+' até a nova posição e solte para salvar.');
+                  if(marker.__moveListener)window.google.maps.event.removeListener(marker.__moveListener);
+                  marker.__moveListener=marker.addListener('dragend',async(event)=>{
+                    marker.setDraggable(false);
+                    try{
+                      const coordinates=[event.latLng.lng(),event.latLng.lat()];
+                      const response=await apiFetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/geometry',{method:'PUT',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({geometry:{type:'Point',coordinates}})});
+                      const raw=await response.text();let result={};try{result=raw?JSON.parse(raw):{};}catch{throw new Error('Resposta inválida ao salvar a nova posição.');}
+                      if(!response.ok)throw new Error(result.detail||'Falha ao mover elemento.');
+                      setMessage((item.code||item.name)+' movido e salvo no mapa.');await loadData();
+                    }catch(error){marker.setPosition({lat:g.coordinates[1],lng:g.coordinates[0]});setError(error.message||'Falha ao salvar a posição.');}
+                  });
+                };
               });
             }
             info.open({anchor:marker,map:map.current});
@@ -231,8 +247,8 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
           marker.addListener('click',()=>{
             if(isCeo){
               selectCeo(item.id);
-              window.setTimeout(()=>document.getElementById('ceo-fusion-plans')?.scrollIntoView({behavior:'smooth',block:'start'}),80);
-              setMessage('Caixa CEO / SUB '+(item.code||'')+' selecionada. Preencha o plano de emendas abaixo.');
+              openInfo();
+              setMessage('Caixa CEO / SUB '+(item.code||'')+' selecionada. Use Editar ou Mover para alterar o cadastro ou a posição no mapa.');
               return;
             }
             if(item.asset_type==='DIO'){
