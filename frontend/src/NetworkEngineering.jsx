@@ -231,7 +231,6 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
                 const ceoPlanButton=document.getElementById('ceo-plan-'+assetKey);
                 if(ceoPlanButton)ceoPlanButton.onclick=()=>{
                   selectCeo(item.id);
-                  selectCeo(item.id);
                   setCeoConfigOverlay(true);
                   info.close();
                   setMessage('Configuração da CEO '+(item.code||item.name)+' aberta sobre o mapa.');
