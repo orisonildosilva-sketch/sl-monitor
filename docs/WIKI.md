@@ -843,3 +843,8 @@ Na área **Distribuição de cabos de saída por grupos**, os campos indicam com
 Neste exemplo, Norte utiliza as fibras 1 a 12 do cabo principal; Sul utiliza 13 a 24; Leste utiliza 25 a 36. Em cada cabo de saída, a numeração começa em FO 1. As fibras restantes do cabo principal não estão destinadas por esse exemplo.
 
 **Atenção:** esses campos documentam a distribuição/numeração planejada. Adicionar uma derivação não cria fusões automaticamente e não comprova a continuidade física. Registre cada fusão individualmente, fibra por fibra, conforme o plano executado e confirmado em campo. Não suponha que a fibra de entrada e a de saída tenham a mesma numeração.
+
+
+## Tutorial operacional — por onde começar
+
+Acesse no SL Monitor: **Wiki → Tutorial passo a passo — montar o projeto da rede**. O tutorial orienta a implantação em 12 etapas, do planejamento do trecho-piloto até a validação física e o monitoramento RX. A recomendação é concluir primeiro um trecho entre dois POPs, conferindo cada registro antes de ampliar a documentação.
