@@ -1552,3 +1552,23 @@ tbody tr:hover{background:#f6f9fc}
   .sl-map-mode-group{width:auto!important}
   .sl-map-mode-group button{flex:0 1 auto!important}
 }
+
+
+/* Formulário contextual ancorado ao ponto final do desenho no mapa */
+.engineering-map-area{position:relative}
+.sl-map-draw-form{position:absolute;z-index:60;width:min(390px,calc(100% - 24px));max-height:calc(100% - 92px);overflow:auto;border:1px solid #cbd9e6;border-radius:12px;background:rgba(255,255,255,.985);box-shadow:0 12px 34px rgba(12,35,58,.28);color:#17324d;backdrop-filter:blur(8px)}
+.sl-map-draw-form>header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid #e2eaf1;background:#f5f9fd}
+.sl-map-draw-form>header>div{display:flex;flex-direction:column;gap:3px}
+.sl-map-draw-form>header b{display:flex;align-items:center;gap:7px;font-size:13px}
+.sl-map-draw-form>header small{font-size:10px;color:#637b91}
+.sl-map-draw-form>header>button{width:28px;height:28px;border:0;border-radius:7px;background:#e8eff6;color:#36536d;font-size:21px;cursor:pointer}
+.sl-map-draw-form-body{display:grid;gap:10px;padding:13px}
+.sl-map-draw-form-body label{display:grid;gap:5px;color:#415b73;font-size:11px;font-weight:750}
+.sl-map-draw-form-body input,.sl-map-draw-form-body select,.sl-map-draw-form-body textarea{width:100%;min-width:0;min-height:36px;padding:8px 9px;border:1px solid #cbd9e6;border-radius:7px;background:#fff;color:#17324d;font:inherit;font-size:12px}
+.sl-map-draw-form-row{display:grid;grid-template-columns:1fr 1.4fr;gap:9px}
+.sl-map-draw-form>footer{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:8px;padding:10px 13px;border-top:1px solid #e2eaf1;background:#fff}
+.sl-map-draw-form>footer button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:35px;padding:7px 12px;border:1px solid #d2deea;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer}
+.sl-map-draw-cancel{background:#fff;color:#49627a}
+.sl-map-draw-save{background:#1769aa;border-color:#1769aa!important;color:#fff}
+.sl-map-draw-save:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:700px){.sl-map-draw-form{left:8px!important;top:auto!important;bottom:12px;width:calc(100% - 16px);max-height:58%}.sl-map-draw-form-row{grid-template-columns:1fr 1fr}}
