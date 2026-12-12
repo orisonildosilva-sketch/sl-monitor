@@ -1491,28 +1491,3 @@ tbody tr:hover{background:#f6f9fc}
 .fttx-map-coordinates{display:flex;gap:24px;flex-wrap:wrap;padding:12px 2px;color:var(--text,#172033);font-variant-numeric:tabular-nums}
 .fttx-map-modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
 @media(max-width:700px){.fttx-map-modal{padding:8px}.fttx-map-dialog{padding:13px;max-height:98vh}.fttx-map-search{grid-template-columns:1fr}.fttx-picker-map{height:48vh;min-height:260px}.fttx-map-modal-head{align-items:center}}
-
-
-/* Menu de engenharia — navegação guiada por etapas */
-.engineering-side-menu{width:264px!important;min-width:264px!important;gap:5px!important;padding:15px 12px!important}
-.engineering-menu-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:2px 5px 8px}
-.engineering-menu-heading .engineering-side-menu-title{display:block;padding:0 0 5px;color:#254d70!important;font-size:11px!important;letter-spacing:1.15px!important;font-weight:850}
-.engineering-menu-heading .engineering-side-menu-hint{margin:0!important;max-width:175px;font-size:11px!important;line-height:1.45!important;color:#62788e!important}
-.engineering-menu-total{flex:0 0 auto;padding:5px 7px;border:1px solid #d4e4f2;border-radius:7px;background:#f1f7fd;color:#28638f;font-size:9px;font-weight:850;letter-spacing:.5px}
-.engineering-menu-progress{height:5px;margin:0 5px 10px;overflow:hidden;border-radius:99px;background:#e7eef5}
-.engineering-menu-progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#1769aa,#45a1df)}
-.engineering-menu-phase{padding:9px 6px 4px;margin-top:4px;color:#8091a3;font-size:9px;font-weight:850;letter-spacing:1.05px}
-.engineering-menu-group{border:1px solid transparent!important;border-radius:10px!important;overflow:hidden}
-.engineering-menu-group>summary{display:flex;align-items:center;gap:9px;min-height:54px!important;padding:8px 9px!important}
-.engineering-menu-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:3px}
-.engineering-menu-copy .engineering-menu-label{font-size:12px;font-weight:800;line-height:1.25}
-.engineering-menu-copy small{display:block;color:#72869a;font-size:10px;font-weight:500;line-height:1.3}
-.engineering-menu-step{width:27px!important;height:27px!important;flex-basis:27px!important;border-radius:8px!important;font-size:10px!important}
-.engineering-menu-group[open]{border-color:#d5e6f5!important;background:#f7fbff!important;box-shadow:0 2px 8px rgba(25,75,120,.05)}
-.engineering-menu-group[open]>summary{background:#edf6ff!important;border-color:transparent!important}
-.engineering-menu-plus{font-size:16px!important;flex-basis:23px!important;width:23px!important;height:23px!important}
-.engineering-menu-subitems{padding:4px 8px 10px 45px!important;gap:4px!important}
-.engineering-menu-subitems button{min-height:34px!important;padding:7px 9px!important;border-left:2px solid #c9dced!important;font-size:10.5px!important;line-height:1.35!important}
-.engineering-menu-subitems button:focus-visible{outline:2px solid #2784c7;outline-offset:2px}
-@media(max-width:900px){.engineering-side-menu{width:100%!important;min-width:0!important;max-height:420px;overflow-y:auto!important}.engineering-menu-heading{width:100%}.engineering-menu-group{flex:1 1 100%}.engineering-menu-group>summary{width:100%;white-space:normal!important}.engineering-menu-subitems{width:100%}}
-@media(min-width:901px){.engineering-side-menu{max-height:calc(100vh - 32px)!important;overflow-y:auto!important;scrollbar-width:thin}}
