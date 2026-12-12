@@ -24,21 +24,34 @@ jobs:
 
       - name: Publish Windows application
         shell: pwsh
-        run: dotnet publish .\SL-Diagnostico\SLDiagnostico.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o .\publish
+        run: |
+          dotnet --info
+          dotnet publish .\SL-Diagnostico\SLDiagnostico.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --output .\publish
+          if ($LASTEXITCODE -ne 0) { throw "Falha no dotnet publish. Código: $LASTEXITCODE" }
+          if (!(Test-Path .\publish\SL_Diagnostico.exe)) { throw "SL_Diagnostico.exe não foi encontrado na pasta publish." }
+          Get-Item .\publish\SL_Diagnostico.exe | Format-List FullName,Length
 
       - name: Install Inno Setup
         shell: pwsh
-        run: choco install innosetup --yes --no-progress
+        run: |
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Falha ao instalar Inno Setup. Código: $LASTEXITCODE" }
 
       - name: Compile installer
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path .\installer | Out-Null
-          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
-          if (!(Test-Path $compiler)) { throw "ISCC.exe não encontrado: $compiler" }
+          $programFilesX86 = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)
+          $compiler = Join-Path $programFilesX86 "Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) {
+            $compiler = Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe"
+          }
+          if (!(Test-Path $compiler)) { throw "ISCC.exe não encontrado. Caminho testado: $compiler" }
+          Write-Host "Compilador: $compiler"
           & $compiler .\SL-Diagnostico\installer.iss
           if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar instalador. Código: $LASTEXITCODE" }
           if (!(Test-Path .\installer\SL_Diagnostico_Setup.exe)) { throw "Instalador EXE não foi gerado." }
+          Get-Item .\installer\SL_Diagnostico_Setup.exe | Format-List FullName,Length
 
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
