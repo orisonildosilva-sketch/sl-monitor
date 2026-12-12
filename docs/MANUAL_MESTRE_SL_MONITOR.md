@@ -586,3 +586,23 @@ Exemplo ilustrativo para um cabo principal de 72 FO:
 Assim, Norte usa a faixa 1–12 do principal; Sul usa 13–24; Leste usa 25–36. Cada cabo de saída inicia sua própria numeração em FO 1. O exemplo não atribui destino às fibras 37–72.
 
 **Importante:** a derivação cadastra o planejamento da distribuição, não uma fusão realizada. O sistema não deve criar fusões automaticamente. As fusões devem ser lançadas individualmente, fibra por fibra, e conferidas com o plano e a execução em campo. Não assumir continuidade física apenas pelo cadastro do grupo.
+
+
+## Tutorial operacional — por onde começar a montar o projeto da rede
+
+Use o item **Wiki → Tutorial passo a passo — montar o projeto da rede** dentro do SL Monitor. O roteiro foi organizado nesta sequência:
+
+1. Planejar o trecho-piloto e reunir a documentação.
+2. Preparar o mapa e importar KMZ/KML como referência ou inventário, conforme a finalidade.
+3. Cadastrar e validar os POPs.
+4. Associar os equipamentos ativos aos POPs.
+5. Cadastrar os cabos e dividir o percurso em trechos físicos.
+6. Cadastrar CEO e SUB nos pontos de passagem.
+7. Cadastrar DIOs, bandejas e terminações.
+8. Construir o plano de fusão, registrando cada fibra individualmente.
+9. Cadastrar as duas pontas ópticas e os módulos SFP.
+10. Associar e validar RX do Zabbix somente com item correto e unidade confirmada.
+11. Registrar as conexões físicas conhecidas.
+12. Traçar e validar o caminho ponta a ponta.
+
+Comece por um trecho entre dois POPs e só amplie o cadastro depois de conferir esse piloto. Não transforme linhas de mapa em conexões físicas, não crie fusões por inferência e não apresente leituras não recebidas como medições.
