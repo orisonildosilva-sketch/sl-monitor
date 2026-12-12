@@ -1572,3 +1572,8 @@ tbody tr:hover{background:#f6f9fc}
 .sl-map-draw-save{background:#1769aa;border-color:#1769aa!important;color:#fff}
 .sl-map-draw-save:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:700px){@media(max-width:600px){.sl-map-draw-form{width:min(390px,calc(100% - 16px));max-height:calc(100% - 92px)}}.sl-map-draw-form-row{grid-template-columns:1fr 1fr}}
+
+
+/* Ajuste fino: desloca os controles inferiores do mapa 5 cm para a esquerda */
+.engineering-map-actions{right:204px!important;left:auto!important;bottom:14px!important}
+@media(max-width:700px){.engineering-map-actions{right:12px!important;bottom:64px!important}}
