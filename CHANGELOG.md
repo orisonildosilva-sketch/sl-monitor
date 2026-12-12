@@ -1,3 +1,10 @@
+## 1.5.1 — 12/12/2026 — Tutorial guiado para implantação do projeto de rede
+- Reorganizado o tutorial da Wiki para deixar explícito por onde começar e a ordem de cadastramento do projeto.
+- Adicionado resumo das 12 etapas: preparação, mapa, POPs, equipamentos, cabos, caixas, DIOs, fusões, SFP, RX/Zabbix, conexões físicas e validação ponta a ponta.
+- Adicionado checklist de preparação antes do primeiro cadastro.
+- Reforçado o uso de um trecho-piloto e a separação entre referência cartográfica, inventário físico e monitoramento.
+- Alteração restrita à branch `develop`; produção não foi alterada.
+
 ## 1.2.17 — 09/12/2026 — Documentação das derivações de cabos e fibras
 - Explicado o significado de “FO inicial no cabo principal”, “FO inicial no cabo de saída” e “Quantidade de fibras neste grupo”.
 - Incluído exemplo de cabo principal 72 FO distribuído em três grupos de 12 FO (Norte, Sul e Leste), com faixas de entrada e numeração de saída.
