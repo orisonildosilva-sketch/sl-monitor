@@ -1,10 +1,13 @@
+## Atualização 1.5.3 — editor inicial de caixas SL FTTx
+A aba SL FTTx possui a seção **Editor de caixas**, que permite selecionar CTOs e CEOs existentes, documentar bandejas de 12/24/36/48 posições, informar fibra de entrada e saída em cada posição, registrar estado declarado e cadastrar splitters com razão e identificação de portas. A estrutura é persistida como documento `CEO_FUSION_PLAN` associado ao ativo usando a API existente. Não há criação automática de fusões operacionais, ativação de portas, cálculo de potência ou confirmação de continuidade física. A implementação é experimental e restrita à branch `develop`.
+
 # Manual Mestre do SL Monitor — Sem Limite Telecom
 
 **Documento de referência do projeto**  
 **Revisão:** 08/12/2026  
 **Repositório:** `orisonildosilva-sketch/sl-monitor`  
 **Branch de desenvolvimento:** `develop`  
-**Versão funcional registrada no frontend:** `1.2.16`  
+**Versão funcional registrada no frontend:** `1.5.3`  
 **Ambiente de validação:** Railway `development`
 
 > Este manual consolida as decisões e os detalhes técnicos confirmados no código e nas configurações do repositório. Ele não substitui os segredos guardados no Railway nem o arquivo de configuração privado do computador que executa o conector. Não armazenar senhas, tokens ou chaves neste documento.
