@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from './api.js';
 import NetworkEngineering from './NetworkEngineering.jsx';
 import Wiki from './Wiki.jsx';
@@ -14,6 +14,74 @@ function FttxModule(){
  const [tab,setTab]=useState('overview'),[items,setItems]=useState([]),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const [form,setForm]=useState({code:'',name:'',kind:'CTO',latitude:'',longitude:'',capacity:'16',used:'0',notes:''});
  const [plans,setPlans]=useState([]),[selectedBox,setSelectedBox]=useState(''),[editor,setEditor]=useState(null),[editorLoading,setEditorLoading]=useState(false);
+ const [pickerOpen,setPickerOpen]=useState(false),[pickerSearch,setPickerSearch]=useState(''),[pickerStatus,setPickerStatus]=useState(''),[pickerLoading,setPickerLoading]=useState(false);
+ const pickerMapEl=useRef(null),pickerMap=useRef(null),pickerMarker=useRef(null);
+ const mapSettings=getMapSettings();
+ const pickerKey=mapSettings.keys?.google||import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+ useEffect(()=>{
+  if(!pickerOpen||!pickerMapEl.current)return;
+  let cancelled=false,clickListener=null;
+  (async()=>{
+   try{
+    const maps=await loadGoogleMaps(pickerKey);
+    if(cancelled||!pickerMapEl.current)return;
+    const center=form.latitude&&form.longitude?{lat:Number(form.latitude),lng:Number(form.longitude)}:{lat:-14.235,lng:-51.925};
+    const map=new maps.Map(pickerMapEl.current,{center,zoom:form.latitude&&form.longitude?16:4,mapTypeControl:true,streetViewControl:false,fullscreenControl:true});
+    pickerMap.current=map;
+    if(form.latitude&&form.longitude)pickerMarker.current=new maps.Marker({map,position:center,draggable:true});
+    clickListener=map.addListener('click',event=>{
+     if(!event.latLng)return;
+     const point={lat:event.latLng.lat(),lng:event.latLng.lng()};
+     if(!pickerMarker.current)pickerMarker.current=new maps.Marker({map,position:point,draggable:true});
+     else pickerMarker.current.setPosition(point);
+     setForm(old=>({...old,latitude:point.lat.toFixed(7),longitude:point.lng.toFixed(7)}));
+     setPickerStatus('Coordenadas selecionadas no mapa. Clique em “Usar localização” para confirmar.');
+    });
+    setPickerStatus('Clique no mapa para marcar a posição da CTO, CEO ou outro elemento.');
+   }catch(e){if(!cancelled)setPickerStatus(e.message||'Não foi possível carregar o mapa.');}
+  })();
+  return ()=>{cancelled=true;if(clickListener)clickListener.remove();pickerMap.current=null;pickerMarker.current=null;};
+ },[pickerOpen]);
+ const searchPickerAddress=async()=>{
+  if(!pickerSearch.trim()){setPickerStatus('Digite um endereço, rua, número ou referência.');return;}
+  setPickerLoading(true);setPickerStatus('');
+  try{
+   const maps=await loadGoogleMaps(pickerKey);
+   const geocoder=new maps.Geocoder();
+   const response=await geocoder.geocode({address:pickerSearch+', Brasil',componentRestrictions:{country:'BR'}});
+   if(!response.results?.length)throw new Error('Endereço não encontrado. Tente informar rua, número e cidade.');
+   const place=response.results[0],point={lat:place.geometry.location.lat(),lng:place.geometry.location.lng()};
+   pickerMap.current?.setCenter(point);pickerMap.current?.setZoom(17);
+   if(!pickerMarker.current)pickerMarker.current=new maps.Marker({map:pickerMap.current,position:point,draggable:true});
+   else pickerMarker.current.setPosition(point);
+   setForm(old=>({...old,latitude:point.lat.toFixed(7),longitude:point.lng.toFixed(7)}));
+   setPickerStatus(place.formatted_address+' — confira o ponto no mapa antes de confirmar.');
+  }catch(e){setPickerStatus(e.message||'Falha ao pesquisar endereço. Verifique se a Geocoding API está habilitada.');}
+  finally{setPickerLoading(false);}
+ };
+ const locateDevice=()=>{
+  if(!navigator.geolocation){setPickerStatus('Este navegador não oferece geolocalização.');return;}
+  setPickerLoading(true);
+  navigator.geolocation.getCurrentPosition(position=>{
+   const point={lat:position.coords.latitude,lng:position.coords.longitude};
+   pickerMap.current?.setCenter(point);pickerMap.current?.setZoom(18);
+   if(!pickerMarker.current)pickerMarker.current=new window.google.maps.Marker({map:pickerMap.current,position:point,draggable:true});
+   else pickerMarker.current.setPosition(point);
+   setForm(old=>({...old,latitude:point.lat.toFixed(7),longitude:point.lng.toFixed(7)}));
+   setPickerStatus('Localização do dispositivo encontrada. Confira o marcador no mapa.');
+   setPickerLoading(false);
+  },error=>{
+   setPickerStatus(error.code===1?'Permissão de localização negada. Autorize o navegador a acessar sua localização.':'Não foi possível obter a localização. Verifique o GPS e tente novamente.');
+   setPickerLoading(false);
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+ };
+ const confirmPicker=()=>{
+  const point=pickerMarker.current?.getPosition?.();
+  if(point)setForm(old=>({...old,latitude:point.lat().toFixed(7),longitude:point.lng().toFixed(7)}));
+  if(!form.latitude||!form.longitude){setPickerStatus('Selecione um ponto no mapa antes de confirmar.');return;}
+  setPickerOpen(false);setMessage('Localização preenchida. Confira latitude e longitude antes de cadastrar.');
+ };
+
  const boxTypes=['CTO','CEO'];
  const makeTray=(number=1)=>({id:'tray-'+number,name:'Bandeja '+number,capacity:12,positions:Array.from({length:12},(_,i)=>({position:i+1,fiber_a:'',fiber_b:'',status:'LIVRE',notes:''}))});
  const makeEditor=()=>({version:1,trays:[makeTray()],splitters:[],notes:''});
@@ -36,7 +104,9 @@ function FttxModule(){
  {error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}{message&&<div className="import-result">{message}</div>}
  {tab==='overview'&&<><div className="monitoring-summary"><div><b>{counts.CTO}</b><span>CTOs</span></div><div><b>{counts.SPLITTER}</b><span>SPLITTERS</span></div><div><b>{counts.FIBER_CABLE}</b><span>CABOS ÓPTICOS</span></div><div><b>{counts.CUSTOMER}</b><span>CLIENTES</span></div></div><div className="fttx-cards"><article><h3>Distribuição</h3><p>Documente cabos, caixas de atendimento e splitters com códigos e coordenadas confirmadas.</p></article><article><h3>Editor de caixas</h3><p>Organize bandejas, posições de fusão, fibras e portas de splitters por caixa.</p></article><article><h3>Atendimento</h3><p>Associe clientes somente depois de confirmar CTO, porta e caminho físico.</p></article></div><p className="module-message">A estrutura salva é documentação declarada pelo operador. O sistema não acende fibras, calcula potência nem confirma continuidade física nesta etapa.</p></>}
  {tab==='assets'&&<><h3>Elementos da rede de acesso</h3><p className="module-message">{items.length} registros encontrados.</p>{loading?<p>Carregando...</p>:<div className="module-list">{items.map(x=><div className="module-row" key={x.id}><div><b>{x.code||x.name}</b><small style={{display:'block',opacity:.7}}>{x.name} • {label(x.asset_type)}</small></div><span>{x.geometry?.type==='Point'?'Posição cadastrada':'Geometria cadastrada'}</span></div>)}{!items.length&&<p className="module-message">Nenhum elemento encontrado.</p>}</div>}</>}
- {tab==='new'&&<><h3>Novo elemento da rede de acesso</h3><div className="import-tool"><label className="import-field">Tipo<select value={form.kind} onChange={e=>setField('kind',e.target.value)}><option value="CTO">CTO</option><option value="SPLITTER">Splitter</option><option value="CUSTOMER">Ponto de cliente</option><option value="FIBER_CABLE">Cabo óptico</option><option value="CEO">CEO</option><option value="SUB">Caixa SUB</option></select></label><label className="import-field">Código<input value={form.code} onChange={e=>setField('code',e.target.value)} placeholder="CTO-001"/></label><label className="import-field">Nome<input value={form.name} onChange={e=>setField('name',e.target.value)} placeholder="Identificação"/></label><label className="import-field">Latitude<input type="number" step="any" value={form.latitude} onChange={e=>setField('latitude',e.target.value)}/></label><label className="import-field">Longitude<input type="number" step="any" value={form.longitude} onChange={e=>setField('longitude',e.target.value)}/></label><label className="import-field">Capacidade<input type="number" min="0" value={form.capacity} onChange={e=>setField('capacity',e.target.value)}/></label><label className="import-field">Portas/fibras utilizadas<input type="number" min="0" value={form.used} onChange={e=>setField('used',e.target.value)}/></label><label className="import-field">Observações<input value={form.notes} onChange={e=>setField('notes',e.target.value)}/></label><button className="refresh import-button" onClick={save} disabled={saving}>{saving?'Salvando...':'Cadastrar no inventário'}</button></div><p className="module-message">Exige coordenadas válidas. Capacidade e ocupação são declaradas; o cadastro não cria portas ou conexões automaticamente.</p></>}
+ {tab==='new'&&<><h3>Novo elemento da rede de acesso</h3><div className="import-tool"><label className="import-field">Tipo<select value={form.kind} onChange={e=>setField('kind',e.target.value)}><option value="CTO">CTO</option><option value="SPLITTER">Splitter</option><option value="CUSTOMER">Ponto de cliente</option><option value="FIBER_CABLE">Cabo óptico</option><option value="CEO">CEO</option><option value="SUB">Caixa SUB</option></select></label><label className="import-field">Código<input value={form.code} onChange={e=>setField('code',e.target.value)} placeholder="CTO-001"/></label><label className="import-field">Nome<input value={form.name} onChange={e=>setField('name',e.target.value)} placeholder="Identificação"/></label><label className="import-field">Latitude<input type="number" step="any" value={form.latitude} onChange={e=>setField('latitude',e.target.value)} placeholder="-23.0000000"/></label><label className="import-field">Longitude<input type="number" step="any" value={form.longitude} onChange={e=>setField('longitude',e.target.value)} placeholder="-46.0000000"/></label><button className="refresh import-button fttx-location-open" type="button" onClick={()=>{setPickerSearch('');setPickerStatus('');setPickerOpen(true);}}>📍 Localizar no mapa / GPS</button><label className="import-field">Capacidade<input type="number" min="0" value={form.capacity} onChange={e=>setField('capacity',e.target.value)}/></label><label className="import-field">Portas/fibras utilizadas<input type="number" min="0" value={form.used} onChange={e=>setField('used',e.target.value)}/></label><label className="import-field">Observações<input value={form.notes} onChange={e=>setField('notes',e.target.value)}/></label><button className="refresh import-button" onClick={save} disabled={saving}>{saving?'Salvando...':'Cadastrar no inventário'}</button></div><p className="module-message">Exige coordenadas válidas. Use “Localizar no mapa / GPS” para pesquisar um endereço, marcar o ponto no mapa ou obter a localização do dispositivo. Capacidade e ocupação são declaradas; o cadastro não cria portas ou conexões automaticamente.</p>
+ {pickerOpen&&<div className="fttx-map-modal"><div className="fttx-map-dialog"><div className="fttx-map-modal-head"><div><h3>Localizador geográfico</h3><p>Pesquise o endereço ou clique diretamente no mapa para marcar a posição.</p></div><button type="button" className="refresh" onClick={()=>setPickerOpen(false)}>Fechar</button></div><div className="fttx-map-search"><input value={pickerSearch} onChange={e=>setPickerSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')searchPickerAddress();}} placeholder="Rua, número, bairro, cidade ou referência"/><button type="button" className="refresh" onClick={searchPickerAddress} disabled={pickerLoading}>{pickerLoading?'Buscando...':'Buscar endereço'}</button><button type="button" className="refresh" onClick={locateDevice} disabled={pickerLoading}>Usar GPS deste dispositivo</button></div><div ref={pickerMapEl} className="fttx-picker-map"/><div className="fttx-map-coordinates"><span><b>Latitude:</b> {form.latitude||'—'}</span><span><b>Longitude:</b> {form.longitude||'—'}</span></div>{pickerStatus&&<p className="module-message">{pickerStatus}</p>}<div className="fttx-map-modal-actions"><button type="button" className="refresh" onClick={()=>setPickerOpen(false)}>Cancelar</button><button type="button" className="refresh import-button" onClick={confirmPicker}>Usar localização</button></div></div></div>}
+ </>}
  {tab==='editor'&&<div className="fttx-editor"><div className="fttx-editor-toolbar"><label className="import-field">Selecionar CTO ou CEO<select value={selectedBox} onChange={e=>chooseBox(e.target.value)}><option value="">Selecione uma caixa cadastrada</option>{boxes.map(x=><option key={x.id} value={x.id}>{x.code} • {x.name} ({label(x.asset_type)})</option>)}</select></label><span className="fttx-editor-hint">{boxes.length} caixa(s) disponível(is)</span></div>
  {!boxes.length?<p className="module-message">Cadastre primeiro uma CTO ou CEO no inventário para abrir o editor.</p>:!selectedBox?<p className="module-message">Escolha uma CTO ou CEO para documentar sua estrutura interna.</p>:editorLoading?<p className="module-message">Carregando estrutura...</p>:editor&&<>
  <div className="fttx-editor-head"><div><h3>{boxes.find(x=>String(x.id)===String(selectedBox))?.code} • {boxes.find(x=>String(x.id)===String(selectedBox))?.name}</h3><p>Editor de bandejas, fusões documentadas e splitters.</p></div><button className="refresh import-button" type="button" onClick={saveEditor} disabled={saving}>{saving?'Salvando...':'Salvar estrutura'}</button></div>
