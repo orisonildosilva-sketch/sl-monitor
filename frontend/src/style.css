@@ -1491,3 +1491,29 @@ tbody tr:hover{background:#f6f9fc}
 .fttx-map-coordinates{display:flex;gap:24px;flex-wrap:wrap;padding:12px 2px;color:var(--text,#172033);font-variant-numeric:tabular-nums}
 .fttx-map-modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
 @media(max-width:700px){.fttx-map-modal{padding:8px}.fttx-map-dialog{padding:13px;max-height:98vh}.fttx-map-search{grid-template-columns:1fr}.fttx-picker-map{height:48vh;min-height:260px}.fttx-map-modal-head{align-items:center}}
+
+
+/* Fluxo simples de desenho de fibra inspirado no Fiberdocs */
+.engineering-map-area{position:relative}
+.sl-map-toolbar{position:absolute;z-index:35;top:12px;left:58px;right:14px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;max-width:calc(100% - 76px);padding:8px 10px;border:1px solid #d5e1ec;border-radius:12px;background:rgba(255,255,255,.97);box-shadow:0 5px 18px rgba(15,35,55,.16);backdrop-filter:blur(8px);color:#17324d}
+.sl-map-mode-group{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.sl-map-toolbar button,.sl-map-more-tools summary{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:7px 11px;border:1px solid #d5e1ec;border-radius:8px;background:#fff;color:#29465f;font-size:12px;font-weight:750;cursor:pointer;white-space:nowrap}
+.sl-map-toolbar button:hover,.sl-map-more-tools summary:hover{background:#f0f7fd;border-color:#9fc5e4}
+.sl-map-toolbar button.active{background:#1769aa;border-color:#1769aa;color:#fff}
+.sl-map-toolbar button:disabled{opacity:.45;cursor:not-allowed}
+.sl-map-more-tools{position:relative}
+.sl-map-more-tools summary{list-style:none}
+.sl-map-more-tools summary::-webkit-details-marker{display:none}
+.sl-map-more-menu{position:absolute;top:calc(100% + 7px);left:0;z-index:45;display:grid;min-width:205px;gap:4px;padding:7px;border:1px solid #d5e1ec;border-radius:10px;background:#fff;box-shadow:0 10px 28px rgba(15,35,55,.18)}
+.sl-map-more-menu button{justify-content:flex-start;width:100%;border:0;text-align:left}
+.sl-map-cable-settings{display:flex;align-items:center;gap:10px;padding-left:9px;border-left:1px solid #d9e4ee}
+.sl-map-cable-settings label{display:flex;align-items:center;gap:6px;color:#425b72;font-size:11px;font-weight:750}
+.sl-map-cable-settings select{height:34px;border:1px solid #d5e1ec;border-radius:7px;background:#fff;color:#17324d;padding:0 7px;font-size:12px}
+.sl-map-cable-settings input[type=color]{width:35px;height:32px;padding:2px;border:1px solid #d5e1ec;border-radius:7px;background:#fff}
+.sl-map-draw-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-left:9px;border-left:1px solid #d9e4ee}
+.sl-map-draw-actions>span{font-size:11px;color:#536b82;font-weight:750}
+.sl-map-draw-actions button{min-height:32px;padding:5px 9px;font-size:11px}
+.sl-map-draw-actions .finish-drawing{background:#168451;border-color:#168451;color:#fff}
+.sl-map-legacy-tools{display:none!important}
+@media(max-width:900px){.sl-map-toolbar{left:8px;right:8px;top:8px;max-width:none;gap:6px;padding:7px}.sl-map-mode-group{gap:4px}.sl-map-toolbar button{min-height:34px;padding:6px 8px;font-size:11px}.sl-map-cable-settings,.sl-map-draw-actions{border-left:0;padding-left:0}.sl-map-more-menu{left:auto;right:0}}
+@media(max-width:600px){.sl-map-toolbar{right:7px;left:7px;max-height:42%;overflow:visible}.sl-map-mode-group{width:100%}.sl-map-mode-group button{flex:1 1 auto}.sl-map-cable-settings{width:100%}.sl-map-draw-actions{width:100%}.sl-map-more-tools summary{min-height:32px}}
