@@ -2,7 +2,7 @@
 - Adicionada a aba **Editor de caixas** para selecionar CTOs e CEOs já cadastradas no inventário geográfico.
 - Criada documentação visual de bandejas com 12, 24, 36 ou 48 posições, identificadores de fibra de entrada/saída e estado declarado por posição.
 - Adicionado cadastro documental de splitters, razão de divisão, fibra de entrada e identificação das portas/atendimentos.
-- Persistência usa o endpoint existente de planos de CEO (`CEO_FUSION_PLAN`) vinculado ao ativo, sem nova tabela ou migração.
+- Persistência usa o documento independente `FTTX_BOX_EDITOR`, vinculado ao ativo e separado dos planos CEO do Backbone; não exige nova tabela ou migração.
 - O editor não altera o cadastro geográfico, não cria fusões operacionais, não ativa portas e não confirma continuidade física. Dados anteriores são preservados.
 - Implementação direcionada somente à branch `develop`; publicação em produção não realizada.
 
