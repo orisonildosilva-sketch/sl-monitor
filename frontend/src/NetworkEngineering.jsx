@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import BackboneDocumentation from './BackboneDocumentation.jsx';
 import { loadGoogleMaps } from './googleMapsLoader.js';
 import { getMapSettings, applyGoogleBaseMap, MAP_PROVIDERS } from './mapProviders.js';
-import { AlertTriangle, Cable, Download, MapPin, Save, Upload, ClipboardList, Menu, X, MousePointer2, Route, Box, Warehouse, Server, Network, Search, Check, Boxes } from 'lucide-react';
+import { AlertTriangle, Cable, Download, MapPin, Save, Upload, ClipboardList, Menu, X, MousePointer2, Route, Box, Warehouse, Server, Network, Search, Check, Boxes, ChevronDown } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_URL || 'https://sl-monitor-development.up.railway.app').replace(/\/$/, '');
 const KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
