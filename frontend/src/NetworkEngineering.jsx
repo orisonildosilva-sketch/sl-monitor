@@ -38,6 +38,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   const [dioSwitchPorts,setDioSwitchPorts]=useState([]);
   const [selectedCeoId,setSelectedCeoId]=useState('');
   const [ceoConfigOverlay,setCeoConfigOverlay]=useState(false);
+  const ceoConfigOverlayRef=useRef(false);
   const [ceoPlan,setCeoPlan]=useState({fiber_count:12,tray_count:1,notes:'',branches:[],fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
   const [fiberTab,setFiberTab]=useState('topologia');
   const [topologyConnections,setTopologyConnections]=useState([]);
@@ -231,6 +232,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
                 const ceoPlanButton=document.getElementById('ceo-plan-'+assetKey);
                 if(ceoPlanButton)ceoPlanButton.onclick=()=>{
                   selectCeo(item.id);
+                  ceoConfigOverlayRef.current=true;
                   setCeoConfigOverlay(true);
                   info.close();
                   setMessage('Configuração da CEO '+(item.code||item.name)+' aberta sobre o mapa.');
@@ -550,21 +552,21 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   useEffect(()=>{
     // Não recria os overlays enquanto o usuário estiver desenhando, editando ou preenchendo um novo elemento.
     // A consulta automática de status óptico (30s) não pode interromper uma edição em andamento.
-    const editingInProgress = mapMode !== 'visualizar' || Boolean(selectedEdit) || Boolean(geometry) || drawPath.current.length > 0;
+    const editingInProgress = ceoConfigOverlayRef.current || mapMode !== 'visualizar' || Boolean(selectedEdit) || Boolean(geometry) || drawPath.current.length > 0;
     if(ready && window.google?.maps && !editingInProgress) renderAssets(assets);
-  },[assets,fiberMonitorStatuses,ready,visibleLayers,mapMode,selectedEdit,geometry]);
+  },[assets,fiberMonitorStatuses,ready,visibleLayers,mapMode,selectedEdit,geometry,ceoConfigOverlay]);
   useEffect(()=>{
     if(!ready||!map.current)return;
     let idleRenderTimer=null;
     // O evento idle ocorre depois que pan/zoom terminam; evita redesenhos em sequência.
     const listener=map.current.addListener('idle',()=>{
-      const editingInProgress=mapMode!=='visualizar'||Boolean(selectedEdit)||Boolean(geometry)||drawPath.current.length>0;
+      const editingInProgress=ceoConfigOverlayRef.current||mapMode!=='visualizar'||Boolean(selectedEdit)||Boolean(geometry)||drawPath.current.length>0;
       if(editingInProgress)return;
       if(idleRenderTimer)window.clearTimeout(idleRenderTimer);
       idleRenderTimer=window.setTimeout(()=>renderAssets(assets),isFirefox?320:220);
     });
     return()=>{listener.remove();if(idleRenderTimer)window.clearTimeout(idleRenderTimer);};
-  },[assets,fiberMonitorStatuses,ready,visibleLayers,mapMode,selectedEdit,geometry]);
+  },[assets,fiberMonitorStatuses,ready,visibleLayers,mapMode,selectedEdit,geometry,ceoConfigOverlay]);
   useEffect(()=>{if(ready&&window.google?.maps)renderReferenceLines();},[ready,referenceLines,showReferenceLines]);
 
   function cancelMapEdit(){
@@ -1102,7 +1104,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     </section>
 
     <section className={"engineering-card fiber-tools"+(ceoConfigOverlay?" ceo-config-overlay-open":"")} id="ceo-fusion-plans" style={{scrollMarginTop:80}}>
-      <h3><Cable size={17}/> Plano de fusão das caixas de emenda {ceoConfigOverlay&&<button type="button" className="ceo-config-close" onClick={()=>setCeoConfigOverlay(false)} aria-label="Fechar configuração da CEO">× Fechar</button>}</h3>
+      <h3><Cable size={17}/> Plano de fusão das caixas de emenda {ceoConfigOverlay&&<button type="button" className="ceo-config-close" onClick={()=>{ceoConfigOverlayRef.current=false;setCeoConfigOverlay(false);}} aria-label="Fechar configuração da CEO">× Fechar</button>}</h3>
       <p>Diagrama técnico por caixa. Cada fibra pode receber ID editável, perda de fusão em dB e leituras TX/RX do SFP em dBm. Perda de fusão (dB) e potência óptica (dBm) são medidas diferentes.</p>
       <div className="engineering-two">
         <label>Selecionar caixa CEO / SUB importada do KMZ
