@@ -1413,3 +1413,67 @@ tbody tr:hover{background:#f6f9fc}
   .engineering-side-menu{padding:10px!important}
   .engineering-menu-group>summary{min-height:40px!important}
 }
+
+
+/* SL Monitor DEV — fluxo de trabalho de Engenharia de Backbone */
+.engineering{--eng-ink:#17324d;--eng-muted:#60758a;--eng-line:#d7e2ec;--eng-blue:#1769aa}
+.engineering>.panel-head{padding:4px 2px 14px;border-bottom:1px solid var(--eng-line);margin-bottom:14px}
+.engineering>.panel-head h2{font-size:20px;color:var(--eng-ink);letter-spacing:-.35px}
+.engineering>.panel-head p{max-width:760px;line-height:1.55;color:var(--eng-muted)}
+.engineering-side-menu{background:linear-gradient(180deg,#fff 0%,#f8fbfe 100%);border-color:#d5e1ec;box-shadow:0 8px 24px rgba(16,42,67,.08)}
+.engineering-side-menu-title{color:#71869a}
+.engineering-menu-group>summary{min-height:44px;font-size:12px}
+.engineering-menu-group[open]{background:#f5f9fd}
+.engineering-menu-subitems button{min-height:36px;font-size:12px}
+.engineering-workspace{border:1px solid #cbd9e6;border-radius:14px;box-shadow:0 8px 24px rgba(16,42,67,.09);background:#eaf0f5}
+.engineering-filter-rail{background:#f8fbff;border-color:#d4e0eb}
+.engineering-filter-rail button{border:1px solid transparent;transition:.15s ease}
+.engineering-filter-rail button:hover{background:#e7f1fb;border-color:#c4d9ec}
+.engineering-map-area{background:#e7eef4}
+.engineering-map-area .engineering-map{outline:0}
+.engineering-map-area .fiberdocs-top-tools.map-tools-vertical{top:14px!important;left:14px!important}
+.engineering-map-actions{right:14px;bottom:14px}
+.engineering-map-actions button{min-height:40px;background:#fff;color:#21435f;border-color:#c9d8e6;font-weight:700}
+.engineering-map-actions button:hover{background:#edf6ff}
+.map-legend{padding:12px 14px;background:#fff;border:1px solid var(--eng-line);border-radius:0 0 12px 12px;margin-top:-1px;color:#526b82}
+.map-legend small{margin-left:auto;font-weight:700;color:#315b7c}
+.engineering-grid{align-items:start;gap:18px}
+.engineering-card{padding:20px;border-radius:14px;border-color:#d8e3ed;box-shadow:0 5px 18px rgba(16,42,67,.055)}
+.engineering-card h3{font-size:16px;color:#173b5b;padding-bottom:12px;border-bottom:1px solid #e8eef4}
+.engineering-card>p{font-size:13px;line-height:1.6;color:#60758a}
+.engineering-card label{font-size:12px;color:#405b73;gap:7px;margin-bottom:14px}
+.engineering-card input,.engineering-card select,.engineering-card textarea{min-height:42px;padding:10px 12px;border-color:#cbd9e6;font-size:13px}
+.engineering-card textarea{min-height:82px}
+.engineering-card button.refresh,.engineering-card button.import-button{min-height:42px;padding:10px 14px}
+.engineering-card .engineering-hint{padding:10px 12px;border-radius:8px;background:#edf8f2;border:1px solid #cdebd9;font-weight:650}
+#backbone-routes{scroll-margin-top:18px}
+#backbone-routes>h3{color:#153e62}
+#backbone-routes>p{max-width:1050px}
+#backbone-routes>div[style*="grid"]>div{background:#f8fbfe!important;border-color:#d6e2ed!important}
+#backbone-routes .engineering-records>div{background:#fbfdff}
+#ceo-fusion-plans{scroll-margin-top:18px}
+#ceo-fusion-plans .ceo-branch-panel{background:#f8fbfe;border-color:#d4e2ef}
+#ceo-fusion-plans .ceo-branch-title h4{color:#173b5b}
+#ceo-fusion-plans .ceo-branch-add{min-height:42px;padding:10px 15px}
+#ceo-fusion-plans .ceo-branch-list{background:#fff}
+#ceo-fusion-plans .ceo-branch-list-head{background:#edf4fa}
+.engineering-records{gap:10px}
+.engineering-records>div{padding:13px;border-color:#dce6ef;background:#fbfdff}
+.engineering-records b{font-size:12px;color:#234866}
+.engineering-records span{font-size:11px;line-height:1.5;color:#647b90}
+.engineering .engineering-code-field .code-generator-button{min-height:42px}
+.engineering button:disabled{filter:saturate(.65)}
+@media(max-width:900px){
+ .engineering>.engineering-workspace{min-height:600px}
+ .engineering-grid{grid-template-columns:1fr}
+ .engineering-card{padding:16px}
+}
+@media(max-width:600px){
+ .engineering>.engineering-workspace{min-height:520px;height:68vh}
+ .engineering-map-area .fiberdocs-top-tools.map-tools-vertical{top:66px!important;left:8px!important}
+ .engineering-card{padding:14px}
+ .engineering-card h3{font-size:15px}
+ .engineering>.panel-head h2{font-size:18px}
+ .map-legend{gap:8px;font-size:10px}
+ .map-legend small{width:100%;margin-left:0}
+}
