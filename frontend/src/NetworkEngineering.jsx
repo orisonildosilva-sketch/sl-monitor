@@ -900,7 +900,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     <button type="button" className={mapMode==="desenhar"&&kind==="PTP_LINK"?"active":""} disabled={!ready} onClick={()=>{setKind("PTP_LINK");startDraw("PTP_LINK");}}><Route size={17}/><span>Enlace PTP</span></button>
   </div>
   <details className="sl-map-more-tools"><summary>Mais elementos <ChevronDown size={14}/></summary><div className="sl-map-more-menu">
-    <button type="button" onClick={()=>{setKind("CEO");if(!/^CEO-\\d+$/i.test(code.trim()))generateAssetCode("CEO");startDraw("CEO");}}><Box size={15}/> CEO</button>
+    <button type="button" onClick={()=>{setKind("CEO");if(!/^CEO-\d+$/i.test(code.trim()))generateAssetCode("CEO");startDraw("CEO");}}><Box size={15}/> CEO</button>
     <button type="button" onClick={()=>{setKind("SUB");startDraw("SUB");}}><Warehouse size={15}/> Caixa subterrânea</button>
     <button type="button" onClick={()=>{setKind("DIO");setFiberTab("dios");setDioForm(old=>({...old,port_count:old.port_count||24,connector:old.connector||"SC/APC"}));startDraw("DIO");}}><Network size={15}/> DIO</button>
     <button type="button" onClick={()=>{setKind("POP");startDraw("POP");}}><Server size={15}/> POP / datacenter</button>
