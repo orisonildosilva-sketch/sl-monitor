@@ -431,6 +431,7 @@ def link_map_asset(asset_id: str, data: AssetEntityLinkIn):
 class AssetUpdate(BaseModel):
     code: str = Field(min_length=1, max_length=60)
     name: str = Field(min_length=1, max_length=180)
+    properties: dict | None = None
 
 @router.patch("/assets/{asset_id}")
 def update_asset(asset_id: str, data: AssetUpdate):
@@ -438,11 +439,16 @@ def update_asset(asset_id: str, data: AssetUpdate):
     with connection() as conn:
         try:
             row = conn.execute("""UPDATE network_map_assets
-                SET code=%s, name=%s, updated_at=now()
+                SET code=%s, name=%s,
+                    properties=CASE WHEN %s IS NULL THEN properties ELSE COALESCE(properties,'{}'::jsonb) || %s::jsonb END,
+                    updated_at=now()
                 WHERE id=%s
                 RETURNING id,code,name,asset_type,properties,
                     ST_AsGeoJSON(geom)::json AS geometry,created_at,updated_at""",
-                (data.code.strip(), data.name.strip(), asset_id)).fetchone()
+                (data.code.strip(), data.name.strip(),
+                 json.dumps(data.properties) if data.properties is not None else None,
+                 json.dumps(data.properties) if data.properties is not None else None,
+                 asset_id)).fetchone()
         except Exception as exc:
             raise HTTPException(409, f"Não foi possível atualizar o elemento. Confira se o código já está em uso. ({type(exc).__name__})")
     if not row:
