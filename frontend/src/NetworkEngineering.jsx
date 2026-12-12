@@ -292,19 +292,31 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
           const line=new window.google.maps.Polyline({map:map.current,path,strokeColor:broken?'#dc2626':color,strokeWeight:broken?5:Number(props.route_weight)||4,strokeOpacity:.98,clickable:['FIBER_CABLE','PTP_LINK'].includes(item.asset_type)});
           if(item.asset_type==='PTP_LINK'){
             line.addListener('rightclick',(event)=>{
-              const removePtpId='remove-ptp-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
-              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<b>'+safe(item.name)+'</b><br>'+safe(item.code)+'<br><span style="color:#7c3aed;font-weight:700">Enlace PTP</span><br><button id="'+removePtpId+'" type="button" style="margin:8px 0 0;padding:7px 10px;cursor:pointer;color:#b91c1c;font-weight:700">Remover enlace PTP</button>'});
+              const base='ptp-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
+              const editId=base+'-edit',moveId=base+'-move',removeId=base+'-remove';
+              const style='border:1px solid #dbe3ec;border-radius:6px;background:#fff;padding:5px 9px;color:#334155;font:11px Arial,sans-serif;font-weight:700;cursor:pointer';
+              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<div style="font:12px Arial,sans-serif;min-width:210px;color:#172033"><b>'+safe(item.name||'Enlace PTP')+'</b><br><small style="color:#64748b">'+safe(item.code)+'</small><div style="display:flex;gap:5px;margin-top:9px"><button id="'+editId+'" type="button" style="'+style+'">✎ Editar</button><button id="'+moveId+'" type="button" style="'+style+'">↔ Mover</button><button id="'+removeId+'" type="button" style="'+style+'color:#b91c1c;border-color:#fecaca">Excluir</button></div></div>'});
               info.open({map:map.current});
               window.google.maps.event.addListenerOnce(info,'domready',()=>{
-                const button=document.getElementById(removePtpId);
-                if(button)button.onclick=async()=>{
+                const beginGeometryEdit=(allowVertices)=>{
+                  if(selectedLineRef.current){selectedLineRef.current.setEditable(false);selectedLineRef.current.setDraggable(false);}
+                  selectedLineRef.current=line;
+                  originalEditPathRef.current=line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
+                  line.setEditable(Boolean(allowVertices));line.setDraggable(true);
+                  setSelectedEdit(item);setMapMode('editar');info.close();
+                  setMessage(allowVertices?'Edição ativa: arraste os vértices do enlace PTP e salve.':'Modo mover ativo: arraste o enlace PTP inteiro e salve.');
+                };
+                const edit=document.getElementById(editId),move=document.getElementById(moveId),remove=document.getElementById(removeId);
+                if(edit)edit.onclick=()=>beginGeometryEdit(true);
+                if(move)move.onclick=()=>beginGeometryEdit(false);
+                if(remove)remove.onclick=async()=>{
                   if(!window.confirm('Excluir definitivamente o enlace PTP '+(item.code||item.name)+'? Esta ação não pode ser desfeita.'))return;
-                  button.disabled=true;button.textContent='Removendo...';
+                  remove.disabled=true;remove.textContent='...';
                   try{
                     const response=await apiFetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'DELETE'});
-                    const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao remover enlace PTP.');
-                    info.close();setMessage('Enlace PTP '+(item.code||item.name)+' removido com sucesso.');await loadData();
-                  }catch(error){button.disabled=false;button.textContent='Remover enlace PTP';setError(error.message||'Falha ao remover enlace PTP.');}
+                    const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao excluir enlace PTP.');
+                    info.close();setMessage('Enlace PTP excluído: '+(item.code||item.name));await loadData();
+                  }catch(error){remove.disabled=false;remove.textContent='Excluir';setError(error.message||'Falha ao excluir enlace PTP.');}
                 };
               });
             });
