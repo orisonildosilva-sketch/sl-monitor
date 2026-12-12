@@ -1,3 +1,9 @@
+## 1.5.2 — 12/12/2026 — Aba experimental SL FTTx
+- Criada aba lateral independente **SL FTTx — Rede de acesso**, separada dos módulos Backbone e Engenharia.
+- Adicionadas visão geral, contadores de CTOs/splitters/cabos/clientes, consulta de elementos do inventário geográfico e formulário para cadastrar CTO, splitter, ponto de cliente, cabo óptico, CEO e SUB com coordenadas.
+- Os cadastros são identificados com origem `SL_FTTX` nas propriedades e utilizam a API geográfica existente; não criam portas, fusões, reservas ou conexões automaticamente.
+- Módulo marcado como experimental para avaliação do usuário, restrito à branch `develop`. Produção não foi alterada.
+
 ## 1.5.1 — 12/12/2026 — Tutorial guiado para implantação do projeto de rede
 - Reorganizado o tutorial da Wiki para deixar explícito por onde começar e a ordem de cadastramento do projeto.
 - Adicionado resumo das 12 etapas: preparação, mapa, POPs, equipamentos, cabos, caixas, DIOs, fusões, SFP, RX/Zabbix, conexões físicas e validação ponta a ponta.
