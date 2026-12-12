@@ -566,8 +566,17 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
         if(pointPreview.current)pointPreview.current.setMap(null);
         pointPreview.current=new window.google.maps.Marker({map:map.current,position:ev.latLng,title:'Novo '+targetKind,clickable:false,zIndex:9999,icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:9,fillColor:'#16a34a',fillOpacity:1,strokeColor:'#ffffff',strokeWeight:3}});
         stopDraw();
-        setMessage('Ponto marcado no mapa. Preencha código e nome no formulário e clique em Salvar elemento.');
-        document.getElementById('engineering-grid')?.scrollIntoView({behavior:'smooth',block:'start'});
+        const projection=map.current?.getProjection?.(), mapDiv=mapRef.current;
+        if(projection&&mapDiv){
+          const point=projection.fromLatLngToPoint(ev.latLng),center=projection.fromLatLngToPoint(map.current.getCenter()),scale=Math.pow(2,map.current.getZoom()||10);
+          const width=mapDiv.clientWidth,height=mapDiv.clientHeight,popupWidth=Math.min(390,Math.max(300,width-24)),popupHeight=390;
+          const left=Math.max(12,Math.min(width-popupWidth-12,width/2+(point.x-center.x)*scale-popupWidth/2));
+          const top=Math.max(76,Math.min(height-popupHeight-16,height/2+(point.y-center.y)*scale-popupHeight-20));
+          setMapFormPosition({left,top});
+        }else setMapFormPosition({left:18,top:78});
+        setMapFormOpen(true);
+        setMessage('Ponto marcado. Preencha os dados nesta janela do mapa para salvar.');
+        window.setTimeout(()=>document.getElementById('map-draw-code')?.focus(),80);
       }else{
         drawPath.current.push(ev.latLng);setDrawCount(drawPath.current.length);
         if(previewLine.current)previewLine.current.setPath(drawPath.current);
@@ -929,18 +938,19 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
 <div className="fiberdocs-top-tools map-tools-vertical sl-map-legacy-tools" aria-label="Ferramentas adicionais do mapa">
 <button type="button" title="Buscar elemento cadastrado" aria-label="Buscar elemento cadastrado" onClick={()=>setToolPanel("Buscar elemento")}><Search size={18}/></button>
 </div><div className="engineering-map" ref={mapRef}/>
-{mapFormOpen&&geometry?.type==="LineString"&&<div className="sl-map-draw-form" style={{left:mapFormPosition.left,top:mapFormPosition.top}} role="dialog" aria-label="Cadastrar fibra no mapa">
-  <header><div><b><MapPin size={16}/> Cadastro do traçado</b><small>Preencha sem sair do mapa</small></div><button type="button" aria-label="Fechar formulário" onClick={()=>setMapFormOpen(false)}>×</button></header>
+{mapFormOpen&&geometry&&(geometry.type==="LineString"||geometry.type==="Point")&&<div className="sl-map-draw-form" style={{left:mapFormPosition.left,top:mapFormPosition.top}} role="dialog" aria-label="Cadastrar fibra no mapa">
+  <header><div><b><MapPin size={16}/> Cadastro no mapa</b><small>{TYPES.find(t=>t[0]===kind)?.[1]||"Elemento"} · Preencha sem sair do mapa</small></div><button type="button" aria-label="Fechar formulário" onClick={()=>setMapFormOpen(false)}>×</button></header>
   <div className="sl-map-draw-form-body">
     <label>Código<input id="map-draw-code" value={code} onChange={e=>setCode(e.target.value)} placeholder="Ex.: FO-001"/></label>
-    <label>Nome do cabo<input value={name} onChange={e=>setName(e.target.value)} placeholder="Ex.: Backbone Guarulhos – POP 01"/></label>
+    <label>Nome do elemento<input value={name} onChange={e=>setName(e.target.value)} placeholder="Nome do elemento"/></label>
     {kind==="FIBER_CABLE"&&<div className="sl-map-draw-form-row">
       <label>Fibras<select value={tech.fiber_count} onChange={e=>set("fiber_count",e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n} value={n}>{n}FO</option>)}</select></label>
       <label>Tipo de cabo<select value={tech.cable_type} onChange={e=>set("cable_type",e.target.value)}>{["ASU/ADSS","AS","ASU","Dielétrico","Figura 8","Subterrâneo","Drop"].map(v=><option key={v}>{v}</option>)}</select></label>
     </div>}
+    {kind==="DIO"&&<div className="sl-map-draw-form-row"><label>POP / Datacenter<input value={dioForm.site} onChange={e=>setDioForm(old=>({...old,site:e.target.value}))} placeholder="POP Guarulhos"/></label><label>Rack<input value={dioForm.rack} onChange={e=>setDioForm(old=>({...old,rack:e.target.value}))} placeholder="Rack A01"/></label><label>Portas<input type="number" min="1" max="576" value={dioForm.port_count} onChange={e=>setDioForm(old=>({...old,port_count:Number(e.target.value)}))}/></label><label>Conector<select value={dioForm.connector} onChange={e=>setDioForm(old=>({...old,connector:e.target.value}))}>{["SC/APC","SC/UPC","LC/UPC","LC/APC","E2000/APC","Outro"].map(v=><option key={v}>{v}</option>)}</select></label></div>}
     <label>Observações<textarea rows={2} value={tech.notes} onChange={e=>set("notes",e.target.value)} placeholder="Informações adicionais (opcional)"/></label>
   </div>
-  <footer><button type="button" className="sl-map-draw-cancel" onClick={()=>{setMapFormOpen(false);setMessage("Cadastro fechado. O traçado continua capturado e pode ser salvo depois.");}}>Fechar</button><button type="button" className="sl-map-draw-save" disabled={saving||!code.trim()||!name.trim()} onClick={saveAsset}><Save size={15}/>{saving?"Salvando...":"Salvar no mapa"}</button></footer>
+  <footer><button type="button" className="sl-map-draw-cancel" onClick={()=>{setMapFormOpen(false);setMessage("Cadastro fechado. O traçado continua capturado e pode ser salvo depois.");}}>Fechar</button><button type="button" className="sl-map-draw-save" disabled={saving||!code.trim()||!name.trim()||(kind==="DIO"&&!dioForm.site.trim())} onClick={saveAsset}><Save size={15}/>{saving?"Salvando...":"Salvar no mapa"}</button></footer>
 </div>}
 {mapMode==="editar"&&<div style={{position:"absolute",top:12,left:58,zIndex:20,display:"flex",alignItems:"center",gap:10,background:"rgba(255,255,255,.96)",color:"#172033",padding:"7px 10px",borderRadius:8,boxShadow:"0 2px 10px rgba(0,0,0,.18)",fontSize:12}}><b>{selectedEdit?(selectedEdit.code||selectedEdit.name):"Modo de edição"}</b><span>{selectedEdit?"Arraste a linha ou os pontos":"Selecione um cabo no mapa"}</span>{selectedEdit&&<><button type="button" onClick={saveMapEdit}>Salvar</button><button type="button" onClick={undoMapEdit}>Desfazer</button><button type="button" onClick={cancelMapEdit}>Cancelar</button></>}</div>}{mapNotice&&<div role="status" style={{margin:10,padding:12,borderRadius:8,background:"rgba(217,119,6,.12)",border:"1px solid rgba(217,119,6,.35)",fontSize:13}}>{mapNotice}</div>}<div className="fiberdocs-bottom-tools"><button onClick={()=>setToolPanel("Medir distância")}>／</button><button onClick={()=>map.current?.setZoom((map.current.getZoom()||10)+1)}>⌖</button><button onClick={()=>setMenuSection("Árvore")}>♧</button><button onClick={()=>setToolPanel("Equipe técnica")}>♟</button><button onClick={()=>setFiltersOpen(v=>!v)}>▱</button><button onClick={loadData}>↻</button></div><div className="engineering-map-actions"><button type="button" onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?'Ocultar filtros':'Mostrar filtros'}</button><button type="button" onClick={()=>{map.current?.getStreetView()?.setVisible(false);map.current?.setZoom(11);map.current?.setCenter({lat:-23.4543,lng:-46.5337});}}>Centralizar mapa</button></div></div></div>
     <div className="map-legend"><span><i className="map-line"/> Cabo de fibra</span><span style={{color:'#a855f7'}}>━ Enlace PTP</span><span>● POP / DIO / Caixas de emenda e subterrâneas / MPLS</span><small>{assets.length} elementos cadastrados</small></div>
