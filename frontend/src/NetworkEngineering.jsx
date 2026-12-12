@@ -293,9 +293,9 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
           if(item.asset_type==='PTP_LINK'){
             line.addListener('rightclick',(event)=>{
               const base='ptp-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
-              const editId=base+'-edit',moveId=base+'-move',removeId=base+'-remove';
-              const style='border:1px solid #dbe3ec;border-radius:6px;background:#fff;padding:5px 9px;color:#334155;font:11px Arial,sans-serif;font-weight:700;cursor:pointer';
-              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<div style="font:12px Arial,sans-serif;min-width:210px;color:#172033"><b>'+safe(item.name||'Enlace PTP')+'</b><br><small style="color:#64748b">'+safe(item.code)+'</small><div style="display:flex;gap:5px;margin-top:9px"><button id="'+editId+'" type="button" style="'+style+'">✎ Editar</button><button id="'+moveId+'" type="button" style="'+style+'">↔ Mover</button><button id="'+removeId+'" type="button" style="'+style+'color:#b91c1c;border-color:#fecaca">Excluir</button></div></div>'});
+              const editId=base+'-edit',moveId=base+'-move',ruptureId=base+'-rupture',removeId=base+'-remove';
+              const style='border:1px solid #dbe3ec;border-radius:6px;background:#fff;padding:5px 8px;color:#334155;font:11px Arial,sans-serif;font-weight:700;cursor:pointer';
+              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<div style="font:12px Arial,sans-serif;min-width:235px;color:#172033"><b>'+safe(item.name||'Enlace PTP')+'</b><br><small style="color:#64748b">'+safe(item.code)+'</small><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:9px"><button id="'+editId+'" type="button" style="'+style+'">✎ Editar</button><button id="'+moveId+'" type="button" style="'+style+'">↔ Mover</button><button id="'+ruptureId+'" type="button" style="'+style+'color:#b45309;border-color:#fcd34d">⚡ Romper</button><button id="'+removeId+'" type="button" style="'+style+'color:#b91c1c;border-color:#fecaca">Excluir</button></div></div>'});
               info.open({map:map.current});
               window.google.maps.event.addListenerOnce(info,'domready',()=>{
                 const beginGeometryEdit=(allowVertices)=>{
@@ -309,6 +309,19 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
                 const edit=document.getElementById(editId),move=document.getElementById(moveId),remove=document.getElementById(removeId);
                 if(edit)edit.onclick=()=>beginGeometryEdit(true);
                 if(move)move.onclick=()=>beginGeometryEdit(false);
+                const rupture=document.getElementById(ruptureId);
+                if(rupture)rupture.onclick=async()=>{
+                  const description=window.prompt('Descreva o rompimento do enlace PTP:', 'Rompimento identificado em campo');
+                  if(description===null)return;
+                  const affected=window.prompt('Quais fibras ou circuito foram afetados? (opcional)','');
+                  if(affected===null)return;
+                  rupture.disabled=true;rupture.textContent='Registrando...';
+                  try{
+                    const response=await apiFetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id)+'/ruptures',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({latitude:event.latLng.lat(),longitude:event.latLng.lng(),description,affected_fibers:affected||null})});
+                    const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao registrar rompimento do enlace PTP.');
+                    info.close();setMessage('Rompimento registrado no enlace PTP '+(item.code||item.name)+'.');await loadData();
+                  }catch(error){rupture.disabled=false;rupture.textContent='⚡ Romper';setError(error.message||'Falha ao registrar rompimento.');}
+                };
                 if(remove)remove.onclick=async()=>{
                   if(!window.confirm('Excluir definitivamente o enlace PTP '+(item.code||item.name)+'? Esta ação não pode ser desfeita.'))return;
                   remove.disabled=true;remove.textContent='...';
