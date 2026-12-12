@@ -1,3 +1,11 @@
+## 1.5.3 — 12/12/2026 — Editor inicial de caixas no SL FTTx
+- Adicionada a aba **Editor de caixas** para selecionar CTOs e CEOs já cadastradas no inventário geográfico.
+- Criada documentação visual de bandejas com 12, 24, 36 ou 48 posições, identificadores de fibra de entrada/saída e estado declarado por posição.
+- Adicionado cadastro documental de splitters, razão de divisão, fibra de entrada e identificação das portas/atendimentos.
+- Persistência usa o endpoint existente de planos de CEO (`CEO_FUSION_PLAN`) vinculado ao ativo, sem nova tabela ou migração.
+- O editor não altera o cadastro geográfico, não cria fusões operacionais, não ativa portas e não confirma continuidade física. Dados anteriores são preservados.
+- Implementação direcionada somente à branch `develop`; publicação em produção não realizada.
+
 ## 1.5.2 — 12/12/2026 — Aba experimental SL FTTx
 - Criada aba lateral independente **SL FTTx — Rede de acesso**, separada dos módulos Backbone e Engenharia.
 - Adicionadas visão geral, contadores de CTOs/splitters/cabos/clientes, consulta de elementos do inventário geográfico e formulário para cadastrar CTO, splitter, ponto de cliente, cabo óptico, CEO e SUB com coordenadas.
