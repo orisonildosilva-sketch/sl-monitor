@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import BackboneDocumentation from './BackboneDocumentation.jsx';
 import { loadGoogleMaps } from './googleMapsLoader.js';
 import { getMapSettings, applyGoogleBaseMap, MAP_PROVIDERS } from './mapProviders.js';
-import { AlertTriangle, Cable, Download, MapPin, Save, Upload, ClipboardList, Menu, X, MousePointer2, Route, Box, Warehouse, Server, Network, Search, Check, Boxes, ChevronDown } from 'lucide-react';
+import { AlertTriangle, Cable, Download, MapPin, Save, Upload, ClipboardList, Menu, X, MousePointer2, Route, Box, Warehouse, Server, Network, Search, Check, Boxes, ChevronDown, Pencil } from 'lucide-react';
 
 const API = (import.meta.env.VITE_API_URL || 'https://sl-monitor-development.up.railway.app').replace(/\/$/, '');
 const KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -896,7 +896,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   <div className="sl-map-mode-group">
     <button type="button" className={mapMode==="visualizar"?"active":""} onClick={()=>{stopDraw();setMapMode("visualizar");setMessage("Modo de visualização ativado.");}}><MousePointer2 size={17}/> <span>Selecionar</span></button>
     <button type="button" className={mapMode==="editar"?"active":""} onClick={()=>{stopDraw();cancelMapEdit();setMapMode("editar");setMessage("Clique em um cabo para editar o traçado.");}}><span className="sl-toolbar-pencil">✎</span><span>Editar</span></button>
-    <button type="button" className={mapMode==="desenhar"&&kind==="FIBER_CABLE"?"active":""} disabled={!ready} onClick={()=>{setKind("FIBER_CABLE");startDraw("FIBER_CABLE");}}><Cable size={17}/><span>Desenhar fibra</span></button>
+    <button type="button" className={mapMode==="desenhar"&&kind==="FIBER_CABLE"?"active":""} disabled={!ready} onClick={()=>{setKind("FIBER_CABLE");startDraw("FIBER_CABLE");}}><Pencil size={17}/><span>Desenhar fibra</span></button>
     <button type="button" className={mapMode==="desenhar"&&kind==="PTP_LINK"?"active":""} disabled={!ready} onClick={()=>{setKind("PTP_LINK");startDraw("PTP_LINK");}}><Route size={17}/><span>Enlace PTP</span></button>
   </div>
   <details className="sl-map-more-tools"><summary>Mais elementos <ChevronDown size={14}/></summary><div className="sl-map-more-menu">
