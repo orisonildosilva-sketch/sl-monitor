@@ -310,8 +310,8 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
             line.addListener('rightclick',(event)=>{
               const base='ptp-'+String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
               const editId=base+'-edit',moveId=base+'-move',ruptureId=base+'-rupture',removeId=base+'-remove';
-              const style='border:1px solid #dbe3ec;border-radius:6px;background:#fff;padding:5px 8px;color:#334155;font:11px Arial,sans-serif;font-weight:700;cursor:pointer';
-              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<div style="font:12px Arial,sans-serif;min-width:235px;color:#172033"><b>'+safe(item.name||'Enlace PTP')+'</b><br><small style="color:#64748b">'+safe(item.code)+'</small><div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:9px"><button id="'+editId+'" type="button" style="'+style+'">✎ Editar</button><button id="'+moveId+'" type="button" style="'+style+'">↔ Mover</button><button id="'+ruptureId+'" type="button" style="'+style+'color:#b45309;border-color:#fcd34d">⚡ Romper</button><button id="'+removeId+'" type="button" style="'+style+'color:#b91c1c;border-color:#fecaca">Excluir</button></div></div>'});
+              const actionStyle='border:0;background:transparent;padding:3px;color:#334155;cursor:pointer;font:12px Arial,sans-serif';
+              const info=new window.google.maps.InfoWindow({position:event.latLng,content:'<div style="display:flex;align-items:center;gap:8px;white-space:nowrap;font:12px Arial,sans-serif"><button id="'+editId+'" type="button" style="'+actionStyle+'">Editar traçado</button><button id="'+moveId+'" type="button" style="'+actionStyle+'">Mover</button><button id="'+ruptureId+'" type="button" style="'+actionStyle+'">Romper</button><button id="'+removeId+'" type="button" style="'+actionStyle+'color:#b91c1c">Excluir</button></div>'});
               info.open({map:map.current});
               window.google.maps.event.addListenerOnce(info,'domready',()=>{
                 const beginGeometryEdit=(allowVertices)=>{
@@ -320,7 +320,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
                   originalEditPathRef.current=line.getPath().getArray().map(point=>({lat:point.lat(),lng:point.lng()}));
                   line.setEditable(Boolean(allowVertices));line.setDraggable(true);
                   setSelectedEdit(item);setMapMode('editar');info.close();
-                  setMessage(allowVertices?'Edição ativa: arraste os vértices do enlace PTP e salve.':'Modo mover ativo: arraste o enlace PTP inteiro e salve.');
+                  setMessage(allowVertices?'Edição ativa: arraste a linha para mover ou os vértices para ajustar o percurso. Salve para gravar.':'Modo mover ativo: arraste o enlace PTP inteiro para reposicionar. Salve para gravar.');
                 };
                 const edit=document.getElementById(editId),move=document.getElementById(moveId),remove=document.getElementById(removeId);
                 if(edit)edit.onclick=()=>beginGeometryEdit(true);
