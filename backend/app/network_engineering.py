@@ -643,6 +643,57 @@ def manage_document_delete(document_id: str):
     except HTTPException: raise
     except Exception as exc: raise HTTPException(409,f"Não foi possível remover documento. ({type(exc).__name__})")
 
+class FttxBoxEditorIn(BaseModel):
+    asset_id: str
+    title: str = Field(min_length=1, max_length=180)
+    data: dict[str, Any] = Field(default_factory=dict)
+
+
+@router.get("/fiber/fttx-box-editor")
+def list_fttx_box_editors():
+    guard()
+    with connection() as conn:
+        rows = conn.execute("""SELECT id,asset_id,title,data,created_at,updated_at
+            FROM network_engineering_documents
+            WHERE document_type='GENERAL' AND data->>'kind'='FTTX_BOX_EDITOR'
+            ORDER BY title""").fetchall()
+    return {"items": [dict(row) for row in rows]}
+
+
+@router.put("/fiber/fttx-box-editor")
+def save_fttx_box_editor(plan: FttxBoxEditorIn):
+    guard()
+    try:
+        with connection() as conn:
+            asset = conn.execute("""SELECT id,code,name FROM network_map_assets
+                WHERE id=%s AND asset_type IN ('CEO','CTO')""", (plan.asset_id,)).fetchone()
+            if not asset:
+                raise HTTPException(404, "CTO/CEO não encontrada no inventário geográfico.")
+            data = dict(plan.data)
+            data["kind"] = "FTTX_BOX_EDITOR"
+            data["module"] = "SL_FTTX"
+            data["asset_code"] = asset["code"]
+            row = conn.execute("""UPDATE network_engineering_documents
+                SET title=%s,data=%s::jsonb,updated_at=now()
+                WHERE id=(SELECT id FROM network_engineering_documents
+                    WHERE document_type='GENERAL' AND asset_id=%s
+                    AND data->>'kind'='FTTX_BOX_EDITOR'
+                    ORDER BY updated_at DESC LIMIT 1)
+                RETURNING id,asset_id,title,data,created_at,updated_at""",
+                (plan.title, json.dumps(data), plan.asset_id)).fetchone()
+            if not row:
+                row = conn.execute("""INSERT INTO network_engineering_documents
+                    (document_type,title,asset_id,data)
+                    VALUES('GENERAL',%s,%s,%s::jsonb)
+                    RETURNING id,asset_id,title,data,created_at,updated_at""",
+                    (plan.title, plan.asset_id, json.dumps(data))).fetchone()
+        return dict(row)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(409, f"Não foi possível salvar o editor FTTx. ({type(exc).__name__})")
+
+
 @router.get("/fiber/ceo-plans")
 def list_ceo_plans():
     guard()
