@@ -606,3 +606,10 @@ Use o item **Wiki → Tutorial passo a passo — montar o projeto da rede** dent
 12. Traçar e validar o caminho ponta a ponta.
 
 Comece por um trecho entre dois POPs e só amplie o cadastro depois de conferir esse piloto. Não transforme linhas de mapa em conexões físicas, não crie fusões por inferência e não apresente leituras não recebidas como medições.
+
+
+## Módulo experimental SL FTTx — versão 1.5.2
+
+Foi adicionada uma aba lateral independente chamada **SL FTTx — Rede de acesso**, disponível na branch `develop` para avaliação. Ela apresenta visão geral e contadores, lista os elementos geográficos do inventário relacionados a CTO, splitter, cabo óptico, cliente, CEO e SUB e permite cadastrar um elemento pontual com código, nome, tipo, latitude, longitude, capacidade, utilização informada e observações.
+
+**Importante:** o módulo utiliza o inventário geográfico compartilhado do SL Monitor e marca a origem do cadastro como `SL_FTTX`. Ele não implementa ainda gestão de assinantes, autenticação PPPoE/Radius, portas de CTO, splitters em cascata, reservas, provisionamento ou conexões físicas automáticas. Capacidade e ocupação são valores declarados e precisam ser verificados em campo. A aba pode ser removida sem retirar os módulos Backbone existentes.
