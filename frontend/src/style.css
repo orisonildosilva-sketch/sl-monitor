@@ -1495,7 +1495,7 @@ tbody tr:hover{background:#f6f9fc}
 
 /* Fluxo simples de desenho de fibra inspirado no Fiberdocs */
 .engineering-map-area{position:relative}
-.sl-map-toolbar{position:absolute;z-index:35;top:12px;left:58px;right:14px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;max-width:calc(100% - 76px);padding:8px 10px;border:1px solid #d5e1ec;border-radius:12px;background:rgba(255,255,255,.97);box-shadow:0 5px 18px rgba(15,35,55,.16);backdrop-filter:blur(8px);color:#17324d}
+.sl-map-toolbar{position:absolute;z-index:35;top:12px;left:34px;right:14px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;max-width:calc(100% - 52px);padding:8px 10px;border:1px solid #d5e1ec;border-radius:12px;background:rgba(255,255,255,.97);box-shadow:0 5px 18px rgba(15,35,55,.16);backdrop-filter:blur(8px);color:#17324d}
 .sl-map-mode-group{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .sl-map-toolbar button,.sl-map-more-tools summary{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:7px 11px;border:1px solid #d5e1ec;border-radius:8px;background:#fff;color:#29465f;font-size:12px;font-weight:750;cursor:pointer;white-space:nowrap}
 .sl-map-toolbar button:hover,.sl-map-more-tools summary:hover{background:#f0f7fd;border-color:#9fc5e4}
