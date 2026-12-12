@@ -1274,3 +1274,15 @@ tbody tr:hover{background:#f6f9fc}
  color:#eef6ff!important;font-size:11px!important;
 }
 .rackdoc-frame .rackdoc-unit>div.occupied:empty{background:transparent!important}
+
+/* SL FTTx - módulo experimental isolado */
+.fttx-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 20px;border-bottom:1px solid var(--border,#dbe3ec);padding-bottom:10px}
+.fttx-tabs button{border:1px solid var(--border,#dbe3ec);border-radius:8px;padding:9px 14px;background:var(--surface,#fff);color:inherit;font-weight:650;cursor:pointer}
+.fttx-tabs button.active{background:#155eaa;color:#fff;border-color:#155eaa}
+.fttx-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}
+.fttx-cards article{border:1px solid var(--border,#dbe3ec);border-radius:10px;padding:16px;background:var(--surface,#fff)}
+.fttx-cards h3{margin:0 0 8px;font-size:15px;color:var(--text,#17324d)}
+.fttx-cards p{margin:0;color:var(--muted,#64748b);font-size:13px;line-height:1.55}
+.fttx-module .import-tool{align-items:end}
+.fttx-module .import-field input,.fttx-module .import-field select{min-width:150px}
+@media(max-width:640px){.fttx-tabs button{flex:1 1 100%}.fttx-module .import-field{min-width:100%}}
