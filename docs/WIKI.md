@@ -848,3 +848,17 @@ Neste exemplo, Norte utiliza as fibras 1 a 12 do cabo principal; Sul utiliza 13 
 ## Tutorial operacional — por onde começar
 
 Acesse no SL Monitor: **Wiki → Tutorial passo a passo — montar o projeto da rede**. O tutorial orienta a implantação em 12 etapas, do planejamento do trecho-piloto até a validação física e o monitoramento RX. A recomendação é concluir primeiro um trecho entre dois POPs, conferindo cada registro antes de ampliar a documentação.
+
+
+## Versão 1.5.4 — configuração contextual de CEO (12/12/2026)
+
+- Ao clicar em **Configurar fibras e fusões** no marcador CEO/SUB reconhecido como caixa, o plano de fusão abre em uma sobreposição central sobre o mapa.
+- A configuração mantém o mapa ao fundo, sem navegar para outra aba ou rolar a página até a seção inferior.
+- A CEO selecionada é carregada diretamente no formulário; os controles existentes de capacidade, bandejas, derivações, fibras e fusões são reutilizados.
+- O botão **Fechar** encerra a sobreposição e retorna à visualização anterior do mapa. O fechamento não descarta alterações não salvas; salve o plano antes de fechar.
+- **Estado:** implementação em branch isolada para revisão. Build, testes funcionais e persistência ainda precisam ser executados; não publicada em DEV nem produção.
+
+### Histórico de alterações — 12/12/2026
+| Versão | Alteração | Validação |
+|---|---|---|
+| 1.5.4 | Abrir o plano de fusão da CEO como painel sobreposto ao mapa, com fechamento contextual. | Pendente de build e teste funcional. |
