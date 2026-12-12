@@ -1571,4 +1571,4 @@ tbody tr:hover{background:#f6f9fc}
 .sl-map-draw-cancel{background:#fff;color:#49627a}
 .sl-map-draw-save{background:#1769aa;border-color:#1769aa!important;color:#fff}
 .sl-map-draw-save:disabled{opacity:.45;cursor:not-allowed}
-@media(max-width:700px){.sl-map-draw-form{left:8px!important;top:auto!important;bottom:12px;width:calc(100% - 16px);max-height:58%}.sl-map-draw-form-row{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){@media(max-width:600px){.sl-map-draw-form{width:min(390px,calc(100% - 16px));max-height:calc(100% - 92px)}}.sl-map-draw-form-row{grid-template-columns:1fr 1fr}}
