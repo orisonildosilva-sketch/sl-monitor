@@ -24,6 +24,8 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState(''), [mapNotice,setMapNotice]=useState('');
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
   const [selectedEdit,setSelectedEdit]=useState(null);
+  const [editingAsset,setEditingAsset]=useState(null);
+  const [assetEditForm,setAssetEditForm]=useState({code:'',name:'',fiber_count:24,element_subtype:'',notes:'',address:''});
   const selectedLineRef=useRef(null), originalEditPathRef=useRef(null);
   const [mobileMenuOpen,setMobileMenuOpen]=useState(false);
   const [assets,setAssets]=useState([]), [docs,setDocs]=useState([]);
@@ -219,9 +221,9 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
           let info=null;
           const openInfo=()=>{
             if(!info){
-              const details=Object.entries(props).map(([k,v])=>safe(k)+': '+safe(v)).join('<br>');
-              const actionStyle='margin:7px 4px 0 0;padding:6px 9px;border:1px solid #dbe3ec;border-radius:6px;background:#fff;color:#334155;font-size:12px;font-weight:700;cursor:pointer';
-              info=new window.google.maps.InfoWindow({content:'<div style="font:13px Arial,sans-serif;min-width:205px;color:#172033"><b style="font-size:14px">'+safe(item.name||'Elemento sem nome')+'</b><br><span style="color:#64748b">'+safe(item.code)+'</span><br>'+safe(item.asset_type)+(details?'<br><div style="margin-top:5px;color:#475569">'+details+'</div>':'')+'<br><div style="white-space:nowrap"><button id="'+editButtonId+'" type="button" style="'+actionStyle+'">✎ Editar</button><button id="'+moveButtonId+'" type="button" style="'+actionStyle+'">↔ Mover</button></div></div>'});
+              const actionStyle='margin:8px 5px 0 0;padding:7px 10px;border:1px solid #dbe3ec;border-radius:7px;background:#fff;color:#334155;font-size:12px;font-weight:700;cursor:pointer';
+              const capacity=props.fiber_count||props.capacity||props.cto_capacity||'';
+              info=new window.google.maps.InfoWindow({content:'<div style="font:13px Arial,sans-serif;min-width:220px;max-width:300px;color:#172033"><b style="font-size:15px">'+safe(item.name||'Elemento sem nome')+'</b><br><span style="color:#64748b">'+safe(item.code)+' · '+safe(item.asset_type)+'</span>'+(capacity?'<div style="margin-top:7px;color:#475569">Capacidade: '+safe(capacity)+' fibras</div>':'')+'<div style="margin-top:5px;color:#64748b">Clique em Configurar para preencher os dados da caixa.</div><div style="white-space:nowrap"><button id="'+editButtonId+'" type="button" style="'+actionStyle+'">✎ Configurar</button><button id="'+moveButtonId+'" type="button" style="'+actionStyle+'">↔ Mover</button></div></div>'});
               info.addListener('domready',()=>{
                 const button=document.getElementById(editButtonId),move=document.getElementById(moveButtonId);
                 if(button)button.onclick=async()=>{await editAsset(item);info.close();};
@@ -669,9 +671,18 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     setCode(candidate);return candidate;
   }
   async function editAsset(item){
-    const nextCode=window.prompt('Código do elemento:',item.code||'');if(nextCode===null||!nextCode.trim())return;
-    const nextName=window.prompt('Nome do elemento:',item.name||'');if(nextName===null||!nextName.trim())return;
-    try{const response=await apiFetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(item.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:nextCode.trim(),name:nextName.trim()})});const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao editar elemento.');setMessage('Código e nome atualizados: '+nextCode.trim());await loadData();}catch(error){setError(error.message||'Falha ao editar elemento.');}
+    const p=item.properties||{};setEditingAsset(item);
+    setAssetEditForm({code:item.code||'',name:item.name||'',fiber_count:Number(p.fiber_count||p.capacity||p.cto_capacity||24),element_subtype:p.element_subtype||'',notes:p.notes||item.notes||'',address:p.address||p.location_description||''});
+  }
+  async function saveEditedAsset(){
+    if(!editingAsset||!assetEditForm.code.trim()||!assetEditForm.name.trim()){setError('Preencha o código e o nome da caixa.');return;}
+    setSaving(true);setError('');
+    try{
+      const properties={...(editingAsset.properties||{}),fiber_count:Number(assetEditForm.fiber_count)||24,capacity:Number(assetEditForm.fiber_count)||24,element_subtype:assetEditForm.element_subtype||undefined,notes:assetEditForm.notes||'',address:assetEditForm.address||''};
+      const response=await apiFetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(editingAsset.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:assetEditForm.code.trim(),name:assetEditForm.name.trim(),properties})});
+      const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar configuração da caixa.');
+      setMessage('Cadastro '+assetEditForm.code.trim()+' atualizado no mapa.');setEditingAsset(null);await loadData();
+    }catch(error){setError(error.message||'Falha ao salvar configuração.');}finally{setSaving(false);}
   }
 
   async function renameSpliceBox(item){
@@ -1016,7 +1027,14 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   </div>
   <footer><button type="button" className="sl-map-draw-cancel" onClick={()=>{setMapFormOpen(false);setMessage("Cadastro fechado. O traçado continua capturado e pode ser salvo depois.");}}>Fechar</button><button type="button" className="sl-map-draw-save" disabled={saving||!code.trim()||!name.trim()||(kind==="DIO"&&!dioForm.site.trim())} onClick={saveAsset}><Save size={15}/>{saving?"Salvando...":"Salvar no mapa"}</button></footer>
 </div>}
-{mapMode==="editar"&&<div style={{position:"absolute",top:12,left:58,zIndex:20,display:"flex",alignItems:"center",gap:10,background:"rgba(255,255,255,.96)",color:"#172033",padding:"7px 10px",borderRadius:8,boxShadow:"0 2px 10px rgba(0,0,0,.18)",fontSize:12}}><b>{selectedEdit?(selectedEdit.code||selectedEdit.name):"Modo de edição"}</b><span>{selectedEdit?"Arraste a linha ou os pontos":"Selecione um cabo no mapa"}</span>{selectedEdit&&<><button type="button" onClick={saveMapEdit}>Salvar</button><button type="button" onClick={undoMapEdit}>Desfazer</button><button type="button" onClick={cancelMapEdit}>Cancelar</button></>}</div>}{mapNotice&&<div role="status" style={{margin:10,padding:12,borderRadius:8,background:"rgba(217,119,6,.12)",border:"1px solid rgba(217,119,6,.35)",fontSize:13}}>{mapNotice}</div>}<div className="fiberdocs-bottom-tools"><button onClick={()=>setToolPanel("Medir distância")}>／</button><button onClick={()=>map.current?.setZoom((map.current.getZoom()||10)+1)}>⌖</button><button onClick={()=>setMenuSection("Árvore")}>♧</button><button onClick={()=>setToolPanel("Equipe técnica")}>♟</button><button onClick={()=>setFiltersOpen(v=>!v)}>▱</button><button onClick={loadData}>↻</button></div><div className="engineering-map-actions"><button type="button" onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?'Ocultar filtros':'Mostrar filtros'}</button><button type="button" onClick={()=>{map.current?.getStreetView()?.setVisible(false);map.current?.setZoom(11);map.current?.setCenter({lat:-23.4543,lng:-46.5337});}}>Centralizar mapa</button></div></div></div>
+{mapMode==="editar"&&<div style={{position:"absolute",top:12,left:58,zIndex:20,display:"flex",alignItems:"center",gap:10,background:"rgba(255,255,255,.96)",color:"#172033",padding:"7px 10px",borderRadius:8,boxShadow:"0 2px 10px rgba(0,0,0,.18)",fontSize:12}}><b>{selectedEdit?(selectedEdit.code||selectedEdit.name):"Modo de edição"}</b><span>{selectedEdit?"Arraste a linha ou os pontos":"Selecione um cabo no mapa"}</span>{selectedEdit&&<><button type="button" onClick={saveMapEdit}>Salvar</button><button type="button" onClick={undoMapEdit}>Desfazer</button><button type="button" onClick={cancelMapEdit}>Cancelar</button></>}</div>}{editingAsset&&<div className="sl-map-draw-form sl-asset-config-form" role="dialog" aria-modal="true" aria-label="Configurar elemento do mapa" style={{left:'50%',top:'50%',transform:'translate(-50%,-50%)',zIndex:1200,width:'min(520px,calc(100% - 32px))'}}>
+<header><div><b><MapPin size={16}/> Configurar elemento no mapa</b><small>{editingAsset.asset_type==='CEO'?'Caixa de emenda':editingAsset.asset_type==='SUB'?'Caixa subterrânea':'Elemento de rede'} · {editingAsset.code}</small></div><button type="button" aria-label="Fechar formulário" onClick={()=>setEditingAsset(null)}>×</button></header>
+<div className="sl-map-draw-form-body">
+<div className="sl-map-draw-form-row"><label>Código<input value={assetEditForm.code} onChange={e=>setAssetEditForm(v=>({...v,code:e.target.value}))}/></label><label>Nome da caixa<input value={assetEditForm.name} onChange={e=>setAssetEditForm(v=>({...v,name:e.target.value}))} placeholder="Ex.: CEO Centro - Rua X"/></label></div>
+<div className="sl-map-draw-form-row"><label>Capacidade de fibras<select value={assetEditForm.fiber_count} onChange={e=>setAssetEditForm(v=>({...v,fiber_count:Number(e.target.value)}))}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n} value={n}>{n} fibras</option>)}</select></label><label>Tipo<select value={assetEditForm.element_subtype} onChange={e=>setAssetEditForm(v=>({...v,element_subtype:e.target.value}))}><option value="">Não informado</option><option value="CEO">CEO</option><option value="SUB">Caixa subterrânea</option><option value="DIO">DIO</option><option value="OTHER">Outro</option></select></label></div>
+<label>Localização / referência<input value={assetEditForm.address} onChange={e=>setAssetEditForm(v=>({...v,address:e.target.value}))} placeholder="Rua, poste, POP ou referência"/></label>
+<label>Observações<textarea rows={3} value={assetEditForm.notes} onChange={e=>setAssetEditForm(v=>({...v,notes:e.target.value}))} placeholder="Bandejas, identificação, acesso e informações adicionais"/></label>
+</div><footer><button type="button" className="sl-map-draw-cancel" onClick={()=>setEditingAsset(null)}>Cancelar</button><button type="button" className="sl-map-draw-save" disabled={saving||!assetEditForm.code.trim()||!assetEditForm.name.trim()} onClick={saveEditedAsset}><Save size={15}/>{saving?'Salvando...':'Salvar configuração'}</button></footer></div>}{mapNotice&&<div role="status" style={{margin:10,padding:12,borderRadius:8,background:"rgba(217,119,6,.12)",border:"1px solid rgba(217,119,6,.35)",fontSize:13}}>{mapNotice}</div>}<div className="fiberdocs-bottom-tools"><button onClick={()=>setToolPanel("Medir distância")}>／</button><button onClick={()=>map.current?.setZoom((map.current.getZoom()||10)+1)}>⌖</button><button onClick={()=>setMenuSection("Árvore")}>♧</button><button onClick={()=>setToolPanel("Equipe técnica")}>♟</button><button onClick={()=>setFiltersOpen(v=>!v)}>▱</button><button onClick={loadData}>↻</button></div><div className="engineering-map-actions"><button type="button" onClick={()=>setFiltersOpen(v=>!v)}>{filtersOpen?'Ocultar filtros':'Mostrar filtros'}</button><button type="button" onClick={()=>{map.current?.getStreetView()?.setVisible(false);map.current?.setZoom(11);map.current?.setCenter({lat:-23.4543,lng:-46.5337});}}>Centralizar mapa</button></div></div></div>
     <div className="map-legend"><span><i className="map-line"/> Cabo de fibra</span><span style={{color:'#a855f7'}}>━ Enlace PTP</span><span>● POP / DIO / Caixas de emenda e subterrâneas / MPLS</span><small>{assets.length} elementos cadastrados</small></div>
     <div className="engineering-grid" id="engineering-grid">
       <section className="engineering-card">
