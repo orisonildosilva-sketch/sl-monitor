@@ -1,5 +1,5 @@
 ## Atualização 1.5.3 — editor inicial de caixas SL FTTx
-A aba SL FTTx possui a seção **Editor de caixas**, que permite selecionar CTOs e CEOs existentes, documentar bandejas de 12/24/36/48 posições, informar fibra de entrada e saída em cada posição, registrar estado declarado e cadastrar splitters com razão e identificação de portas. A estrutura é persistida como documento `CEO_FUSION_PLAN` associado ao ativo usando a API existente. Não há criação automática de fusões operacionais, ativação de portas, cálculo de potência ou confirmação de continuidade física. A implementação é experimental e restrita à branch `develop`.
+A aba SL FTTx possui a seção **Editor de caixas**, que permite selecionar CTOs e CEOs existentes, documentar bandejas de 12/24/36/48 posições, informar fibra de entrada e saída em cada posição, registrar estado declarado e cadastrar splitters com razão e identificação de portas. A estrutura é persistida como documento independente `FTTX_BOX_EDITOR`, associado ao ativo e separado dos planos CEO do Backbone. Não há criação automática de fusões operacionais, ativação de portas, cálculo de potência ou confirmação de continuidade física. A implementação é experimental e restrita à branch `develop`.
 
 # Manual Mestre do SL Monitor — Sem Limite Telecom
 
