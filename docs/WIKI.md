@@ -862,3 +862,13 @@ Acesse no SL Monitor: **Wiki → Tutorial passo a passo — montar o projeto da 
 | Versão | Alteração | Validação |
 |---|---|---|
 | 1.5.4 | Abrir o plano de fusão da CEO como painel sobreposto ao mapa, com fechamento contextual. | Pendente de build e teste funcional. |
+
+
+## Versão 1.5.5 — estabilidade da configuração CEO sobre o mapa (12/12/2026)
+
+- Enquanto a janela **Configurar fibras e fusões** estiver aberta, o redesenho automático dos marcadores e traçados do mapa fica suspenso.
+- A atualização periódica de estado óptico continua recebendo dados, mas não pode reconstruir os overlays e fechar/interromper a configuração aberta.
+- O evento de mapa ocioso (idle) também respeita a janela de configuração aberta.
+- Ao fechar a janela, o mapa volta a permitir a atualização normal dos elementos.
+- A referência é controlada imediatamente por ref para evitar corrida entre o clique de abertura/fechamento e eventos do mapa.
+- **Estado:** correção em branch isolada; testes automatizados e funcionais pendentes. Não publicada em DEV ou produção.
