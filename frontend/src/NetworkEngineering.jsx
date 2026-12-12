@@ -223,10 +223,18 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
             if(!info){
               const actionStyle='margin:8px 5px 0 0;padding:7px 10px;border:1px solid #dbe3ec;border-radius:7px;background:#fff;color:#334155;font-size:12px;font-weight:700;cursor:pointer';
               const capacity=props.fiber_count||props.capacity||props.cto_capacity||'';
-              info=new window.google.maps.InfoWindow({content:'<div style="font:13px Arial,sans-serif;min-width:220px;max-width:300px;color:#172033"><b style="font-size:15px">'+safe(item.name||'Elemento sem nome')+'</b><br><span style="color:#64748b">'+safe(item.code)+' · '+safe(item.asset_type)+'</span>'+(capacity?'<div style="margin-top:7px;color:#475569">Capacidade: '+safe(capacity)+' fibras</div>':'')+'<div style="margin-top:5px;color:#64748b">Clique em Configurar para preencher os dados da caixa.</div><div style="white-space:nowrap"><button id="'+editButtonId+'" type="button" style="'+actionStyle+'">✎ Configurar</button><button id="'+moveButtonId+'" type="button" style="'+actionStyle+'">↔ Mover</button></div></div>'});
+              info=new window.google.maps.InfoWindow({content:'<div style="font:13px Arial,sans-serif;min-width:230px;max-width:310px;color:#172033"><b style="font-size:15px">'+safe(item.name||'Elemento sem nome')+'</b><br><span style="color:#64748b">'+safe(item.code)+' · '+safe(item.asset_type)+'</span>'+(capacity?'<div style="margin-top:7px;color:#475569">Capacidade: '+safe(capacity)+' fibras</div>':'')+'<div style="margin-top:5px;color:#64748b">Escolha o que deseja configurar.</div><div style="white-space:nowrap"><button id="'+editButtonId+'" type="button" style="'+actionStyle+'">✎ Editar cadastro</button><button id="'+moveButtonId+'" type="button" style="'+actionStyle+'">↔ Mover</button></div>'+(isCeo?'<button id="ceo-plan-'+assetKey+'" type="button" style="'+actionStyle+';display:block;width:100%;text-align:left">▦ Configurar fibras e fusões</button>':'')+'</div>'});
               info.addListener('domready',()=>{
                 const button=document.getElementById(editButtonId),move=document.getElementById(moveButtonId);
                 if(button)button.onclick=async()=>{await editAsset(item);info.close();};
+                const ceoPlanButton=document.getElementById('ceo-plan-'+assetKey);
+                if(ceoPlanButton)ceoPlanButton.onclick=()=>{
+                  selectCeo(item.id);
+                  info.close();
+                  setFiberTab('topologia');
+                  document.getElementById('ceo-fusion-plans')?.scrollIntoView({behavior:'smooth',block:'start'});
+                  setMessage('CEO '+(item.code||item.name)+' selecionada. Configure capacidade, bandejas, fibras, fusões e medições ópticas no plano da caixa.');
+                };
                 if(move)move.onclick=()=>{
                   info.close();marker.setDraggable(true);
                   setMessage('Arraste o marcador '+(item.code||item.name)+' até a nova posição e solte para salvar.');
