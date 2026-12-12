@@ -159,7 +159,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
         group.count++;group.lat+=lat;group.lng+=lng;group.items.push(item);
       }
       const grouped=[...clusters.values()].map(group=>group.count===1?group.items[0]:({
-        id:'cluster-'+group.items[0].id,asset_type:'__CLUSTER',__cluster:true,
+        id:'cluster-'+group.items[0].id,asset_type:'__CLUSTER',__cluster:true,clusterItems:group.items,
         name:group.count+' elementos',code:String(group.count),
         geometry:{type:'Point',coordinates:[group.lng/group.count,group.lat/group.count]},properties:{}
       }));
@@ -183,9 +183,29 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
             label:{text:item.code,color:'#fff',fontWeight:'700',fontSize:'12px'},
             icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:16,fillColor:'#2563eb',fillOpacity:.92,strokeColor:'#fff',strokeWeight:2}
           });
+          const clusterInfo=new window.google.maps.InfoWindow();
           marker.addListener('click',()=>{
-            map.current.panTo(marker.getPosition());
-            map.current.setZoom(Math.max(15,Math.min(18,(map.current.getZoom()||11)+2)));
+            const members=Array.isArray(item.clusterItems)?item.clusterItems:[];
+            const buttons=members.map((member,index)=>{
+              const label=safe(member.code||member.name||('Elemento '+(index+1)));
+              const type=safe(member.asset_type||'Elemento');
+              return '<button type="button" data-cluster-member="'+index+'" style="display:block;width:100%;margin-top:6px;padding:8px 10px;text-align:left;border:1px solid #dbe4ee;border-radius:7px;background:#f8fafc;cursor:pointer"><b>'+label+'</b><br><small>'+type+'</small></button>';
+            }).join('');
+            clusterInfo.setContent('<div style="font:13px Arial,sans-serif;min-width:210px;max-width:280px;color:#172033"><b style="font-size:14px">'+members.length+' elementos neste ponto</b><div style="margin-top:5px;color:#64748b">Escolha o elemento para aproximar no mapa:</div>'+buttons+'</div>');
+            clusterInfo.open({anchor:marker,map:map.current});
+            window.google.maps.event.addListenerOnce(clusterInfo,'domready',()=>{
+              const root=document.querySelector('.gm-style-iw');
+              root?.querySelectorAll('[data-cluster-member]').forEach(button=>button.addEventListener('click',()=>{
+                const member=members[Number(button.getAttribute('data-cluster-member'))];
+                const coords=member?.geometry?.coordinates||[];
+                if(coords.length===2){
+                  clusterInfo.close();
+                  map.current.panTo({lat:Number(coords[1]),lng:Number(coords[0])});
+                  map.current.setZoom(18);
+                  setMessage((member.asset_type==='CEO'?'Caixa CEO ':'Elemento ')+(member.code||member.name||'')+' localizado. Clique no marcador individual para abrir as opções.');
+                }
+              }));
+            });
           });
           overlays.current.push(marker);
           continue;
