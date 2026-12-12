@@ -28,11 +28,11 @@ function FttxModule(){
     const center=form.latitude&&form.longitude?{lat:Number(form.latitude),lng:Number(form.longitude)}:{lat:-14.235,lng:-51.925};
     const map=new maps.Map(pickerMapEl.current,{center,zoom:form.latitude&&form.longitude?16:4,mapTypeControl:true,streetViewControl:false,fullscreenControl:true});
     pickerMap.current=map;
-    if(form.latitude&&form.longitude)pickerMarker.current=new maps.Marker({map,position:center,draggable:true});
+    if(form.latitude&&form.longitude)pickerMarker.current=new maps.Marker({map,position:center});
     clickListener=map.addListener('click',event=>{
      if(!event.latLng)return;
      const point={lat:event.latLng.lat(),lng:event.latLng.lng()};
-     if(!pickerMarker.current)pickerMarker.current=new maps.Marker({map,position:point,draggable:true});
+     if(!pickerMarker.current)pickerMarker.current=new maps.Marker({map,position:point});
      else pickerMarker.current.setPosition(point);
      setForm(old=>({...old,latitude:point.lat.toFixed(7),longitude:point.lng.toFixed(7)}));
      setPickerStatus('Coordenadas selecionadas no mapa. Clique em “Usar localização” para confirmar.');
@@ -52,7 +52,7 @@ function FttxModule(){
    if(!response.results?.length)throw new Error('Endereço não encontrado. Tente informar rua, número e cidade.');
    const place=response.results[0],point={lat:place.geometry.location.lat(),lng:place.geometry.location.lng()};
    pickerMap.current?.setCenter(point);pickerMap.current?.setZoom(17);
-   if(!pickerMarker.current)pickerMarker.current=new maps.Marker({map:pickerMap.current,position:point,draggable:true});
+   if(!pickerMarker.current)pickerMarker.current=new maps.Marker({map:pickerMap.current,position:point});
    else pickerMarker.current.setPosition(point);
    setForm(old=>({...old,latitude:point.lat.toFixed(7),longitude:point.lng.toFixed(7)}));
    setPickerStatus(place.formatted_address+' — confira o ponto no mapa antes de confirmar.');
@@ -65,7 +65,7 @@ function FttxModule(){
   navigator.geolocation.getCurrentPosition(position=>{
    const point={lat:position.coords.latitude,lng:position.coords.longitude};
    pickerMap.current?.setCenter(point);pickerMap.current?.setZoom(18);
-   if(!pickerMarker.current)pickerMarker.current=new window.google.maps.Marker({map:pickerMap.current,position:point,draggable:true});
+   if(!pickerMarker.current)pickerMarker.current=new window.google.maps.Marker({map:pickerMap.current,position:point});
    else pickerMarker.current.setPosition(point);
    setForm(old=>({...old,latitude:point.lat.toFixed(7),longitude:point.lng.toFixed(7)}));
    setPickerStatus('Localização do dispositivo encontrada. Confira o marcador no mapa.');
