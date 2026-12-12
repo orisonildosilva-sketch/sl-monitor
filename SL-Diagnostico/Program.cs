@@ -1,4 +1,8 @@
 using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -90,7 +94,7 @@ public sealed class MainForm : Form
 
     private void Write(string text)
     {
-        if (_log.InvokeRequired) { _log.Invoke(() => Write(text)); return; }
+        if (_log.InvokeRequired) { _log.Invoke(new Action(() => Write(text))); return; }
         _log.AppendText(text);
         _log.SelectionStart = _log.TextLength;
         _log.ScrollToCaret();
