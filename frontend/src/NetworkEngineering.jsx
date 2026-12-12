@@ -651,7 +651,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   async function saveAsset(){
     if(!geometry||!code.trim()||!name.trim()){setError('Informe código, nome e desenhe o elemento no mapa.');return;}
     setSaving(true);setError('');
-    const props={...tech, element_subtype:drawSubtype||undefined, route_color:kind==='FIBER_CABLE'?routeDrawColor:undefined, route_weight:kind==='FIBER_CABLE'?Number(routeDrawWeight):undefined, fiber_count:kind==='FIBER_CABLE'?Number(tech.fiber_count):undefined, cto_capacity:tech.cto_capacity?Number(tech.cto_capacity):undefined, cto_used:tech.cto_used?Number(tech.cto_used):undefined};
+    const props={...tech, element_subtype:drawSubtype||undefined, route_color:kind==='FIBER_CABLE'?routeDrawColor:undefined, route_weight:kind==='FIBER_CABLE'?Number(routeDrawWeight):undefined, fiber_count:['FIBER_CABLE','CEO','SUB'].includes(kind)?Number(tech.fiber_count||24):undefined, cto_capacity:tech.cto_capacity?Number(tech.cto_capacity):undefined, cto_used:tech.cto_used?Number(tech.cto_used):undefined};
     try{
       const r=await apiFetch(API+'/api/v1/network/engineering/assets',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,name,asset_type:kind,geometry,properties:props})});
       const data=await r.json();if(!r.ok)throw new Error(data.detail||'Falha ao salvar elemento.');
@@ -963,6 +963,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   <div className="sl-map-draw-form-body">
     <label>Código<input id="map-draw-code" value={code} onChange={e=>setCode(e.target.value)} placeholder="Ex.: FO-001"/></label>
     <label>Nome do elemento<input value={name} onChange={e=>setName(e.target.value)} placeholder="Nome do elemento"/></label>
+    {["CEO","SUB"].includes(kind)&&<label>Capacidade de fibras<select value={tech.fiber_count||24} onChange={e=>set("fiber_count",e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n} value={n}>{n} fibras</option>)}</select></label>}
     {kind==="FIBER_CABLE"&&<div className="sl-map-draw-form-row">
       <label>Fibras<select value={tech.fiber_count} onChange={e=>set("fiber_count",e.target.value)}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n} value={n}>{n}FO</option>)}</select></label>
       <label>Tipo de cabo<select value={tech.cable_type} onChange={e=>set("cable_type",e.target.value)}>{["ASU/ADSS","AS","ASU","Dielétrico","Figura 8","Subterrâneo","Drop"].map(v=><option key={v}>{v}</option>)}</select></label>
