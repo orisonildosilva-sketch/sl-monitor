@@ -921,13 +921,13 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     <button type="button" className={mapMode==="desenhar"&&kind==="PTP_LINK"?"active":""} disabled={!ready} onClick={()=>{setKind("PTP_LINK");startDraw("PTP_LINK");}}><Route size={17}/><span>Enlace PTP</span></button>
   </div>
   <details className="sl-map-more-tools"><summary>Mais elementos <ChevronDown size={14}/></summary><div className="sl-map-more-menu">
-    <button type="button" onClick={()=>{setKind("CEO");if(!/^CEO-\d+$/i.test(code.trim()))generateAssetCode("CEO");startDraw("CEO");}}><Box size={15}/> CEO</button>
-    <button type="button" onClick={()=>{setKind("SUB");startDraw("SUB");}}><Warehouse size={15}/> Caixa subterrânea</button>
-    <button type="button" onClick={()=>{setKind("DIO");setFiberTab("dios");setDioForm(old=>({...old,port_count:old.port_count||24,connector:old.connector||"SC/APC"}));startDraw("DIO");}}><Network size={15}/> DIO</button>
-    <button type="button" onClick={()=>{setKind("POP");startDraw("POP");}}><Server size={15}/> POP / datacenter</button>
-    <button type="button" onClick={()=>{setKind("MPLS_DEVICE");startDraw("MPLS_DEVICE");}}><Network size={15}/> Equipamento MPLS</button>
-    <button type="button" onClick={()=>{setDrawSubtype("POSTE");setKind("OTHER");startDraw("OTHER");}}><MapPin size={15}/> Poste</button>
-    <button type="button" onClick={()=>{setDrawSubtype("ONU");setKind("OTHER");startDraw("OTHER");}}><Server size={15}/> ONU</button>
+    <button type="button" onClick={e=>{e.currentTarget.closest("details").open=false;setDrawSubtype("");setKind("CEO");generateAssetCode("CEO");startDraw("CEO");}}><Box size={15}/> CEO</button>
+    <button type="button" onClick={e=>{e.currentTarget.closest("details").open=false;setDrawSubtype("");setKind("SUB");generateAssetCode("SUB");startDraw("SUB");}}><Warehouse size={15}/> Caixa subterrânea</button>
+    <button type="button" onClick={e=>{e.currentTarget.closest("details").open=false;setDrawSubtype("");setKind("DIO");generateAssetCode("DIO");setDioForm(old=>({...old,code:"",name:"",port_count:old.port_count||24,connector:old.connector||"SC/APC"}));startDraw("DIO");}}><Network size={15}/> DIO</button>
+    <button type="button" onClick={e=>{e.currentTarget.closest("details").open=false;setDrawSubtype("");setKind("POP");generateAssetCode("POP");startDraw("POP");}}><Server size={15}/> POP / datacenter</button>
+    <button type="button" onClick={e=>{e.currentTarget.closest("details").open=false;setDrawSubtype("");setKind("MPLS_DEVICE");generateAssetCode("MPLS_DEVICE");startDraw("MPLS_DEVICE");}}><Network size={15}/> Equipamento MPLS</button>
+    <button type="button" onClick={e=>{e.currentTarget.closest("details").open=false;setDrawSubtype("POSTE");setKind("OTHER");generateAssetCode("OTHER");startDraw("OTHER");}}><MapPin size={15}/> Poste</button>
+    <button type="button" onClick={e=>{e.currentTarget.closest("details").open=false;setDrawSubtype("ONU");setKind("OTHER");generateAssetCode("OTHER");startDraw("OTHER");}}><Server size={15}/> ONU</button>
   </div></details>
   {mapMode==="desenhar"&&kind==="FIBER_CABLE"&&<div className="sl-map-cable-settings">
     <label>Capacidade <select value={tech.fiber_count||24} onChange={e=>setTech(old=>({...old,fiber_count:Number(e.target.value)}))}>{[12,24,36,48,72,96,144,288].map(n=><option key={n} value={n}>{n}FO</option>)}</select></label>
@@ -939,7 +939,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
 <button type="button" title="Buscar elemento cadastrado" aria-label="Buscar elemento cadastrado" onClick={()=>setToolPanel("Buscar elemento")}><Search size={18}/></button>
 </div><div className="engineering-map" ref={mapRef}/>
 {mapFormOpen&&geometry&&(geometry.type==="LineString"||geometry.type==="Point")&&<div className="sl-map-draw-form" style={{left:mapFormPosition.left,top:mapFormPosition.top}} role="dialog" aria-label="Cadastrar fibra no mapa">
-  <header><div><b><MapPin size={16}/> Cadastro no mapa</b><small>{TYPES.find(t=>t[0]===kind)?.[1]||"Elemento"} · Preencha sem sair do mapa</small></div><button type="button" aria-label="Fechar formulário" onClick={()=>setMapFormOpen(false)}>×</button></header>
+  <header><div><b><MapPin size={16}/> Cadastro no mapa</b><small>{drawSubtype||TYPES.find(t=>t[0]===kind)?.[1]||"Elemento"} · Preencha sem sair do mapa</small></div><button type="button" aria-label="Fechar formulário" onClick={()=>setMapFormOpen(false)}>×</button></header>
   <div className="sl-map-draw-form-body">
     <label>Código<input id="map-draw-code" value={code} onChange={e=>setCode(e.target.value)} placeholder="Ex.: FO-001"/></label>
     <label>Nome do elemento<input value={name} onChange={e=>setName(e.target.value)} placeholder="Nome do elemento"/></label>
