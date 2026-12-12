@@ -1477,3 +1477,17 @@ tbody tr:hover{background:#f6f9fc}
  .map-legend{gap:8px;font-size:10px}
  .map-legend small{width:100%;margin-left:0}
 }
+
+
+/* Localizador geográfico do cadastro SL FTTx */
+.fttx-location-open{grid-column:1/-1;justify-self:start;min-height:44px}
+.fttx-map-modal{position:fixed;inset:0;z-index:10000;background:rgba(5,16,32,.76);display:grid;place-items:center;padding:20px}
+.fttx-map-dialog{width:min(100%,1050px);max-height:94vh;overflow:auto;background:var(--panel,#fff);color:var(--text,#172033);border:1px solid rgba(100,116,139,.28);border-radius:18px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.35)}
+.fttx-map-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+.fttx-map-modal-head h3{margin:0 0 5px}.fttx-map-modal-head p{margin:0;color:var(--muted,#64748b)}
+.fttx-map-search{display:grid;grid-template-columns:minmax(220px,1fr) auto auto;gap:9px;margin-bottom:12px}
+.fttx-map-search input{min-width:0;border:1px solid #cbd5e1;border-radius:9px;padding:12px;font:inherit}
+.fttx-picker-map{width:100%;height:min(54vh,520px);min-height:300px;border-radius:12px;background:#e2e8f0;overflow:hidden}
+.fttx-map-coordinates{display:flex;gap:24px;flex-wrap:wrap;padding:12px 2px;color:var(--text,#172033);font-variant-numeric:tabular-nums}
+.fttx-map-modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+@media(max-width:700px){.fttx-map-modal{padding:8px}.fttx-map-dialog{padding:13px;max-height:98vh}.fttx-map-search{grid-template-columns:1fr}.fttx-picker-map{height:48vh;min-height:260px}.fttx-map-modal-head{align-items:center}}
