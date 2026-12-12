@@ -1572,24 +1572,3 @@ tbody tr:hover{background:#f6f9fc}
 .sl-map-draw-save{background:#1769aa;border-color:#1769aa!important;color:#fff}
 .sl-map-draw-save:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:700px){@media(max-width:600px){.sl-map-draw-form{width:min(390px,calc(100% - 16px));max-height:calc(100% - 92px)}}.sl-map-draw-form-row{grid-template-columns:1fr 1fr}}
-
-
-/* Toolbar lateral esquerda: libera os controles do Street View no mapa */
-@media(min-width:901px){
-  .engineering-map-area>.sl-map-toolbar{
-    top:64px!important;left:12px!important;right:auto!important;
-    width:max-content!important;max-width:min(270px,calc(100% - 24px))!important;
-    max-height:calc(100% - 112px)!important;overflow-y:auto!important;
-    display:flex!important;flex-direction:column!important;align-items:stretch!important;
-    flex-wrap:nowrap!important;gap:7px!important;padding:8px!important;
-  }
-  .engineering-map-area>.sl-map-toolbar .sl-map-mode-group{
-    display:flex!important;flex-direction:column!important;align-items:stretch!important;flex-wrap:nowrap!important;width:100%!important;
-  }
-  .engineering-map-area>.sl-map-toolbar .sl-map-mode-group button,
-  .engineering-map-area>.sl-map-toolbar .sl-map-more-tools summary{width:100%!important;justify-content:flex-start!important}
-  .engineering-map-area>.sl-map-toolbar .sl-map-more-tools{width:100%!important}
-  .engineering-map-area>.sl-map-toolbar .sl-map-more-menu{left:calc(100% + 6px)!important;top:0!important;right:auto!important}
-  .engineering-map-area>.sl-map-toolbar .sl-map-cable-settings,
-  .engineering-map-area>.sl-map-toolbar .sl-map-draw-actions{display:flex!important;flex-direction:column!important;align-items:stretch!important;width:100%!important}
-}
