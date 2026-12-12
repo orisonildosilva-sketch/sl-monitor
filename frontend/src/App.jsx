@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import packageInfo from '../package.json';
 import { apiFetch } from './api.js';
 import NetworkEngineering from './NetworkEngineering.jsx';
 import Wiki from './Wiki.jsx';
@@ -1685,7 +1686,7 @@ export default function App() {
         <div className="table-foot"><span>Exibindo {filteredHosts.length} equipamentos</span><span>Fonte: Zabbix {summary?.source_version || '4.4.10'} via conector local</span></div>
       </section>
       </>}
-      <footer><Clock3 size={13}/> SL MONITOR <span>•</span> SEM LIMITE TELECOM <span>•</span> {summary?.environment?.toUpperCase() || 'DESENVOLVIMENTO'} <span className="spacer"/> Inventário sincronizado pelo conector local</footer>
+      <footer><Clock3 size={13}/> SL MONITOR <span>•</span> v{packageInfo.version} <span>•</span> SEM LIMITE TELECOM <span>•</span> {summary?.environment?.toUpperCase() || 'DESENVOLVIMENTO'} <span className="spacer"/> Inventário sincronizado pelo conector local</footer>
     </main>
   </div>;
 }
