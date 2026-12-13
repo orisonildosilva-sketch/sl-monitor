@@ -69,6 +69,36 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   const [visibleLayers,setVisibleLayers]=useState({POP:true,MPLS_DEVICE:true,DIO:true,CEO:true,SUB:true,FIBER_CABLE:true,PTP_LINK:true,RADIO:false,OTHER:true});
   const [projectSearch,setProjectSearch]=useState(''), [favoriteView,setFavoriteView]=useState('all'), [filtersOpen,setFiltersOpen]=useState(false), [drawCount,setDrawCount]=useState(0);
   const [mapFormOpen,setMapFormOpen]=useState(false), [mapFormPosition,setMapFormPosition]=useState({left:0,top:0});
+  const [toolbarPosition,setToolbarPosition]=useState(()=>{try{return JSON.parse(localStorage.getItem('sl-map-toolbar-position'))||{left:180,top:12};}catch{return {left:180,top:12};}});
+  const toolbarDrag=useRef(null);
+  useEffect(()=>{try{localStorage.setItem('sl-map-toolbar-position',JSON.stringify(toolbarPosition));}catch{}},[toolbarPosition]);
+  useEffect(()=>{
+    const move=(event)=>{
+      if(!toolbarDrag.current)return;
+      const area=document.querySelector('.engineering-map-area');
+      if(!area)return;
+      const rect=area.getBoundingClientRect(), bar=toolbarDrag.current.bar;
+      const width=bar?.offsetWidth||420,height=bar?.offsetHeight||48;
+      setToolbarPosition({
+        left:Math.max(8,Math.min(rect.width-width-8,event.clientX-rect.left-toolbarDrag.current.offsetX)),
+        top:Math.max(8,Math.min(rect.height-height-8,event.clientY-rect.top-toolbarDrag.current.offsetY))
+      });
+    };
+    const stop=()=>{toolbarDrag.current=null;};
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',stop);
+    window.addEventListener('pointercancel',stop);
+    return()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',stop);window.removeEventListener('pointercancel',stop);};
+  },[]);
+  const beginToolbarDrag=(event)=>{
+    if(event.button!==0)return;
+    const bar=event.currentTarget.closest('.sl-map-toolbar');
+    if(!bar)return;
+    const rect=bar.getBoundingClientRect();
+    toolbarDrag.current={bar,offsetX:event.clientX-rect.left,offsetY:event.clientY-rect.top};
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
+  };
   const [kind,setKind]=useState('FIBER_CABLE'), [code,setCode]=useState(''), [name,setName]=useState('');
   const [drawSubtype,setDrawSubtype]=useState('');
   const [tech,setTech]=useState(emptyTech), [geometry,setGeometry]=useState(null), [file,setFile]=useState(null);
@@ -1055,7 +1085,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
         <div className="engineering-menu-subitems">{group.items.map(([label,target,tab],index)=><button key={label+index} type="button" title={label} onClick={()=>{if(tab)setFiberTab(tab);document.querySelector(target)?.scrollIntoView({behavior:'smooth',block:'start'});}}>{label}</button>)}</div>
       </details>)}
     </nav>
-    <div className="engineering-workspace"><button type="button" className="mobile-engineering-menu" aria-expanded={filtersOpen} aria-controls="engineering-layer-drawer" onClick={()=>{setFiltersOpen(v=>{const next=!v;setMobileMenuOpen(next);return next;});}}>{filtersOpen?<X size={19}/>:<Menu size={19}/>} {filtersOpen?"Fechar camadas":"Camadas e filtros"}</button><aside className="engineering-filter-rail"><button title="Abrir ou fechar camadas e filtros" aria-label="Abrir ou fechar camadas e filtros" onClick={()=>setFiltersOpen(v=>{const next=!v;setMobileMenuOpen(next);return next;})}>☷</button><button title="Mapa">◎</button><button title="Inventário" onClick={()=>document.getElementById('engineering-records')?.scrollIntoView({behavior:'smooth'})}>▦</button><button title="Ferramentas" onClick={()=>document.getElementById('engineering-tools')?.scrollIntoView({behavior:'smooth'})}>⚒</button></aside>{filtersOpen&&<aside id="engineering-layer-drawer" className={"engineering-filters"+(filtersOpen?" mobile-open":"")}><header><b>Camadas e filtros</b><button onClick={()=>{setFiltersOpen(false);setMobileMenuOpen(false);}}>‹</button></header><label>Projetos<input value={projectSearch} onChange={e=>setProjectSearch(e.target.value)} placeholder="Buscar projeto..."/></label><label>Visões favoritas<select value={favoriteView} onChange={e=>applyFavorite(e.target.value)}><option value="all">Visão geral</option><option value="ptp">Ponto a ponto</option><option value="sites">Sites e POPs</option></select></label><div className="engineering-layer-list">{layerItems.map(([label,type,icon])=><label className="engineering-layer" key={label}><span className="engineering-layer-icon">{icon}</span><span>{label}</span><input aria-label={'Exibir '+label} type="checkbox" checked={visibleLayers[type]!==false} onChange={()=>toggleLayer(type)}/></label>)}</div><div className="engineering-layer-list"><label className="engineering-layer"><span className="engineering-layer-icon">━</span><span>Linhas de referência KMZ ({referenceLines.length})</span><input type="checkbox" checked={showReferenceLines} onChange={e=>setShowReferenceLines(e.target.checked)}/></label></div></aside>}<div className="engineering-map-area"><div className="sl-map-toolbar" role="toolbar" aria-label="Ferramentas principais do mapa">
+    <div className="engineering-workspace"><button type="button" className="mobile-engineering-menu" aria-expanded={filtersOpen} aria-controls="engineering-layer-drawer" onClick={()=>{setFiltersOpen(v=>{const next=!v;setMobileMenuOpen(next);return next;});}}>{filtersOpen?<X size={19}/>:<Menu size={19}/>} {filtersOpen?"Fechar camadas":"Camadas e filtros"}</button><aside className="engineering-filter-rail"><button title="Abrir ou fechar camadas e filtros" aria-label="Abrir ou fechar camadas e filtros" onClick={()=>setFiltersOpen(v=>{const next=!v;setMobileMenuOpen(next);return next;})}>☷</button><button title="Mapa">◎</button><button title="Inventário" onClick={()=>document.getElementById('engineering-records')?.scrollIntoView({behavior:'smooth'})}>▦</button><button title="Ferramentas" onClick={()=>document.getElementById('engineering-tools')?.scrollIntoView({behavior:'smooth'})}>⚒</button></aside>{filtersOpen&&<aside id="engineering-layer-drawer" className={"engineering-filters"+(filtersOpen?" mobile-open":"")}><header><b>Camadas e filtros</b><button onClick={()=>{setFiltersOpen(false);setMobileMenuOpen(false);}}>‹</button></header><label>Projetos<input value={projectSearch} onChange={e=>setProjectSearch(e.target.value)} placeholder="Buscar projeto..."/></label><label>Visões favoritas<select value={favoriteView} onChange={e=>applyFavorite(e.target.value)}><option value="all">Visão geral</option><option value="ptp">Ponto a ponto</option><option value="sites">Sites e POPs</option></select></label><div className="engineering-layer-list">{layerItems.map(([label,type,icon])=><label className="engineering-layer" key={label}><span className="engineering-layer-icon">{icon}</span><span>{label}</span><input aria-label={'Exibir '+label} type="checkbox" checked={visibleLayers[type]!==false} onChange={()=>toggleLayer(type)}/></label>)}</div><div className="engineering-layer-list"><label className="engineering-layer"><span className="engineering-layer-icon">━</span><span>Linhas de referência KMZ ({referenceLines.length})</span><input type="checkbox" checked={showReferenceLines} onChange={e=>setShowReferenceLines(e.target.checked)}/></label></div></aside>}<div className="engineering-map-area"><div className="sl-map-toolbar" role="toolbar" aria-label="Ferramentas principais do mapa" style={{position:"absolute",left:toolbarPosition.left,top:toolbarPosition.top,bottom:"auto",right:"auto",zIndex:50,touchAction:"none"}}><button type="button" className="sl-map-toolbar-grip" title="Arraste para mover a barra" aria-label="Mover barra de ferramentas" onPointerDown={beginToolbarDrag} style={{cursor:"move",touchAction:"none",padding:"8px 10px",border:0,borderRight:"1px solid #cbd5e1",background:"transparent",color:"#64748b",fontSize:18}}>⠿</button>
   <div className="sl-map-mode-group">
     <button type="button" className={mapMode==="visualizar"?"active":""} onClick={()=>{stopDraw();setMapMode("visualizar");setMessage("Modo de visualização ativado.");}}><MousePointer2 size={17}/> <span>Selecionar</span></button>
     <button type="button" className={mapMode==="editar"?"active":""} onClick={()=>{stopDraw();cancelMapEdit();setMapMode("editar");setMessage("Clique em um cabo para editar o traçado.");}}><span className="sl-toolbar-pencil">✎</span><span>Editar</span></button>
