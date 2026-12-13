@@ -440,7 +440,7 @@ def update_asset(asset_id: str, data: AssetUpdate):
         try:
             row = conn.execute("""UPDATE network_map_assets
                 SET code=%s, name=%s,
-                    properties=CASE WHEN %s IS NULL THEN properties ELSE COALESCE(properties,'{}'::jsonb) || %s::jsonb END,
+                    properties=CASE WHEN %s::jsonb IS NULL THEN properties ELSE COALESCE(properties,'{}'::jsonb) || %s::jsonb END,
                     updated_at=now()
                 WHERE id=%s
                 RETURNING id,code,name,asset_type,properties,
