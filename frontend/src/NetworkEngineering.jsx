@@ -20,7 +20,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   // Ajustes de renderização restritos ao Firefox; os demais navegadores mantêm o comportamento atual.
   const isFirefox = typeof navigator !== 'undefined' && /firefox/i.test(navigator.userAgent);
   const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), referenceOverlays=useRef([]), renderFrame=useRef(null), drawListener=useRef(null), drawFinishListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null), pointPreview=useRef(null);
-  const mapWheelCleanup=useRef(null), mapViewportCleanup=useRef(null);
+  const mapWheelCleanup=useRef(null), mapViewportCleanup=useRef(null), renderVersion=useRef(0), mapInteractionActive=useRef(false);
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState(''), [mapNotice,setMapNotice]=useState('');
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
   const [selectedEdit,setSelectedEdit]=useState(null);
@@ -48,6 +48,8 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   const [tracingRoute,setTracingRoute]=useState(false);
   const [topologyForm,setTopologyForm]=useState({code:'',name:'',connection_type:'FIBER',from_asset_id:'',from_port:'',from_fiber:'',to_asset_id:'',to_port:'',to_fiber:'',cable_asset_id:'',fiber_cable_id:'',validation_status:'PENDING',notes:''});
   const [opticalLinks,setOpticalLinks]=useState([]), [fiberMonitorStatuses,setFiberMonitorStatuses]=useState([]), [fiberAlerts,setFiberAlerts]=useState([]);
+  // O mapa só precisa ser redesenhado quando o estado operacional muda, não a cada nova leitura de RX/TX.
+  const fiberMapStatusKey=JSON.stringify(fiberMonitorStatuses.map(item=>[item.asset_id,item.status]));
   const [monitorForm,setMonitorForm]=useState({link_id:'',asset_id:'',rx_itemid_a:'',rx_itemid_b:'',tx_itemid_a:'',tx_itemid_b:'',temperature_itemid_a:'',temperature_itemid_b:'',voltage_itemid_a:'',voltage_itemid_b:'',bias_current_itemid_a:'',bias_current_itemid_b:'',degraded_threshold_a:'',critical_threshold_a:'',degraded_threshold_b:'',critical_threshold_b:''});
   const [opticalTelemetry,setOpticalTelemetry]=useState({items:[],connected:false,notice:''});
   const [opticalSearch,setOpticalSearch]=useState('');
@@ -105,6 +107,8 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   }
 
   function renderAssets(items){
+    if(mapInteractionActive.current)return;
+    const activeRenderVersion=++renderVersion.current;
     if(renderFrame.current!==null){window.cancelAnimationFrame(renderFrame.current);renderFrame.current=null;}
     overlays.current.forEach(o=>o.setMap(null)); overlays.current=[];
     const statusByAsset=new Map(fiberMonitorStatuses.map(x=>[x.asset_id,x]));
@@ -171,6 +175,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     }
     let index=0;
     const drawBatch=()=>{
+      if(activeRenderVersion!==renderVersion.current||mapInteractionActive.current){renderFrame.current=null;return;}
       const stop=Math.min(index+16,queue.length);
       for(;index<stop;index++){
         const item=queue[index], g=item.geometry, props=item.properties||{};
@@ -549,12 +554,22 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     };
     start(); return()=>{cancelled=true;streetViewRightClickListener?.remove();mapWheelCleanup.current?.();mapWheelCleanup.current=null;mapViewportCleanup.current?.();mapViewportCleanup.current=null;if(window.gm_authFailure===authFailure)delete window.gm_authFailure;};
   },[]);
+  const mapInteractionActiveNow=ceoConfigOverlay||mapMode!=='visualizar'||Boolean(selectedEdit)||Boolean(geometry)||drawPath.current.length>0||mapFormOpen||Boolean(editingAsset);
+  useEffect(()=>{
+    mapInteractionActive.current=mapInteractionActiveNow;
+    if(mapInteractionActiveNow){
+      // Invalida qualquer lote de desenho que tenha começado antes da interação do usuário.
+      renderVersion.current++;
+      if(renderFrame.current!==null){window.cancelAnimationFrame(renderFrame.current);renderFrame.current=null;}
+    }
+  },[mapInteractionActiveNow]);
+
   useEffect(()=>{
     // Não recria os overlays enquanto o usuário estiver desenhando, editando ou preenchendo um novo elemento.
     // A consulta automática de status óptico (30s) não pode interromper uma edição em andamento.
-    const editingInProgress = ceoConfigOverlayRef.current || mapMode !== 'visualizar' || Boolean(selectedEdit) || Boolean(geometry) || drawPath.current.length > 0;
+    const editingInProgress = ceoConfigOverlayRef.current || mapMode !== 'visualizar' || Boolean(selectedEdit) || Boolean(geometry) || drawPath.current.length > 0 || mapFormOpen || Boolean(editingAsset);
     if(ready && window.google?.maps && !editingInProgress) renderAssets(assets);
-  },[assets,fiberMonitorStatuses,ready,visibleLayers,mapMode,selectedEdit,geometry,ceoConfigOverlay]);
+  },[assets,fiberMapStatusKey,ready,visibleLayers,mapMode,selectedEdit,geometry,ceoConfigOverlay,mapFormOpen,editingAsset]);
   useEffect(()=>{
     if(!ready||!map.current)return;
     let idleRenderTimer=null;
@@ -566,7 +581,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
       idleRenderTimer=window.setTimeout(()=>renderAssets(assets),isFirefox?320:220);
     });
     return()=>{listener.remove();if(idleRenderTimer)window.clearTimeout(idleRenderTimer);};
-  },[assets,fiberMonitorStatuses,ready,visibleLayers,mapMode,selectedEdit,geometry,ceoConfigOverlay]);
+  },[assets,fiberMapStatusKey,ready,visibleLayers,mapMode,selectedEdit,geometry,ceoConfigOverlay,mapFormOpen,editingAsset]);
   useEffect(()=>{if(ready&&window.google?.maps)renderReferenceLines();},[ready,referenceLines,showReferenceLines]);
 
   function cancelMapEdit(){
