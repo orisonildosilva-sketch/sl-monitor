@@ -17,6 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.zabbix import ZabbixClient, ZabbixError
 from app.network import router as network_router
 from app.network_engineering import router as engineering_router
+from app.radio import router as radio_router
 from app.db import apply_network_schema, connection
 from app.auth import router as auth_router, user_from_token, bootstrap_admin
 from psycopg.types.json import Jsonb
@@ -30,6 +31,7 @@ app.add_middleware(CORSMiddleware, allow_origins=[origin.strip() for origin in o
 app.include_router(auth_router)
 app.include_router(network_router)
 app.include_router(engineering_router)
+app.include_router(radio_router)
 
 
 @app.middleware("http")
