@@ -1,0 +1,86 @@
+name: sl-monitor-prod
+
+services:
+  db:
+    image: postgis/postgis:16-3.5
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-slmonitor}
+      POSTGRES_USER: ${POSTGRES_USER:-slmonitor}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-slmonitor} -d ${POSTGRES_DB:-slmonitor}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks: [slm-internal]
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ../Dockerfile.backend
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-slmonitor}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-slmonitor}
+      SLM_AUTH_SECRET: ${SLM_AUTH_SECRET:?Defina SLM_AUTH_SECRET no .env}
+      SLM_ADMIN_USERNAME: ${SLM_ADMIN_USERNAME:?Defina SLM_ADMIN_USERNAME no .env}
+      SLM_ADMIN_PASSWORD: ${SLM_ADMIN_PASSWORD:?Defina SLM_ADMIN_PASSWORD no .env}
+      CONNECTOR_SHARED_SECRET: ${CONNECTOR_SHARED_SECRET:?Defina CONNECTOR_SHARED_SECRET no .env}
+      FRONTEND_ORIGIN: https://${DOMAIN:?Defina DOMAIN no .env}
+      ZABBIX_URL: ""
+      ZABBIX_USERNAME: ""
+      ZABBIX_PASSWORD: ""
+      ZABBIX_VERIFY_TLS: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks: [slm-internal]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks: [slm-internal]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Defina DOMAIN no .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+    networks: [slm-internal]
+
+networks:
+  slm-internal:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:
