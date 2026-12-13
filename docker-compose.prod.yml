@@ -2,7 +2,7 @@ name: sl-monitor-prod
 
 services:
   db:
-    image: postgis/postgis:16-3.5
+    image: postgis/postgis:16-3.7
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-slmonitor}
