@@ -1577,3 +1577,17 @@ tbody tr:hover{background:#f6f9fc}
 /* Ajuste fino: desloca os controles inferiores do mapa 5 cm para a esquerda */
 .engineering-map-actions{right:204px!important;left:auto!important;bottom:14px!important}
 @media(max-width:700px){.engineering-map-actions{right:12px!important;bottom:64px!important}}
+
+
+/* Configuração de CEO aberta em sobreposição, sem sair do mapa */
+.ceo-config-overlay-open{
+  position:fixed!important;z-index:10050!important;left:50%!important;top:50%!important;
+  transform:translate(-50%,-50%);width:min(1120px,calc(100vw - 32px))!important;
+  max-height:calc(100vh - 36px)!important;overflow:auto!important;margin:0!important;
+  background:#fff!important;color:#17324d!important;border:1px solid #b8cadb!important;
+  border-radius:14px!important;padding:20px!important;
+  box-shadow:0 0 0 100vmax rgba(5,16,32,.62),0 24px 80px rgba(0,0,0,.38)!important;
+}
+.ceo-config-overlay-open>h3{position:sticky;top:-20px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:14px;background:#fff;padding:8px 0 14px}
+.ceo-config-close{flex:0 0 auto;min-height:36px;padding:7px 12px;border:1px solid #cbd9e6;border-radius:8px;background:#f5f9fd;color:#234866;font-weight:750;cursor:pointer}
+@media(max-width:650px){.ceo-config-overlay-open{width:calc(100vw - 12px)!important;max-height:calc(100vh - 12px)!important;padding:12px!important}.ceo-config-overlay-open>h3{top:-12px;font-size:14px;flex-wrap:wrap}.ceo-config-close{min-height:32px}}
