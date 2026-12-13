@@ -9,7 +9,7 @@ import { loadGoogleMaps } from './googleMapsLoader.js';
 import { MAP_PROVIDERS, getMapSettings, saveMapSettings, getProviderTile, applyGoogleBaseMap } from './mapProviders.js';
 import { Activity, Cable, Server, ShieldCheck, AlertTriangle, RadioTower, RefreshCw, Wifi, Search, ChevronDown, Router, Network, Clock3, Menu, X, BookOpen, MapPin, Database, Download, LockKeyhole, Upload, History, ShieldAlert, CheckCircle2, FileCheck2, Boxes } from 'lucide-react';
 
-const API = (import.meta.env.VITE_API_URL || 'https://sl-monitor-development.up.railway.app').replace(/\/$/, '');
+const API = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 
 function FttxModule(){
@@ -1660,7 +1660,7 @@ export default function App() {
           <div className="info-row"><span>Versão da origem</span><b>{summary?.source_version||zabbix?.expected_version||'—'}</b></div>
           <div className="info-row"><span>Última atualização</span><b>{updated?updated.toLocaleTimeString('pt-BR'):'Aguardando'}</b></div>
           <div className="info-row"><span>Próxima consulta</span><b>Automática • 60 segundos</b></div>
-          <div className="info-row"><span>Ambiente</span><b>DEV</b></div>
+          <div className="info-row"><span>Ambiente</span><b>{String(summary?.environment || "development").toUpperCase()}</b></div>
         </div>
       </section>
       <section className="panel" style={{marginBottom:18}}>
