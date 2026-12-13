@@ -18,7 +18,7 @@
 ## Arquivos de implantação
 
 - `docker-compose.prod.yml`
-- `Dockerfile.backend`
+- `backend/Dockerfile`
 - `frontend/Dockerfile` e `frontend/nginx.conf`
 - `deploy/Caddyfile`
 - `.env.production.example`
