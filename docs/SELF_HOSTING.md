@@ -2,7 +2,7 @@
 
 **Destino:** VM `SL-MONITOR-PROD` no VMware ESXi/vCenter.  
 **Branch de referência:** `develop` durante preparação e validação.  
-**Stack:** Debian 12 amd64, Docker Engine/Compose, React/Vite, FastAPI, PostgreSQL 16 + PostGIS, Nginx e Caddy.
+**Stack:** Debian 12 amd64, Docker Engine/Compose, React/Vite, FastAPI, PostgreSQL 16 + PostGIS 3.7, Nginx e Caddy.
 
 > Este pacote prepara a implantação. Não significa que a VM foi criada, que os containers foram iniciados, que o DNS foi alterado ou que a aplicação foi validada em produção.
 
@@ -104,7 +104,7 @@ curl -fsS https://SEU_DOMINIO/health
 curl -fsS https://SEU_DOMINIO/api/v1/auth/status
 ```
 
-Abrir `https://SEU_DOMINIO/docs` apenas pela rede administrativa/VPN. Recomenda-se restringir documentação OpenAPI em produção após a validação inicial.
+A documentação interativa OpenAPI (`/docs` e `/openapi.json`) retorna 404 no domínio público por segurança. Para consulta administrativa temporária, habilite o proxy dessas rotas somente em uma janela controlada e restrinja o acesso por VPN/firewall; depois reverta a alteração.
 
 ## 5. Conector Zabbix
 
