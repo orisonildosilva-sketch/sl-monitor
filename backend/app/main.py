@@ -150,7 +150,7 @@ def dashboard_summary():
         except Exception as exc:
             logger.exception("Falha ao consultar indicadores do dashboard: %s", type(exc).__name__)
             database_status = "ERROR"
-    return {"environment": "development", "source_connected": bool(report),
+    return {"environment": os.getenv("APP_ENV", "development"), "source_connected": bool(report),
             "source_version": report.get("zabbix_version", "unknown"), "hosts_total": len(hosts),
             "hosts_enabled": enabled_hosts, "interfaces_available": available_interfaces,
             "interfaces_unavailable": unavailable_interfaces,
