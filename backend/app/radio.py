@@ -2,6 +2,9 @@
 from __future__ import annotations
 import ipaddress
 import logging
+import ipaddress
+from decimal import Decimal
+from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query
@@ -80,18 +83,28 @@ class IntegrationIn(BaseModel):
     client_id: str | None = None
     enabled: bool = False
 
+def _clean(value):
+    if isinstance(value,(UUID,Decimal,ipaddress.IPv4Address,ipaddress.IPv6Address)):
+        return str(value)
+    if isinstance(value,(datetime,date)):
+        return value.isoformat()
+    if isinstance(value,dict):
+        return {k:_clean(v) for k,v in value.items()}
+    if isinstance(value,(list,tuple)):
+        return [_clean(v) for v in value]
+    return value
+
 def _rows(query,params=()):
     with connection() as conn:
-        return [dict(r) for r in conn.execute(query,params).fetchall()]
+        return [_clean(dict(r)) for r in conn.execute(query,params).fetchall()]
 
 def _one(query,params=()):
     with connection() as conn:
         row=conn.execute(query,params).fetchone()
-        return dict(row) if row else None
+        return _clean(dict(row)) if row else None
 
 def _json(row):
-    if not row: return row
-    return {k:(str(v) if isinstance(v,UUID) else v) for k,v in row.items()}
+    return _clean(row)
 
 @router.get("/dashboard")
 def dashboard():
