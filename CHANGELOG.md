@@ -1,3 +1,10 @@
+## Preparação de hospedagem própria — 13/12/2026
+- Adicionada configuração inicial de implantação própria para VM Debian 12 amd64: Docker Compose, PostgreSQL 16 + PostGIS, API FastAPI, frontend React/Nginx e Caddy para HTTPS.
+- Adicionados arquivos Docker para backend e frontend, proxy interno de API, modelo de variáveis de produção sem segredos reais e script de backup lógico do PostgreSQL.
+- Frontend passa a usar o mesmo domínio para chamadas à API quando VITE_API_URL não é informado; ambiente exibido no dashboard passa a vir de APP_ENV.
+- Documentação operacional em docs/SELF_HOSTING.md, incluindo preparação da VM, instalação Docker, DNS, TLS, conector e restauração.
+- Preparação registrada somente em develop. Build, execução em VM, integração, migração de dados e publicação em produção ainda não foram validados.
+
 ## 1.5.3 — 12/12/2026 — Editor inicial de caixas no SL FTTx
 - Adicionada a aba **Editor de caixas** para selecionar CTOs e CEOs já cadastradas no inventário geográfico.
 - Criada documentação visual de bandejas com 12, 24, 36 ou 48 posições, identificadores de fibra de entrada/saída e estado declarado por posição.
