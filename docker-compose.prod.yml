@@ -22,7 +22,7 @@ services:
   backend:
     build:
       context: ./backend
-      dockerfile: ../Dockerfile.backend
+      dockerfile: Dockerfile
     restart: unless-stopped
     environment:
       APP_ENV: production
@@ -64,6 +64,7 @@ services:
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN:?Defina DOMAIN no .env}
+      ACME_EMAIL: ${ACME_EMAIL:?Defina ACME_EMAIL no .env}
     ports:
       - "80:80"
       - "443:443"
