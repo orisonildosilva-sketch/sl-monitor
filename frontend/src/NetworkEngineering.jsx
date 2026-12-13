@@ -566,9 +566,11 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   useEffect(()=>{
     mapInteractionActive.current=mapInteractionActiveNow;
     if(mapInteractionActiveNow){
-      // Invalida qualquer lote de desenho que tenha começado antes da interação do usuário.
+      // Invalida o lote anterior e remove apenas a camada provisória; a camada visível é preservada.
       renderVersion.current++;
       if(renderFrame.current!==null){window.cancelAnimationFrame(renderFrame.current);renderFrame.current=null;}
+      pendingOverlays.current.forEach(o=>o.setMap(null));
+      pendingOverlays.current=[];
     }
   },[mapInteractionActiveNow]);
 
