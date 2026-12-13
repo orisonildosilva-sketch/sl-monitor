@@ -19,7 +19,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   const googleKey=mapSettings.keys.google||KEY;
   // Ajustes de renderização restritos ao Firefox; os demais navegadores mantêm o comportamento atual.
   const isFirefox = typeof navigator !== 'undefined' && /firefox/i.test(navigator.userAgent);
-  const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), referenceOverlays=useRef([]), renderFrame=useRef(null), drawListener=useRef(null), drawFinishListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null), pointPreview=useRef(null);
+  const mapRef=useRef(null), map=useRef(null), manager=useRef(null), overlays=useRef([]), referenceOverlays=useRef([]), renderFrame=useRef(null), pendingOverlays=useRef([]), drawListener=useRef(null), drawFinishListener=useRef(null), drawPath=useRef([]), previewLine=useRef(null), pointPreview=useRef(null);
   const mapWheelCleanup=useRef(null), mapViewportCleanup=useRef(null), renderVersion=useRef(0), mapInteractionActive=useRef(false);
   const [ready,setReady]=useState(false), [error,setError]=useState(''), [message,setMessage]=useState(''), [mapNotice,setMapNotice]=useState('');
   const [menuSection,setMenuSection]=useState('Elementos'),[mapMode,setMapMode]=useState('visualizar'),[toolPanel,setToolPanel]=useState('');
@@ -110,7 +110,9 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     if(mapInteractionActive.current)return;
     const activeRenderVersion=++renderVersion.current;
     if(renderFrame.current!==null){window.cancelAnimationFrame(renderFrame.current);renderFrame.current=null;}
-    overlays.current.forEach(o=>o.setMap(null)); overlays.current=[];
+    // Mantém os overlays atuais visíveis enquanto prepara a próxima camada, sem piscar o mapa.
+    pendingOverlays.current.forEach(o=>o.setMap(null)); pendingOverlays.current=[];
+    const nextOverlays=pendingOverlays.current;
     const statusByAsset=new Map(fiberMonitorStatuses.map(x=>[x.asset_id,x]));
     const statusColors={UP:'#159957',DEGRADED:'#e0a000',DOWN:'#dc3545',UNKNOWN:'#8b929a',MAINTENANCE:'#2563eb'};
     const zoneFolder=(item)=>String(item?.properties?.original_folder||item?.properties?.classification||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -175,7 +177,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     }
     let index=0;
     const drawBatch=()=>{
-      if(activeRenderVersion!==renderVersion.current||mapInteractionActive.current){renderFrame.current=null;return;}
+      if(activeRenderVersion!==renderVersion.current||mapInteractionActive.current){nextOverlays.forEach(o=>o.setMap(null));pendingOverlays.current=[];renderFrame.current=null;return;}
       const stop=Math.min(index+16,queue.length);
       for(;index<stop;index++){
         const item=queue[index], g=item.geometry, props=item.properties||{};
@@ -216,7 +218,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
               }));
             });
           });
-          overlays.current.push(marker);
+          nextOverlays.push(marker);
           continue;
         }
         if(g.type==='Point'){
@@ -315,7 +317,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
               });
             });
           }
-          overlays.current.push(marker);
+          nextOverlays.push(marker);
         }else if(g.type==='LineString'){
           // Simplifica apenas a geometria exibida no mapa; o traçado original permanece intacto no cadastro.
           const rawPath=g.coordinates||[];
@@ -441,15 +443,21 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
             });
             line.addListener('rightclick',openFiberActions);
           }
-          overlays.current.push(line);
+          nextOverlays.push(line);
           (Array.isArray(props.ruptures)?props.ruptures:[]).forEach(rupture=>{
             const marker=new window.google.maps.Marker({map:map.current,position:{lat:Number(rupture.latitude),lng:Number(rupture.longitude)},title:'Rompimento: '+item.code,icon:{path:window.google.maps.SymbolPath.CIRCLE,scale:8,fillColor:'#dc2626',fillOpacity:1,strokeColor:'#fff',strokeWeight:2},zIndex:1200});
-            overlays.current.push(marker);
+            nextOverlays.push(marker);
           });
         }
       }
       if(index<queue.length) renderFrame.current=window.requestAnimationFrame(drawBatch);
-      else renderFrame.current=null;
+      else {
+        // Troca atômica: só remove a camada antiga depois que a nova estiver completa.
+        overlays.current.forEach(o=>o.setMap(null));
+        overlays.current=nextOverlays;
+        pendingOverlays.current=[];
+        renderFrame.current=null;
+      }
     };
     renderFrame.current=window.requestAnimationFrame(drawBatch);
   }
