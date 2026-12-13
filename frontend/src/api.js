@@ -1,5 +1,3 @@
-const API = (import.meta.env.VITE_API_URL || 'https://sl-monitor-development.up.railway.app').replace(/\/$/, '');
-
 export async function apiFetch(input, options = {}) {
   const headers = new Headers(options.headers || {});
   const token = sessionStorage.getItem('slm_access_token');
