@@ -616,3 +616,9 @@ Comece por um trecho entre dois POPs e só amplie o cadastro depois de conferir 
 Foi adicionada uma aba lateral independente chamada **SL FTTx — Rede de acesso**, disponível na branch `develop` para avaliação. Ela apresenta visão geral e contadores, lista os elementos geográficos do inventário relacionados a CTO, splitter, cabo óptico, cliente, CEO e SUB e permite cadastrar um elemento pontual com código, nome, tipo, latitude, longitude, capacidade, utilização informada e observações.
 
 **Importante:** o módulo utiliza o inventário geográfico compartilhado do SL Monitor e marca a origem do cadastro como `SL_FTTX`. Ele não implementa ainda gestão de assinantes, autenticação PPPoE/Radius, portas de CTO, splitters em cascata, reservas, provisionamento ou conexões físicas automáticas. Capacidade e ocupação são valores declarados e precisam ser verificados em campo. A aba pode ser removida sem retirar os módulos Backbone existentes.
+
+
+## Atualização — preparação de hospedagem própria (13/12/2026)
+Foi adicionada uma estrutura inicial de implantação própria na branch develop: Docker Compose, imagem do backend FastAPI, build do frontend React com Nginx, PostgreSQL 16 + PostGIS e Caddy para HTTPS. O guia operacional está em [SELF_HOSTING.md](SELF_HOSTING.md). O pacote inclui modelo de ambiente sem credenciais reais e script de backup lógico do PostgreSQL.
+
+**Estado:** arquivos preparados no repositório DEV. Ainda não houve build validado, instalação em VM, migração de dados, troca de DNS ou publicação em produção. A branch main e o ambiente Railway não foram alterados por esta preparação.
