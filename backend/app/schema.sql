@@ -586,3 +586,87 @@ WITH explicit_device_matches AS (
 UPDATE network_map_assets a SET device_id=m.device_id
 FROM explicit_device_matches m
 WHERE a.id=m.asset_id AND m.asset_matches=1 AND m.device_matches=1;
+
+
+-- SL Rádio: inventário e monitoramento wireless no PostgreSQL existente.
+CREATE TABLE IF NOT EXISTS radio_sites (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), code varchar(50) NOT NULL UNIQUE,
+ name varchar(160) NOT NULL, address text, latitude double precision, longitude double precision,
+ tower_height_m numeric(8,2), notes text, status varchar(20) NOT NULL DEFAULT 'ACTIVE'
+ CHECK(status IN ('ACTIVE','MAINTENANCE','INACTIVE')),
+ created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+ CHECK(latitude IS NULL OR latitude BETWEEN -90 AND 90),
+ CHECK(longitude IS NULL OR longitude BETWEEN -180 AND 180)
+);
+CREATE TABLE IF NOT EXISTS radio_devices (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), site_id uuid REFERENCES radio_sites(id) ON DELETE SET NULL,
+ code varchar(60) NOT NULL UNIQUE, name varchar(160) NOT NULL,
+ vendor varchar(20) NOT NULL CHECK(vendor IN ('MIMOSA','CAMBIUM')),
+ model varchar(100) NOT NULL, role varchar(20) NOT NULL DEFAULT 'PTP'
+ CHECK(role IN ('PTP','AP','SM','CPE')),
+ management_ip inet, mac_address varchar(32), serial_number varchar(100), firmware varchar(100),
+ latitude double precision, longitude double precision, antenna_height_m numeric(8,2),
+ azimuth_deg numeric(7,2), frequency_mhz numeric(10,3), channel_width_mhz numeric(8,2),
+ polarization varchar(20), status varchar(20) NOT NULL DEFAULT 'UNKNOWN'
+ CHECK(status IN ('ONLINE','DEGRADED','OFFLINE','UNKNOWN','MAINTENANCE')),
+ last_seen_at timestamptz, notes text, created_at timestamptz NOT NULL DEFAULT now(),
+ updated_at timestamptz NOT NULL DEFAULT now(),
+ CHECK(latitude IS NULL OR latitude BETWEEN -90 AND 90),
+ CHECK(longitude IS NULL OR longitude BETWEEN -180 AND 180),
+ CHECK(azimuth_deg IS NULL OR azimuth_deg BETWEEN 0 AND 360)
+);
+CREATE INDEX IF NOT EXISTS ix_radio_devices_site ON radio_devices(site_id);
+CREATE INDEX IF NOT EXISTS ix_radio_devices_vendor_model ON radio_devices(vendor,model);
+CREATE TABLE IF NOT EXISTS radio_links (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), code varchar(60) NOT NULL UNIQUE,
+ name varchar(180) NOT NULL, technology varchar(10) NOT NULL CHECK(technology IN ('PTP','PTMP')),
+ device_a_id uuid NOT NULL REFERENCES radio_devices(id) ON DELETE RESTRICT,
+ device_b_id uuid REFERENCES radio_devices(id) ON DELETE RESTRICT,
+ ap_device_id uuid REFERENCES radio_devices(id) ON DELETE RESTRICT,
+ distance_km numeric(10,3), capacity_mbps numeric(12,2), frequency_mhz numeric(10,3),
+ channel_width_mhz numeric(8,2), geom geometry(LineString,4326),
+ status varchar(20) NOT NULL DEFAULT 'UNKNOWN' CHECK(status IN ('ONLINE','DEGRADED','OFFLINE','UNKNOWN','MAINTENANCE')),
+ notes text, created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+ CHECK(device_b_id IS NULL OR device_a_id <> device_b_id)
+);
+CREATE INDEX IF NOT EXISTS ix_radio_links_a ON radio_links(device_a_id);
+CREATE INDEX IF NOT EXISTS ix_radio_links_b ON radio_links(device_b_id);
+CREATE TABLE IF NOT EXISTS radio_samples (
+ id bigserial PRIMARY KEY, device_id uuid REFERENCES radio_devices(id) ON DELETE CASCADE,
+ link_id uuid REFERENCES radio_links(id) ON DELETE CASCADE,
+ metric_key varchar(80) NOT NULL, metric_value double precision, unit varchar(20),
+ source varchar(30) NOT NULL, quality varchar(20) NOT NULL DEFAULT 'VALID'
+ CHECK(quality IN ('VALID','STALE','UNSUPPORTED','ERROR')),
+ observed_at timestamptz NOT NULL DEFAULT now(), raw jsonb NOT NULL DEFAULT '{}'::jsonb,
+ CHECK(device_id IS NOT NULL OR link_id IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS ix_radio_samples_device_time ON radio_samples(device_id,observed_at DESC);
+CREATE INDEX IF NOT EXISTS ix_radio_samples_link_time ON radio_samples(link_id,observed_at DESC);
+CREATE TABLE IF NOT EXISTS radio_alarms (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), device_id uuid REFERENCES radio_devices(id) ON DELETE CASCADE,
+ link_id uuid REFERENCES radio_links(id) ON DELETE CASCADE, code varchar(80) NOT NULL,
+ severity varchar(15) NOT NULL CHECK(severity IN ('INFO','WARNING','CRITICAL')),
+ message text NOT NULL, status varchar(15) NOT NULL DEFAULT 'OPEN'
+ CHECK(status IN ('OPEN','ACKNOWLEDGED','CLOSED')),
+ opened_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(),
+ acknowledged_by varchar(100), closed_at timestamptz,
+ CHECK(device_id IS NOT NULL OR link_id IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS ix_radio_alarms_open ON radio_alarms(status,severity,opened_at DESC);
+CREATE TABLE IF NOT EXISTS radio_documents (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), site_id uuid REFERENCES radio_sites(id) ON DELETE CASCADE,
+ device_id uuid REFERENCES radio_devices(id) ON DELETE CASCADE,
+ link_id uuid REFERENCES radio_links(id) ON DELETE CASCADE,
+ document_type varchar(50) NOT NULL, title varchar(180) NOT NULL, reference text,
+ notes text, created_at timestamptz NOT NULL DEFAULT now(),
+ CHECK(num_nonnulls(site_id,device_id,link_id)=1)
+);
+CREATE TABLE IF NOT EXISTS radio_integrations (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), vendor varchar(20) NOT NULL CHECK(vendor IN ('MIMOSA','CAMBIUM')),
+ integration_type varchar(30) NOT NULL, name varchar(120) NOT NULL,
+ base_url text, client_id varchar(200), enabled boolean NOT NULL DEFAULT false,
+ status varchar(20) NOT NULL DEFAULT 'NOT_CONFIGURED'
+ CHECK(status IN ('NOT_CONFIGURED','READY','CONNECTED','ERROR')),
+ last_sync_at timestamptz, last_error text, created_at timestamptz NOT NULL DEFAULT now(),
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
