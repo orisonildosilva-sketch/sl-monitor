@@ -709,14 +709,27 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     const p=item.properties||{};setEditingAsset(item);
     setAssetEditForm({code:item.code||'',name:item.name||'',fiber_count:Number(p.fiber_count||p.capacity||p.cto_capacity||24),element_subtype:p.element_subtype||'',notes:p.notes||item.notes||'',address:p.address||p.location_description||''});
   }
+  function generateEditedAssetCode(){
+    if(!editingAsset)return;
+    const prefixes={FIBER_CABLE:'FO',PTP_LINK:'PTP',POP:'POP',MPLS_DEVICE:'MPLS',DIO:'DIO',CEO:'CEO',SUB:'SUB',OTHER:'BACK'};
+    const prefix=prefixes[editingAsset.asset_type]||'BACK';
+    const used=new Set(assets.filter(item=>item.id!==editingAsset.id).map(item=>String(item.code||'').trim().toUpperCase()));
+    let n=1,candidate='';
+    do{candidate=prefix+'-'+String(n).padStart(3,'0');n++;}while(used.has(candidate)&&n<100000);
+    setAssetEditForm(old=>({...old,code:candidate}));
+  }
   async function saveEditedAsset(){
     if(!editingAsset||!assetEditForm.code.trim()||!assetEditForm.name.trim()){setError('Preencha o código e o nome da caixa.');return;}
     setSaving(true);setError('');
     try{
       const properties={...(editingAsset.properties||{}),fiber_count:Number(assetEditForm.fiber_count)||24,capacity:Number(assetEditForm.fiber_count)||24,element_subtype:assetEditForm.element_subtype||undefined,notes:assetEditForm.notes||'',address:assetEditForm.address||''};
       const response=await apiFetch(API+'/api/v1/network/engineering/assets/'+encodeURIComponent(editingAsset.id),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:assetEditForm.code.trim(),name:assetEditForm.name.trim(),properties})});
-      const result=await response.json();if(!response.ok)throw new Error(result.detail||'Falha ao salvar configuração da caixa.');
-      setMessage('Cadastro '+assetEditForm.code.trim()+' atualizado no mapa.');setEditingAsset(null);await loadData();
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.detail||'Falha ao salvar configuração da caixa.');
+      if(!result.id||String(result.id)!==String(editingAsset.id))throw new Error('O servidor não confirmou a atualização deste elemento.');
+      setMessage('Cadastro '+result.code+' atualizado com sucesso.');
+      await loadData();
+      setEditingAsset(null);
     }catch(error){setError(error.message||'Falha ao salvar configuração.');}finally{setSaving(false);}
   }
 
@@ -1065,7 +1078,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
 {mapMode==="editar"&&<div style={{position:"absolute",top:12,left:58,zIndex:20,display:"flex",alignItems:"center",gap:10,background:"rgba(255,255,255,.96)",color:"#172033",padding:"7px 10px",borderRadius:8,boxShadow:"0 2px 10px rgba(0,0,0,.18)",fontSize:12}}><b>{selectedEdit?(selectedEdit.code||selectedEdit.name):"Modo de edição"}</b><span>{selectedEdit?"Arraste a linha ou os pontos":"Selecione um cabo no mapa"}</span>{selectedEdit&&<><button type="button" onClick={saveMapEdit}>Salvar</button><button type="button" onClick={undoMapEdit}>Desfazer</button><button type="button" onClick={cancelMapEdit}>Cancelar</button></>}</div>}{editingAsset&&<div className="sl-map-draw-form sl-asset-config-form" role="dialog" aria-modal="true" aria-label="Configurar elemento do mapa" style={{left:'50%',top:'50%',transform:'translate(-50%,-50%)',zIndex:1200,width:'min(520px,calc(100% - 32px))'}}>
 <header><div><b><MapPin size={16}/> Configurar elemento no mapa</b><small>{editingAsset.asset_type==='CEO'?'Caixa de emenda':editingAsset.asset_type==='SUB'?'Caixa subterrânea':'Elemento de rede'} · {editingAsset.code}</small></div><button type="button" aria-label="Fechar formulário" onClick={()=>setEditingAsset(null)}>×</button></header>
 <div className="sl-map-draw-form-body">
-<div className="sl-map-draw-form-row"><label>Código<input value={assetEditForm.code} onChange={e=>setAssetEditForm(v=>({...v,code:e.target.value}))}/></label><label>Nome da caixa<input value={assetEditForm.name} onChange={e=>setAssetEditForm(v=>({...v,name:e.target.value}))} placeholder="Ex.: CEO Centro - Rua X"/></label></div>
+<div className="sl-map-draw-form-row"><label>Código<div className="engineering-code-field"><input value={assetEditForm.code} onChange={e=>setAssetEditForm(v=>({...v,code:e.target.value}))} placeholder="Digite o código manualmente"/><button type="button" className="refresh code-generator-button" title="Gerar código automático" onClick={generateEditedAssetCode}>＋ Gerar código</button></div></label><label>Nome da caixa<input value={assetEditForm.name} onChange={e=>setAssetEditForm(v=>({...v,name:e.target.value}))} placeholder="Ex.: CEO Centro - Rua X"/></label></div>
 <div className="sl-map-draw-form-row"><label>Capacidade de fibras<select value={assetEditForm.fiber_count} onChange={e=>setAssetEditForm(v=>({...v,fiber_count:Number(e.target.value)}))}>{[12,24,36,48,60,72,96,144,288].map(n=><option key={n} value={n}>{n} fibras</option>)}</select></label><label>Tipo<select value={assetEditForm.element_subtype} onChange={e=>setAssetEditForm(v=>({...v,element_subtype:e.target.value}))}><option value="">Não informado</option><option value="CEO">CEO</option><option value="SUB">Caixa subterrânea</option><option value="DIO">DIO</option><option value="OTHER">Outro</option></select></label></div>
 <label>Localização / referência<input value={assetEditForm.address} onChange={e=>setAssetEditForm(v=>({...v,address:e.target.value}))} placeholder="Rua, poste, POP ou referência"/></label>
 <label>Observações<textarea rows={3} value={assetEditForm.notes} onChange={e=>setAssetEditForm(v=>({...v,notes:e.target.value}))} placeholder="Bandejas, identificação, acesso e informações adicionais"/></label>
