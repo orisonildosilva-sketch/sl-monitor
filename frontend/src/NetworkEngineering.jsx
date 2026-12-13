@@ -498,11 +498,9 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
         // Recalcula o canvas quando a janela volta ao foco, muda de orientação ou tamanho.
         const refreshMapViewport=()=>{
           if(!map.current||!window.google?.maps)return;
-          const center=map.current.getCenter();
-          const typeId=map.current.getMapTypeId();
+          // O resize recalcula o canvas. Reaplicar centro e tipo de mapa força
+          // uma nova solicitação de tiles e produz o efeito de flash.
           window.google.maps.event.trigger(map.current,'resize');
-          if(center)map.current.setCenter(center);
-          if(typeId)map.current.setMapTypeId(typeId);
         };
         let viewportFrame=0;
         const scheduleMapViewport=()=>{
@@ -513,16 +511,12 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
         window.addEventListener('orientationchange',scheduleMapViewport);
         window.addEventListener('pageshow',scheduleMapViewport);
         document.addEventListener('visibilitychange',scheduleMapViewport);
-        window.visualViewport?.addEventListener('resize',scheduleMapViewport);
-        window.visualViewport?.addEventListener('scroll',scheduleMapViewport);
         mapViewportCleanup.current=()=>{
           if(viewportFrame)window.cancelAnimationFrame(viewportFrame);
           window.removeEventListener('resize',scheduleMapViewport);
           window.removeEventListener('orientationchange',scheduleMapViewport);
           window.removeEventListener('pageshow',scheduleMapViewport);
           document.removeEventListener('visibilitychange',scheduleMapViewport);
-          window.visualViewport?.removeEventListener('resize',scheduleMapViewport);
-          window.visualViewport?.removeEventListener('scroll',scheduleMapViewport);
         };
         // Botão direito do mouse abre o Street View no ponto selecionado.
         streetViewRightClickListener=map.current.addListener('rightclick',(event)=>{
@@ -586,7 +580,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
     let idleRenderTimer=null;
     // O evento idle ocorre depois que pan/zoom terminam; evita redesenhos em sequência.
     const listener=map.current.addListener('idle',()=>{
-      const editingInProgress=ceoConfigOverlayRef.current||mapMode!=='visualizar'||Boolean(selectedEdit)||Boolean(geometry)||drawPath.current.length>0;
+      const editingInProgress=mapInteractionActive.current||ceoConfigOverlayRef.current||mapMode!=='visualizar'||Boolean(selectedEdit)||Boolean(geometry)||drawPath.current.length>0||mapFormOpen||Boolean(editingAsset);
       if(editingInProgress)return;
       if(idleRenderTimer)window.clearTimeout(idleRenderTimer);
       idleRenderTimer=window.setTimeout(()=>renderAssets(assets),isFirefox?320:220);
