@@ -183,3 +183,14 @@ Registrar fonte documental, versão de firmware testada, método de coleta, camp
 ## 8. Próximo trabalho técnico
 
 Implementar a migração aditiva para Ubiquiti nos dois pontos de validação (Pydantic e PostgreSQL), atualizar os formulários de cadastro/integração, e expandir o catálogo. Antes de habilitar coleta, fechar a matriz de compatibilidade por modelo/firmware com documentação oficial e testes em laboratório.
+
+## 9. Entregas já aplicadas na branch develop
+
+- Ajustado o fallback de URL da API no frontend do SL Rádio para usar `VITE_API_URL` ou origem relativa.
+- Backend passou a aceitar `UBIQUITI` no inventário e em registros de integração.
+- Schema passou a aceitar Ubiquiti nas tabelas de rádios e integrações, com alteração repetível das constraints existentes.
+- Inventário passou a armazenar família, variante/revisão e método de gerenciamento.
+- Formulários de rádio e integração passaram a oferecer Ubiquiti; método de integração Ubiquiti permanece explicitamente somente leitura/não homologado.
+- Catálogo passou a listar as cinco famílias solicitadas: airMAX M, airMAX AC, airFiber, LTU e Wave. Os campos técnicos não confirmados aparecem como “a validar”, sem atribuir especificações de uma família a todos os modelos.
+
+Essas entregas ampliam o cadastro e a estrutura de dados. Ainda não implementam conexão SNMP/SSH/API com equipamentos Ubiquiti, telemetria real, descoberta, diagnóstico nem configuração remota. A migração é executada pelo mecanismo de schema do backend na inicialização, portanto deve ser verificada no ambiente DEV e nos logs antes de considerar a versão pronta.
