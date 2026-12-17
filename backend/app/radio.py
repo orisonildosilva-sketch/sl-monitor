@@ -29,7 +29,7 @@ class DeviceIn(BaseModel):
     site_id: UUID | None = None
     code: str = Field(min_length=1,max_length=60)
     name: str = Field(min_length=1,max_length=160)
-    vendor: Literal["MIMOSA","CAMBIUM"]
+    vendor: Literal["MIMOSA","CAMBIUM","UBIQUITI"]
     model: str = Field(min_length=1,max_length=100)
     role: Literal["PTP","AP","SM","CPE"] = "PTP"
     management_ip: str | None = None
@@ -77,7 +77,7 @@ class DocumentIn(BaseModel):
 
 class IntegrationIn(BaseModel):
     vendor: Literal["MIMOSA","CAMBIUM"]
-    integration_type: Literal["MIMOSA_LOCAL_REST","CNMAESTRO_OAUTH2"]
+    integration_type: Literal["MIMOSA_LOCAL_REST","CNMAESTRO_OAUTH2","UBIQUITI_LOCAL_READONLY"]
     name: str = Field(min_length=1,max_length=120)
     base_url: str | None = None
     client_id: str | None = None
