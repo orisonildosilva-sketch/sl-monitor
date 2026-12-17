@@ -76,7 +76,7 @@ class DocumentIn(BaseModel):
     notes: str | None = None
 
 class IntegrationIn(BaseModel):
-    vendor: Literal["MIMOSA","CAMBIUM"]
+    vendor: Literal["MIMOSA","CAMBIUM","UBIQUITI"]
     integration_type: Literal["MIMOSA_LOCAL_REST","CNMAESTRO_OAUTH2","UBIQUITI_LOCAL_READONLY"]
     name: str = Field(min_length=1,max_length=120)
     base_url: str | None = None
