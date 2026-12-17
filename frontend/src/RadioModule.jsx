@@ -2,7 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {apiFetch} from './api.js';
 import {Activity,RadioTower,MapPin,Wifi,AlertTriangle,RefreshCw,Plus,FileText,Link2,ShieldCheck} from 'lucide-react';
 import RadioCatalog from './RadioCatalog.jsx';
-const API=(import.meta.env.VITE_API_URL||'https://sl-monitor-development.up.railway.app').replace(/\/$/,'');
+const API=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'');
 const emptyDevice={code:'',name:'',vendor:'MIMOSA',model:'B5x',role:'PTP',site_id:'',management_ip:'',mac_address:'',firmware:'',latitude:'',longitude:'',frequency_mhz:'',channel_width_mhz:'',azimuth_deg:'',notes:''};
 const inputStyle={width:'100%',minWidth:0,padding:'10px 11px',border:'1px solid var(--border-color,#ccd6e0)',borderRadius:8,background:'var(--card-bg,#fff)',color:'var(--text,inherit)'};
 function Field({label,children}){return <label style={{display:'grid',gap:5,fontSize:12,fontWeight:700}}>{label}{children}</label>}
