@@ -31,6 +31,9 @@ class DeviceIn(BaseModel):
     name: str = Field(min_length=1,max_length=160)
     vendor: Literal["MIMOSA","CAMBIUM","UBIQUITI"]
     model: str = Field(min_length=1,max_length=100)
+    family: str | None = Field(default=None,max_length=60)
+    variant: str | None = Field(default=None,max_length=100)
+    management_protocol: Literal["SNMP","SSH","HTTP_API","HTTPS_API","LOCAL_AGENT","MANUAL"] | None = None
     role: Literal["PTP","AP","SM","CPE"] = "PTP"
     management_ip: str | None = None
     mac_address: str | None = None
@@ -146,10 +149,10 @@ def devices(vendor:str|None=None, search:str|None=None):
 @router.post("/devices")
 def create_device(data:DeviceIn):
     try:
-        row=_one("""INSERT INTO radio_devices(site_id,code,name,vendor,model,role,management_ip,mac_address,
+        row=_one("""INSERT INTO radio_devices(site_id,code,name,vendor,model,family,variant,management_protocol,role,management_ip,mac_address,
         serial_number,firmware,latitude,longitude,antenna_height_m,azimuth_deg,frequency_mhz,channel_width_mhz,polarization,notes)
-        VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
-        (data.site_id,data.code.strip(),data.name.strip(),data.vendor,data.model.strip(),data.role,data.management_ip,
+        VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
+        (data.site_id,data.code.strip(),data.name.strip(),data.vendor,data.model.strip(),data.family,data.variant,data.management_protocol,data.role,data.management_ip,
          data.mac_address,data.serial_number,data.firmware,data.latitude,data.longitude,data.antenna_height_m,
          data.azimuth_deg,data.frequency_mhz,data.channel_width_mhz,data.polarization,data.notes))
         return _json(row)
@@ -159,7 +162,7 @@ def create_device(data:DeviceIn):
 
 @router.patch("/devices/{device_id}")
 def update_device(device_id:UUID,data:dict):
-    allowed={"site_id","name","model","role","management_ip","mac_address","serial_number","firmware","latitude","longitude","antenna_height_m","azimuth_deg","frequency_mhz","channel_width_mhz","polarization","notes"}
+    allowed={"site_id","name","model","family","variant","management_protocol","role","management_ip","mac_address","serial_number","firmware","latitude","longitude","antenna_height_m","azimuth_deg","frequency_mhz","channel_width_mhz","polarization","notes"}
     patch={k:v for k,v in data.items() if k in allowed}
     if not patch: raise HTTPException(400,"Nenhum campo permitido para atualização.")
     if "management_ip" in patch and patch["management_ip"]:
