@@ -601,7 +601,7 @@ CREATE TABLE IF NOT EXISTS radio_sites (
 CREATE TABLE IF NOT EXISTS radio_devices (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(), site_id uuid REFERENCES radio_sites(id) ON DELETE SET NULL,
  code varchar(60) NOT NULL UNIQUE, name varchar(160) NOT NULL,
- vendor varchar(20) NOT NULL CHECK(vendor IN ('MIMOSA','CAMBIUM')),
+ vendor varchar(20) NOT NULL CHECK(vendor IN ('MIMOSA','CAMBIUM','UBIQUITI')),
  model varchar(100) NOT NULL, role varchar(20) NOT NULL DEFAULT 'PTP'
  CHECK(role IN ('PTP','AP','SM','CPE')),
  management_ip inet, mac_address varchar(32), serial_number varchar(100), firmware varchar(100),
@@ -670,3 +670,13 @@ CREATE TABLE IF NOT EXISTS radio_integrations (
  last_sync_at timestamptz, last_error text, created_at timestamptz NOT NULL DEFAULT now(),
  updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- SL Radio: amplia fabricantes sem remover registros existentes.
+-- Idempotente para bancos DEV já inicializados antes do suporte Ubiquiti.
+ALTER TABLE radio_devices DROP CONSTRAINT IF EXISTS radio_devices_vendor_check;
+ALTER TABLE radio_devices ADD CONSTRAINT radio_devices_vendor_check
+  CHECK (vendor IN ('MIMOSA','CAMBIUM','UBIQUITI'));
+ALTER TABLE radio_integrations DROP CONSTRAINT IF EXISTS radio_integrations_vendor_check;
+ALTER TABLE radio_integrations ADD CONSTRAINT radio_integrations_vendor_check
+  CHECK (vendor IN ('MIMOSA','CAMBIUM','UBIQUITI'));
+
