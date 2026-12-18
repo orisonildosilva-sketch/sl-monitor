@@ -78,6 +78,27 @@ class DocumentIn(BaseModel):
     reference: str | None = None
     notes: str | None = None
 
+class RadioConfigDraftIn(BaseModel):
+    device_id: UUID
+    title: str = Field(min_length=1,max_length=140)
+    settings: dict = Field(default_factory=dict)
+    notes: str | None = None
+
+    @field_validator("settings")
+    @classmethod
+    def reject_secrets(cls, value):
+        forbidden = {"password","passwd","secret","token","community","private_key","api_key"}
+        def walk(obj):
+            if isinstance(obj, dict):
+                for key, item in obj.items():
+                    if str(key).lower() in forbidden:
+                        raise ValueError("Não armazene senhas, tokens ou comunidades SNMP no perfil.")
+                    walk(item)
+            elif isinstance(obj, list):
+                for item in obj: walk(item)
+        walk(value)
+        return value
+
 class IntegrationIn(BaseModel):
     vendor: Literal["MIMOSA","CAMBIUM","UBIQUITI"]
     integration_type: Literal["MIMOSA_LOCAL_REST","CNMAESTRO_OAUTH2","UBIQUITI_LOCAL_READONLY"]
@@ -226,6 +247,21 @@ def create_document(data:DocumentIn):
         raise HTTPException(422,"Vincule o documento a um único site, rádio ou enlace.")
     row=_one("""INSERT INTO radio_documents(site_id,device_id,link_id,document_type,title,reference,notes)
     VALUES(%s,%s,%s,%s,%s,%s,%s) RETURNING *""",(data.site_id,data.device_id,data.link_id,data.document_type,data.title,data.reference,data.notes))
+    return _json(row)
+
+@router.get("/config-drafts")
+def config_drafts(device_id:UUID|None=None):
+    return {"items":_rows("""SELECT c.*,d.code AS device_code,d.name AS device_name,d.vendor,d.model,d.family,d.variant
+    FROM radio_config_drafts c JOIN radio_devices d ON d.id=c.device_id
+    WHERE (%s::uuid IS NULL OR c.device_id=%s) ORDER BY c.created_at DESC""",(device_id,device_id))}
+
+@router.post("/config-drafts")
+def create_config_draft(data:RadioConfigDraftIn):
+    device=_one("SELECT id FROM radio_devices WHERE id=%s",(data.device_id,))
+    if not device: raise HTTPException(404,"Rádio não encontrado.")
+    row=_one("""INSERT INTO radio_config_drafts(device_id,title,settings,notes,status)
+    VALUES(%s,%s,%s,%s,'DRAFT') RETURNING *""",
+    (data.device_id,data.title.strip(),Jsonb(data.settings),data.notes))
     return _json(row)
 
 @router.get("/integrations")
