@@ -3,6 +3,16 @@ import {apiFetch} from './api.js';
 import {Activity,RadioTower,MapPin,Wifi,AlertTriangle,RefreshCw,Plus,FileText,Link2,ShieldCheck} from 'lucide-react';
 import RadioCatalog from './RadioCatalog.jsx';
 const API=(import.meta.env.VITE_API_URL||'').replace(/\/$/,'');
+async function readApiJson(response,label){
+ const raw=await response.text();
+ let data;
+ try{data=raw?JSON.parse(raw):{};}catch{
+  const preview=raw.replace(/\s+/g,' ').slice(0,180);
+  throw new Error(label+': a API retornou conteúdo que não é JSON (HTTP '+response.status+'). '+(preview||'Resposta vazia'));
+ }
+ if(!response.ok)throw new Error(label+': HTTP '+response.status+' — '+(data.detail||data.message||'falha na API'));
+ return data;
+}
 const emptyDevice={code:'',name:'',vendor:'UBIQUITI',model:'airMAX AC',family:'airMAX AC',variant:'',management_protocol:'MANUAL',role:'PTP',site_id:'',management_ip:'',mac_address:'',firmware:'',latitude:'',longitude:'',frequency_mhz:'',channel_width_mhz:'',azimuth_deg:'',notes:''};
 const inputStyle={width:'100%',minWidth:0,padding:'10px 11px',border:'1px solid var(--border-color,#ccd6e0)',borderRadius:8,background:'var(--card-bg,#fff)',color:'var(--text,inherit)'};
 function Field({label,children}){return <label style={{display:'grid',gap:5,fontSize:12,fontWeight:700}}>{label}{children}</label>}
@@ -13,9 +23,9 @@ export default function RadioModule(){
  const [doc,setDoc]=useState({site_id:'',device_id:'',link_id:'',document_type:'PROJETO',title:'',reference:'',notes:''}),[integration,setIntegration]=useState({vendor:'UBIQUITI',integration_type:'UBIQUITI_LOCAL_READONLY',name:'',base_url:'',client_id:'',enabled:false});
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[search,setSearch]=useState('');
  const [configDevice,setConfigDevice]=useState(''),[configTitle,setConfigTitle]=useState(''),[configJson,setConfigJson]=useState(`{\n  "wireless": {},\n  "network": {},\n  "system": {}\n}`),[configNotes,setConfigNotes]=useState('');
- async function load(){setBusy(true);setError('');try{const urls=['dashboard','sites','devices','links','alarms?status=ALL','documents','integrations','config-drafts'];const rs=await Promise.all(urls.map(x=>apiFetch(API+'/api/v1/radio/'+x)));const ps=await Promise.all(rs.map(r=>r.json()));const bad=rs.findIndex(r=>!r.ok);if(bad>=0)throw new Error(ps[bad].detail||'Falha ao carregar SL Rádio.');setDashboard(ps[0]);setSites(ps[1].items||[]);setDevices(ps[2].items||[]);setLinks(ps[3].items||[]);setAlarms(ps[4].items||[]);setDocs(ps[5].items||[]);setIntegrations(ps[6].items||[]);setConfigDrafts(ps[7].items||[]);}catch(e){setError(e.message||'Falha ao consultar a API.');}finally{setBusy(false);}}
+ async function load(){setBusy(true);setError('');try{const urls=['dashboard','sites','devices','links','alarms?status=ALL','documents','integrations','config-drafts'];const rs=await Promise.all(urls.map(x=>apiFetch(API+'/api/v1/radio/'+x)));const ps=await Promise.all(rs.map((r,i)=>readApiJson(r,'Falha ao carregar '+urls[i])));setDashboard(ps[0]);setSites(ps[1].items||[]);setDevices(ps[2].items||[]);setLinks(ps[3].items||[]);setAlarms(ps[4].items||[]);setDocs(ps[5].items||[]);setIntegrations(ps[6].items||[]);setConfigDrafts(ps[7].items||[]);}catch(e){setError(e.message||'Falha ao consultar a API.');}finally{setBusy(false);}}
  useEffect(()=>{load();},[]);
- async function save(url,payload,success,reset){setBusy(true);setError('');setNotice('');try{const r=await apiFetch(API+url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const p=await r.json();if(!r.ok)throw new Error(p.detail||'Não foi possível salvar.');setNotice(success);reset?.();await load();}catch(e){setError(e.message||'Falha ao salvar.');}finally{setBusy(false);}}
+ async function save(url,payload,success,reset){setBusy(true);setError('');setNotice('');try{const r=await apiFetch(API+url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const p=await readApiJson(r,url);setNotice(success);reset?.();await load();}catch(e){setError(e.message||'Falha ao salvar.');}finally{setBusy(false);}}
  const tabs=[['overview','Visão geral'],['catalog','Catálogo técnico'],['devices','Rádios'],['sites','Torres / sites'],['links','Enlaces PTP / PTMP'],['map','Mapa e documentação'],['integrations','Integrações'],['configs','Configurações'],['alarms','Alarmes']];
  const filtered=devices.filter(d=>[d.code,d.name,d.model,d.family,d.variant,d.vendor,d.management_ip].join(' ').toLowerCase().includes(search.toLowerCase()));
  return <section className="panel module-view">
