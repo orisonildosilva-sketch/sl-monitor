@@ -194,3 +194,21 @@ Implementar a migração aditiva para Ubiquiti nos dois pontos de validação (P
 - Catálogo passou a listar as cinco famílias solicitadas: airMAX M, airMAX AC, airFiber, LTU e Wave. Os campos técnicos não confirmados aparecem como “a validar”, sem atribuir especificações de uma família a todos os modelos.
 
 Essas entregas ampliam o cadastro e a estrutura de dados. Ainda não implementam conexão SNMP/SSH/API com equipamentos Ubiquiti, telemetria real, descoberta, diagnóstico nem configuração remota. A migração é executada pelo mecanismo de schema do backend na inicialização, portanto deve ser verificada no ambiente DEV e nos logs antes de considerar a versão pronta.
+
+
+## 10. Primeira entrega da área de configurações (DEV)
+
+Implementado na branch `develop`:
+
+- Nova aba **Configurações** no SL Rádio.
+- Seleção de rádio cadastrado e criação de rascunho de parâmetros em JSON.
+- Campos iniciais organizados por blocos `wireless`, `network` e `system`, sem presumir que todos os modelos suportam os mesmos parâmetros.
+- Observações para registrar objetivo, chamado, janela e responsável.
+- Histórico de rascunhos por equipamento, com fabricante, modelo, família e data.
+- Persistência na tabela `radio_config_drafts`, criada com migração idempotente.
+- API `GET/POST /api/v1/radio/config-drafts`.
+- Validação no backend para rejeitar chaves comuns de segredos (senha, token, comunidade SNMP e chave privada).
+
+**Limite desta entrega:** salvar um rascunho não altera o equipamento. Ainda não há aplicação, diff automático entre configuração observada e desejada, backup remoto, aprovação, execução pelo coletor, teste pós-mudança ou rollback. Esses recursos dependem da homologação por modelo/firmware e de um agente local seguro.
+
+**Validação pendente:** confirmar inicialização da migração no DEV, testar GET/POST com um rádio cadastrado e executar build/testes do frontend e backend no pipeline do repositório. Não considerar a entrega homologada até esses testes passarem.
