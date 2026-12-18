@@ -685,3 +685,18 @@ ALTER TABLE radio_integrations DROP CONSTRAINT IF EXISTS radio_integrations_vend
 ALTER TABLE radio_integrations ADD CONSTRAINT radio_integrations_vendor_check
   CHECK (vendor IN ('MIMOSA','CAMBIUM','UBIQUITI'));
 
+
+
+-- SL Radio: perfis planejados de configuração. Não executam comandos no equipamento.
+CREATE TABLE IF NOT EXISTS radio_config_drafts (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ device_id uuid NOT NULL REFERENCES radio_devices(id) ON DELETE CASCADE,
+ title varchar(140) NOT NULL,
+ settings jsonb NOT NULL DEFAULT '{}'::jsonb,
+ notes text,
+ status varchar(16) NOT NULL DEFAULT 'DRAFT' CHECK(status IN ('DRAFT','APPROVED','ARCHIVED')),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_radio_config_drafts_device_time
+ ON radio_config_drafts(device_id,created_at DESC);
