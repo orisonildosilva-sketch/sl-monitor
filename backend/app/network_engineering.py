@@ -472,6 +472,57 @@ def update_asset(asset_id: str, data: AssetUpdate, request: Request):
     return dict(row)
 
 
+
+
+
+@router.post("/assets/{asset_id}/attachments", status_code=201)
+async def upload_asset_attachment(asset_id: str, file: UploadFile = File(...), request: Request = None):
+    guard()
+    allowed = {"application/pdf","image/jpeg","image/png","image/webp"}
+    content_type = (file.content_type or "").lower()
+    if content_type not in allowed:
+        raise HTTPException(415, "Formato não permitido. Envie PDF, JPG, PNG ou WEBP.")
+    payload = await file.read(10 * 1024 * 1024 + 1)
+    if not payload or len(payload) > 10 * 1024 * 1024:
+        raise HTTPException(413, "O arquivo deve ter até 10 MB.")
+    filename = (file.filename or "anexo").replace("\\", "_").replace("/", "_")[:180]
+    username = ((getattr(request.state, "auth_user", {}) or {}).get("username") or "usuário autenticado")
+    with connection() as conn:
+        exists = conn.execute("SELECT id FROM network_map_assets WHERE id=%s", (asset_id,)).fetchone()
+        if not exists:
+            raise HTTPException(404, "Ativo não encontrado.")
+        row = conn.execute("""INSERT INTO network_asset_attachments
+            (asset_id,filename,content_type,file_size,content,uploaded_by)
+            VALUES(%s,%s,%s,%s,%s,%s)
+            RETURNING id,asset_id,filename,content_type,file_size,uploaded_by,created_at""",
+            (asset_id, filename, content_type, len(payload), payload, username)).fetchone()
+    return dict(row)
+
+
+@router.get("/assets/{asset_id}/attachments")
+def list_asset_attachments(asset_id: str):
+    guard()
+    with connection() as conn:
+        rows = conn.execute("""SELECT id,asset_id,filename,content_type,file_size,uploaded_by,created_at
+            FROM network_asset_attachments WHERE asset_id=%s ORDER BY created_at DESC""", (asset_id,)).fetchall()
+    return {"items": [dict(row) for row in rows]}
+
+
+@router.get("/attachments/{attachment_id}/download")
+def download_asset_attachment(attachment_id: str):
+    guard()
+    with connection() as conn:
+        row = conn.execute("""SELECT filename,content_type,content
+            FROM network_asset_attachments WHERE id=%s""", (attachment_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Anexo não encontrado.")
+    from fastapi.responses import Response
+    safe_name = row["filename"].replace('"', "")
+    return Response(content=bytes(row["content"]), media_type=row["content_type"],
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}"',
+                 "X-Content-Type-Options":"nosniff"})
+
+
 @router.get("/assets/{asset_id}/history")
 def list_asset_history(asset_id: str):
     guard()
