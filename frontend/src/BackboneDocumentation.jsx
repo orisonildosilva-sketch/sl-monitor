@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { apiFetch } from './api.js';
+const API=(import.meta.env.VITE_API_URL||'https://sl-monitor-development.up.railway.app').replace(/\\/$/,'');
 import { Cable, MapPin, Network, Server, Activity, Route, Boxes, Radio, ArrowRight, RefreshCw } from 'lucide-react';
 
 const card = { border:'1px solid var(--border-color, rgba(128,128,128,.22))', borderRadius:12, padding:14, background:'var(--card-bg, transparent)' };
@@ -23,7 +24,7 @@ export default function BackboneDocumentation({docs=[],assets=[],onReload=()=>{}
     if(!selectedManagementAsset)return;
     setManagementBusy(true);setManagementMessage('');
     try{
-      const response=await apiFetch('/api/v1/network/engineering/assets/'+selectedManagementAsset.id,{
+      const response=await apiFetch(API+'/api/v1/network/engineering/assets/'+selectedManagementAsset.id,{
         method:'PATCH',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({code:selectedManagementAsset.code,name:selectedManagementAsset.name,
           properties:{sl_monitor_360:managementForm}})
