@@ -1090,7 +1090,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
       <div className="sl-backbone-kpis">
         <article className="sl-kpi sl-kpi-online"><span>ELEMENTOS CADASTRADOS</span><strong>{assets.length}</strong><small>Inventário de backbone</small></article>
         <article className="sl-kpi sl-kpi-fault"><span>ALARMES ÓPTICOS</span><strong>{fiberAlerts.filter(a=>a.event_status==='OPEN').length}</strong><small>Ocorrências em aberto</small></article>
-        <article className="sl-kpi sl-kpi-pop"><span>POPs / SITES</span><strong>{assets.filter(a=>a.asset_type==='POP').length+opticalSites.length}</strong><small>Locais cadastrados</small></article>
+        <article className="sl-kpi sl-kpi-pop"><span>POPs / SITES</span><strong>{opticalSites.length||assets.filter(a=>a.asset_type==='POP').length}</strong><small>Locais cadastrados</small></article>
         <article className="sl-kpi sl-kpi-links"><span>ENLACES ÓPTICOS</span><strong>{opticalLinks.length}</strong><small>Links registrados</small></article>
       </div>
     </section>
