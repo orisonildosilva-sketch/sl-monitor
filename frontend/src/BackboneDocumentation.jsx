@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { apiFetch } from './api.js';
 import { Cable, MapPin, Network, Server, Activity, Route, Boxes, Radio, ArrowRight, RefreshCw } from 'lucide-react';
 
 const card = { border:'1px solid var(--border-color, rgba(128,128,128,.22))', borderRadius:12, padding:14, background:'var(--card-bg, transparent)' };
@@ -6,6 +7,35 @@ const button = { display:'inline-flex', alignItems:'center', justifyContent:'spa
 function go(id){ document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'}); }
 
 export default function BackboneDocumentation({docs=[],assets=[],onReload=()=>{}}) {
+  const [managementAssetId,setManagementAssetId]=useState('');
+  const [managementForm,setManagementForm]=useState({});
+  const [managementBusy,setManagementBusy]=useState(false);
+  const [managementMessage,setManagementMessage]=useState('');
+  const selectedManagementAsset=assets.find(item=>String(item.id)===String(managementAssetId));
+  const managementKind=selectedManagementAsset?.asset_type==='POP'?'POP':'ROUTE';
+  const loadManagementAsset=(id)=>{
+    setManagementAssetId(id);
+    const item=assets.find(asset=>String(asset.id)===String(id));
+    setManagementForm({...((item?.properties||{}).sl_monitor_360||{})});
+    setManagementMessage('');
+  };
+  const saveManagement=async()=>{
+    if(!selectedManagementAsset)return;
+    setManagementBusy(true);setManagementMessage('');
+    try{
+      const response=await apiFetch('/api/v1/network/engineering/assets/'+selectedManagementAsset.id,{
+        method:'PATCH',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({code:selectedManagementAsset.code,name:selectedManagementAsset.name,
+          properties:{sl_monitor_360:managementForm}})
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.detail||'Não foi possível salvar os detalhes.');
+      setManagementMessage('Detalhes complementares salvos. Os dados geográficos e vínculos existentes foram preservados.');
+      onReload();
+    }catch(error){setManagementMessage(error.message||'Falha ao salvar.');}
+    finally{setManagementBusy(false);}
+  };
+  const setManagementField=(key,value)=>setManagementForm(current=>({...current,[key]:value}));
   const stats = useMemo(()=>{
     const count = type => assets.filter(x=>x.asset_type===type).length;
     return {
@@ -31,6 +61,28 @@ export default function BackboneDocumentation({docs=[],assets=[],onReload=()=>{}
     </div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(125px,1fr))',gap:9,margin:'14px 0'}}>
       {[['Ativos',stats.assets],['POPs',stats.pops],['CEOs / caixas',stats.ceos],['Cabos de fibra',stats.fibers],['Enlaces PTP',stats.ptp],['Fichas antigas',stats.links]].map(([label,value])=><div key={label} style={card}><div style={{fontSize:12,opacity:.72}}>{label}</div><div style={{fontSize:23,fontWeight:800,marginTop:3}}>{value}</div></div>)}
+    </div>
+    <div style={{...card,marginTop:14}}>
+      <h4 style={{margin:'0 0 8px'}}>SL Monitor 360 · Cadastro complementar</h4>
+      <p style={{fontSize:12,opacity:.75,margin:'0 0 12px'}}>Adicione informações administrativas aos ativos já existentes. Nenhuma coordenada, geometria, vínculo operacional ou propriedade original será substituída.</p>
+      <label style={{display:'block',fontSize:13,fontWeight:600}}>Selecionar POP ou rota existente
+        <select style={{display:'block',width:'100%',marginTop:5,padding:9,borderRadius:8}} value={managementAssetId} onChange={event=>loadManagementAsset(event.target.value)}>
+          <option value="">Selecione um elemento cadastrado</option>
+          {assets.filter(item=>['POP','FIBER_CABLE','PTP_LINK'].includes(item.asset_type)).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(item=><option key={item.id} value={item.id}>{item.asset_type==='POP'?'POP':'ROTA'} · {item.code} · {item.name}</option>)}
+        </select>
+      </label>
+      {selectedManagementAsset&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))',gap:9,marginTop:12}}>
+        {(managementKind==='POP'?[
+          ['address','Endereço'],['contact_name','Responsável / contato'],['contact_phone','Telefone'],['energy_cost_monthly','Energia mensal (R$)'],['rent_cost_monthly','Aluguel mensal (R$)'],['other_cost_monthly','Outros custos mensais (R$)']
+        ]:[
+          ['origin','Origem / POP A'],['destination','Destino / POP B'],['installation_type','Tipo de instalação (aérea, subterrânea...)'],['ownership','Propriedade (própria, compartilhada, locada)'],['fiber_count','Quantidade de fibras'],['length_km','Extensão real (km)'],['monthly_cost','Custo mensal (R$)'],['investment_cost','Investimento / implantação (R$)']
+        ]).map(([key,label])=><label key={key} style={{fontSize:12,fontWeight:600}}>{label}<input value={managementForm[key]??''} onChange={event=>setManagementField(key,event.target.value)} style={{display:'block',width:'100%',boxSizing:'border-box',marginTop:4,padding:9,borderRadius:7,border:'1px solid var(--border-color, #bbb)',background:'transparent',color:'inherit'}}/></label>)}
+        <label style={{fontSize:12,fontWeight:600,gridColumn:'1/-1'}}>Observações adicionais<textarea rows={3} value={managementForm.notes??''} onChange={event=>setManagementField('notes',event.target.value)} style={{display:'block',width:'100%',boxSizing:'border-box',marginTop:4,padding:9,borderRadius:7,border:'1px solid var(--border-color, #bbb)',background:'transparent',color:'inherit'}}/></label>
+        <div style={{gridColumn:'1/-1',display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
+          <button type="button" className="refresh" disabled={managementBusy} onClick={saveManagement}>{managementBusy?'Salvando...':'Salvar informações complementares'}</button>
+          {managementMessage&&<span role="status" style={{fontSize:12}}>{managementMessage}</span>}
+        </div>
+      </div>}
     </div>
     <h4 style={{margin:'16px 0 9px'}}>Acessar ferramentas da rede</h4>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(230px,1fr))',gap:9}}>
