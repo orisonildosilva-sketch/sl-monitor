@@ -700,3 +700,16 @@ CREATE TABLE IF NOT EXISTS radio_config_drafts (
 );
 CREATE INDEX IF NOT EXISTS ix_radio_config_drafts_device_time
  ON radio_config_drafts(device_id,created_at DESC);
+
+
+-- Histórico de alterações administrativas dos ativos do mapa (Gestão de Backbone).
+CREATE TABLE IF NOT EXISTS network_asset_history (
+ id bigserial PRIMARY KEY,
+ asset_id uuid NOT NULL REFERENCES network_map_assets(id) ON DELETE CASCADE,
+ username varchar(100) NOT NULL,
+ action varchar(20) NOT NULL,
+ changes jsonb NOT NULL DEFAULT '{}'::jsonb,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_network_asset_history_asset_time
+ ON network_asset_history(asset_id, created_at DESC);
