@@ -618,7 +618,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
       idleRenderTimer=window.setTimeout(()=>renderAssets(assets),isFirefox?320:220);
     });
     return()=>{listener.remove();if(idleRenderTimer)window.clearTimeout(idleRenderTimer);};
-  },[assets,fiberMapStatusKey,ready,visibleLayers,mapMode,selectedEdit,geometry,ceoConfigOverlay,mapFormOpen,editingAsset]);
+  },[assets,fiberMapStatusKey,ready,visibleLayers,selectedRegion,mapMode,selectedEdit,geometry,ceoConfigOverlay,mapFormOpen,editingAsset]);
   useEffect(()=>{if(ready&&window.google?.maps)renderReferenceLines();},[ready,referenceLines,showReferenceLines]);
 
   function cancelMapEdit(){
