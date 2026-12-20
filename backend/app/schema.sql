@@ -713,3 +713,18 @@ CREATE TABLE IF NOT EXISTS network_asset_history (
 );
 CREATE INDEX IF NOT EXISTS ix_network_asset_history_asset_time
  ON network_asset_history(asset_id, created_at DESC);
+
+
+-- Anexos persistentes da Gestão de Backbone, armazenados no PostgreSQL.
+CREATE TABLE IF NOT EXISTS network_asset_attachments (
+ id bigserial PRIMARY KEY,
+ asset_id uuid NOT NULL REFERENCES network_map_assets(id) ON DELETE CASCADE,
+ filename varchar(180) NOT NULL,
+ content_type varchar(100) NOT NULL,
+ file_size integer NOT NULL CHECK (file_size > 0 AND file_size <= 10485760),
+ content bytea NOT NULL,
+ uploaded_by varchar(100) NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_network_asset_attachments_asset_time
+ ON network_asset_attachments(asset_id, created_at DESC);
