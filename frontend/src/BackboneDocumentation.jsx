@@ -57,7 +57,7 @@ export default function BackboneDocumentation({docs=[],assets=[],onReload=()=>{}
   return <section className="engineering-card fiber-tools" id="backbone-operations" style={{scrollMarginTop:80}}>
     <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
       <div><h3 style={{marginBottom:5}}><Network size={18} style={{verticalAlign:'-3px',marginRight:7}}/>Engenharia de Backbone — operação integrada</h3>
-      <p style={{margin:0}}>A engenharia conecta mapa, KMZ, CEOs, fibras, POPs, switches, DIOs, SFPs e monitoramento. Não é uma ficha isolada para preencher.</p></div>
+      <p style={{margin:0}}>A engenharia conecta mapa, KMZ, CEOs, fibras, POPs, switches, DIOs, SFPs, documentação e histórico. Não é uma ficha isolada para preencher.</p></div>
       <button type="button" className="refresh" onClick={onReload}><RefreshCw size={15}/> Atualizar inventário</button>
     </div>
     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(125px,1fr))',gap:9,margin:'14px 0'}}>
@@ -65,7 +65,7 @@ export default function BackboneDocumentation({docs=[],assets=[],onReload=()=>{}
     </div>
     <div style={{...card,marginTop:14}}>
       <h4 style={{margin:'0 0 8px'}}>Gestão de Backbone · Cadastro complementar</h4>
-      <p style={{fontSize:12,opacity:.75,margin:'0 0 12px'}}>Adicione informações administrativas aos ativos já existentes. Nenhuma coordenada, geometria, vínculo operacional ou propriedade original será substituída.</p>
+      <p style={{fontSize:12,opacity:.75,margin:'0 0 12px'}}>Cadastre dados operacionais e administrativos dos POPs e das rotas. Nenhuma coordenada, geometria ou vínculo operacional será substituído.</p>
       <label style={{display:'block',fontSize:13,fontWeight:600}}>Selecionar POP ou rota existente
         <select style={{display:'block',width:'100%',marginTop:5,padding:9,borderRadius:8}} value={managementAssetId} onChange={event=>loadManagementAsset(event.target.value)}>
           <option value="">Selecione um elemento cadastrado</option>
@@ -74,9 +74,9 @@ export default function BackboneDocumentation({docs=[],assets=[],onReload=()=>{}
       </label>
       {selectedManagementAsset&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))',gap:9,marginTop:12}}>
         {(managementKind==='POP'?[
-          ['address','Endereço'],['contact_name','Responsável / contato'],['contact_phone','Telefone'],['energy_cost_monthly','Energia mensal (R$)'],['rent_cost_monthly','Aluguel mensal (R$)'],['other_cost_monthly','Outros custos mensais (R$)']
+          ['address','Endereço'],['contact_name','Responsável / contato'],['contact_phone','Telefone'],['site_type','Tipo de POP'],['access_notes','Orientações de acesso'],['power_backup','Tipo de energia / autonomia'],['equipment_summary','Equipamentos instalados']
         ]:[
-          ['origin','Origem / POP A'],['destination','Destino / POP B'],['installation_type','Tipo de instalação (aérea, subterrânea...)'],['ownership','Propriedade (própria, compartilhada, locada)'],['fiber_count','Quantidade de fibras'],['length_km','Extensão real (km)'],['monthly_cost','Custo mensal (R$)'],['investment_cost','Investimento / implantação (R$)']
+          ['origin','Origem / POP A'],['destination','Destino / POP B'],['installation_type','Tipo de instalação (aérea, subterrânea...)'],['ownership','Propriedade (própria, compartilhada, locada)'],['fiber_count','Quantidade de fibras'],['length_km','Extensão real (km)'],['cable_type','Tipo de cabo'],['route_reference','Referência / identificação da rota'],['maintenance_contact','Responsável pela manutenção']
         ]).map(([key,label])=><label key={key} style={{fontSize:12,fontWeight:600}}>{label}<input value={managementForm[key]??''} onChange={event=>setManagementField(key,event.target.value)} style={{display:'block',width:'100%',boxSizing:'border-box',marginTop:4,padding:9,borderRadius:7,border:'1px solid var(--border-color, #bbb)',background:'transparent',color:'inherit'}}/></label>)}
         <label style={{fontSize:12,fontWeight:600,gridColumn:'1/-1'}}>Observações adicionais<textarea rows={3} value={managementForm.notes??''} onChange={event=>setManagementField('notes',event.target.value)} style={{display:'block',width:'100%',boxSizing:'border-box',marginTop:4,padding:9,borderRadius:7,border:'1px solid var(--border-color, #bbb)',background:'transparent',color:'inherit'}}/></label>
         <div style={{gridColumn:'1/-1',display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
