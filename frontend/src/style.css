@@ -1591,3 +1591,18 @@ tbody tr:hover{background:#f6f9fc}
 .ceo-config-overlay-open>h3{position:sticky;top:-20px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:14px;background:#fff;padding:8px 0 14px}
 .ceo-config-close{flex:0 0 auto;min-height:36px;padding:7px 12px;border:1px solid #cbd9e6;border-radius:8px;background:#f5f9fd;color:#234866;font-weight:750;cursor:pointer}
 @media(max-width:650px){.ceo-config-overlay-open{width:calc(100vw - 12px)!important;max-height:calc(100vh - 12px)!important;padding:12px!important}.ceo-config-overlay-open>h3{top:-12px;font-size:14px;flex-wrap:wrap}.ceo-config-close{min-height:32px}}
+
+/* SL Backbone 360-inspired operational dashboard; preserves the existing map and data model */
+.sl-backbone-dashboard{margin:12px 0 14px;padding:18px 20px;border:1px solid #26384b;border-radius:14px;background:linear-gradient(125deg,#101d2b,#182b3e 65%,#20374a);color:#eef6ff;box-shadow:0 8px 24px #0b172322}
+.sl-backbone-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.sl-backbone-heading span{font-size:10px;font-weight:800;letter-spacing:2px;color:#8ab6d9}
+.sl-backbone-heading h3{margin:4px 0;color:#fff;font-size:20px;letter-spacing:.1px}
+.sl-backbone-heading small{color:#a9bdcf;font-size:12px}
+.sl-backbone-heading button{border:1px solid #48647d;border-radius:8px;background:#243d53;color:#eaf5ff;padding:9px 13px;font-weight:700;cursor:pointer}
+.sl-backbone-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.sl-kpi{min-width:0;padding:13px 15px;border:1px solid #ffffff20;border-radius:10px;background:#ffffff0b;display:flex;flex-direction:column;gap:5px}
+.sl-kpi span{font-size:9px;letter-spacing:1px;font-weight:800;color:#a8bdcf}
+.sl-kpi strong{font-size:27px;line-height:1.15;color:#fff;font-variant-numeric:tabular-nums}
+.sl-kpi small{font-size:10px;color:#a8bdcf}
+.sl-kpi-online{border-left:3px solid #38b879}.sl-kpi-fault{border-left:3px solid #ef716b}.sl-kpi-pop{border-left:3px solid #5ca7e8}.sl-kpi-links{border-left:3px solid #a78bfa}
+@media(max-width:700px){.sl-backbone-dashboard{padding:14px;margin:8px 0}.sl-backbone-heading h3{font-size:17px}.sl-backbone-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sl-kpi{padding:11px}.sl-kpi strong{font-size:23px}}
