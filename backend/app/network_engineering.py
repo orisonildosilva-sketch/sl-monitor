@@ -1,7 +1,7 @@
 """Backbone engineering inventory, fiber plant and point-to-point documentation."""
 import io, json, zipfile
 from xml.sax.saxutils import escape
-from fastapi import APIRouter, HTTPException, UploadFile, File
+from fastapi import APIRouter, HTTPException, UploadFile, File, Request
 from pydantic import BaseModel, Field
 from typing import Any, Literal
 from datetime import datetime, timezone
@@ -434,26 +434,55 @@ class AssetUpdate(BaseModel):
     properties: dict | None = None
 
 @router.patch("/assets/{asset_id}")
-def update_asset(asset_id: str, data: AssetUpdate):
+def update_asset(asset_id: str, data: AssetUpdate, request: Request):
     guard()
+    user = getattr(request.state, "auth_user", {}) or {}
+    username = user.get("username") or "usuário autenticado"
     with connection() as conn:
         try:
+            before = conn.execute("""SELECT id,code,name,properties FROM network_map_assets
+                WHERE id=%s FOR UPDATE""", (asset_id,)).fetchone()
+            if not before:
+                raise HTTPException(404, "Elemento do mapa não encontrado.")
+            merged_properties = dict(before["properties"] or {})
+            if data.properties is not None:
+                merged_properties.update(data.properties)
+            changes = {}
+            for key, old_value, new_value in (
+                ("code", before["code"], data.code.strip()),
+                ("name", before["name"], data.name.strip()),
+                ("properties", before["properties"] or {}, merged_properties),
+            ):
+                if old_value != new_value:
+                    changes[key] = {"old": old_value, "new": new_value}
             row = conn.execute("""UPDATE network_map_assets
-                SET code=%s, name=%s,
-                    properties=CASE WHEN %s::jsonb IS NULL THEN properties ELSE COALESCE(properties,'{}'::jsonb) || %s::jsonb END,
-                    updated_at=now()
+                SET code=%s, name=%s, properties=%s::jsonb, updated_at=now()
                 WHERE id=%s
                 RETURNING id,code,name,asset_type,properties,
                     ST_AsGeoJSON(geom)::json AS geometry,created_at,updated_at""",
-                (data.code.strip(), data.name.strip(),
-                 json.dumps(data.properties) if data.properties is not None else None,
-                 json.dumps(data.properties) if data.properties is not None else None,
-                 asset_id)).fetchone()
+                (data.code.strip(), data.name.strip(), json.dumps(merged_properties), asset_id)).fetchone()
+            if changes:
+                conn.execute("""INSERT INTO network_asset_history(asset_id,username,action,changes)
+                    VALUES(%s,%s,'UPDATE',%s::jsonb)""",
+                    (asset_id, username, json.dumps(changes)))
+        except HTTPException:
+            raise
         except Exception as exc:
             raise HTTPException(409, f"Não foi possível atualizar o elemento. Confira se o código já está em uso. ({type(exc).__name__})")
-    if not row:
-        raise HTTPException(404, "Elemento do mapa não encontrado.")
     return dict(row)
+
+
+@router.get("/assets/{asset_id}/history")
+def list_asset_history(asset_id: str):
+    guard()
+    with connection() as conn:
+        exists = conn.execute("SELECT id FROM network_map_assets WHERE id=%s", (asset_id,)).fetchone()
+        if not exists:
+            raise HTTPException(404, "Elemento do mapa não encontrado.")
+        rows = conn.execute("""SELECT id,username,action,changes,created_at
+            FROM network_asset_history WHERE asset_id=%s
+            ORDER BY created_at DESC LIMIT 200""", (asset_id,)).fetchall()
+    return {"items": [dict(row) for row in rows]}
 
 class AssetGeometryUpdate(BaseModel):
     geometry: dict[str, Any]
