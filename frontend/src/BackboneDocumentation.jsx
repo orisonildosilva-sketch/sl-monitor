@@ -64,7 +64,7 @@ export default function BackboneDocumentation({docs=[],assets=[],onReload=()=>{}
       {[['Ativos',stats.assets],['POPs',stats.pops],['CEOs / caixas',stats.ceos],['Cabos de fibra',stats.fibers],['Enlaces PTP',stats.ptp],['Fichas antigas',stats.links]].map(([label,value])=><div key={label} style={card}><div style={{fontSize:12,opacity:.72}}>{label}</div><div style={{fontSize:23,fontWeight:800,marginTop:3}}>{value}</div></div>)}
     </div>
     <div style={{...card,marginTop:14}}>
-      <h4 style={{margin:'0 0 8px'}}>SL Monitor 360 · Cadastro complementar</h4>
+      <h4 style={{margin:'0 0 8px'}}>Gestão de Backbone · Cadastro complementar</h4>
       <p style={{fontSize:12,opacity:.75,margin:'0 0 12px'}}>Adicione informações administrativas aos ativos já existentes. Nenhuma coordenada, geometria, vínculo operacional ou propriedade original será substituída.</p>
       <label style={{display:'block',fontSize:13,fontWeight:600}}>Selecionar POP ou rota existente
         <select style={{display:'block',width:'100%',marginTop:5,padding:9,borderRadius:8}} value={managementAssetId} onChange={event=>loadManagementAsset(event.target.value)}>
