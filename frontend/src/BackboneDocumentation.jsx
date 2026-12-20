@@ -12,6 +12,8 @@ export default function BackboneDocumentation({docs=[],assets=[],onReload=()=>{}
   const [managementForm,setManagementForm]=useState({});
   const [managementBusy,setManagementBusy]=useState(false);
   const [managementMessage,setManagementMessage]=useState('');
+  const [managementHistory,setManagementHistory]=useState([]);
+  const [historyLoading,setHistoryLoading]=useState(false);
   const selectedManagementAsset=assets.find(item=>String(item.id)===String(managementAssetId));
   const managementKind=selectedManagementAsset?.asset_type==='POP'?'POP':'ROUTE';
   const loadManagementAsset=(id)=>{
@@ -19,6 +21,15 @@ export default function BackboneDocumentation({docs=[],assets=[],onReload=()=>{}
     const item=assets.find(asset=>String(asset.id)===String(id));
     setManagementForm({...((item?.properties||{}).sl_monitor_360||{})});
     setManagementMessage('');
+    setManagementHistory([]);
+    if(id){
+      setHistoryLoading(true);
+      apiFetch(API+'/api/v1/network/engineering/assets/'+id+'/history')
+        .then(response=>response.ok?response.json():Promise.reject(new Error('Histórico indisponível.')))
+        .then(result=>setManagementHistory(result.items||[]))
+        .catch(()=>setManagementHistory([]))
+        .finally(()=>setHistoryLoading(false));
+    }
   };
   const saveManagement=async()=>{
     if(!selectedManagementAsset)return;
@@ -82,6 +93,16 @@ export default function BackboneDocumentation({docs=[],assets=[],onReload=()=>{}
         <div style={{gridColumn:'1/-1',display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
           <button type="button" className="refresh" disabled={managementBusy} onClick={saveManagement}>{managementBusy?'Salvando...':'Salvar informações complementares'}</button>
           {managementMessage&&<span role="status" style={{fontSize:12}}>{managementMessage}</span>}
+        </div>
+        <div style={{gridColumn:'1/-1',borderTop:'1px solid var(--border-color, #bbb)',paddingTop:12,marginTop:4}}>
+          <b style={{fontSize:13}}>Histórico de alterações</b>
+          <div style={{fontSize:12,opacity:.7,margin:'4px 0 8px'}}>Registro de quem alterou e dos dados modificados. O histórico começa a ser preenchido a partir desta versão.</div>
+          {historyLoading?<span style={{fontSize:12}}>Carregando histórico...</span>:managementHistory.length===0?<span style={{fontSize:12,opacity:.7}}>Nenhuma alteração registrada ainda.</span>:<div style={{display:'grid',gap:7}}>
+            {managementHistory.map(item=><div key={item.id} style={{padding:9,border:'1px solid var(--border-color, #bbb)',borderRadius:8,fontSize:12}}>
+              <b>{item.username}</b> · {new Date(item.created_at).toLocaleString('pt-BR')}
+              <div style={{opacity:.8,marginTop:4,overflowWrap:'anywhere'}}>{Object.entries(item.changes||{}).map(([field,change])=>field==='properties'?'Dados complementares atualizados':field+' atualizado').join(' · ')}</div>
+            </div>)}
+          </div>}
         </div>
       </div>}
     </div>
