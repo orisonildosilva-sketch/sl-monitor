@@ -47,8 +47,6 @@ export default function OltMonitoring(){
   <div className="engineering-toolbar" style={{marginBottom:14}}><label className="search-box"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Pesquisar OLT ou IP..."/></label><label className="filter-box"><span>Fabricante</span><select value={brand} onChange={e=>setBrand(e.target.value)}>{BRANDS.map(b=><option key={b}>{b}</option>)}</select></label></div>
   {loading&&!olts.length?<p className="module-message">Consultando itens e regras de descoberta do Zabbix...</p>:shown.length?shown.map(o=><article className="olt-device-card" key={o.hostid}>
    <button className="olt-device-head" onClick={()=>toggle(o.hostid)}>{expanded[o.hostid]?<ChevronDown size={18}/>:<ChevronRight size={18}/>}<Server size={18}/><span><b>{o.name}</b><small>{o.brand} • {o.management_ips.join(', ')||'IP não informado'} • Host ID {o.hostid}</small></span><span className="olt-device-count">{o.counts.discovery_rules} regras LLD</span></button>
-   {expanded[o.hostid]&&<div className="olt-device-body">
-    <div className="monitoring-summary"><div><b>{o.counts.boards}</b><span>ITENS DE PLACA/CPU</span></div><div><b>{o.counts.pon_items}</b><span>ITENS PON</span></div><div><b>{o.counts.onu_items}</b><span>ITENS ONU</span></div></div>
     {(()=>{
      const states=o.onu_items.map(item=>({item,state:onuState(item)}));
      const totals=Object.fromEntries(ONU_FILTERS.slice(1).map(k=>[k,states.filter(x=>x.state===k).length]));
@@ -57,6 +55,9 @@ export default function OltMonitoring(){
       <div><b>{totals.ONLINE}</b><span>ONLINE</span></div><div><b>{totals.OFFLINE}</b><span>OFFLINE</span></div><div><b>{totals.LOS}</b><span>LOS</span></div><div><b>{totals.DYING_GASP}</b><span>DYING GASP</span></div>
      </div><label className="filter-box"><span>Filtrar clientes por estado</span><select value={selected} onChange={e=>setOnuFilter(v=>({...v,[o.hostid]:e.target.value}))}>{ONU_FILTERS.map(k=><option key={k} value={k}>{k==='TODOS'?'Todos os estados':stateLabel(k)}</option>)}</select></label></div>;
     })()}
+   {expanded[o.hostid]&&<div className="olt-device-body">
+    <div className="monitoring-summary"><div><b>{o.counts.boards}</b><span>ITENS DE PLACA/CPU</span></div><div><b>{o.counts.pon_items}</b><span>ITENS PON</span></div><div><b>{o.counts.onu_items}</b><span>ITENS ONU</span></div></div>
+
     {renderItems('Regras de descoberta',o.discovery_rules.map(r=>({itemid:r.itemid,name:r.name,key:r.key_,value:r.delay,units:'intervalo'})))}
     {renderItems('Placas e CPU',o.boards)}{renderItems('Portas e métricas PON',o.pon_items)}
     <div className="olt-detail-group">
