@@ -1,10 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from './api.js';
-import { RefreshCw, Server, RadioTower, Activity, Search, AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react';
+import { RefreshCw, Server, RadioTower, Search, AlertTriangle, ChevronDown, ChevronRight } from 'lucide-react';
 
-const API=(import.meta.env.VITE_API_URL||'https://sl-monitor-development.up.railway.app').replace(/\\/$/,'');
+const API=(import.meta.env.VITE_API_URL||'https://sl-monitor-development.up.railway.app').replace(/\/$/,'');
 const BRANDS=['Todas','ZTE','Huawei','FiberHome'];
-const stamp=value=>value?new Date(Number(value)*1000).toLocaleString('pt-BR'):'—';
 
 export default function OltMonitoring(){
  const [olts,setOlts]=useState([]),[brand,setBrand]=useState('Todas'),[search,setSearch]=useState('');
