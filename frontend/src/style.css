@@ -655,7 +655,11 @@ tbody tr:hover{background:#f6f9fc}
 .ceo-branch-list-head{display:flex;justify-content:space-between;align-items:center;padding:11px 13px;background:var(--surface,#f4f7fa);font-size:12px}
 .ceo-branch-list-head span{color:var(--muted,#718096)}
 .ceo-branch-empty{padding:18px;text-align:center;color:var(--muted,#718096);font-size:12px}
-.ceo-branch-item{display:flex;align-items:center;gap:12px;padding:12px;border-top:1px solid var(--sl-border,#d8e1ea)}
+.ceo-branch-item{display:flex;align-items:center;gap:10px;padding:12px;border-top:1px solid var(--sl-border,#d8e1ea);flex-wrap:wrap;overflow:visible}
+.ceo-branch-item .ceo-branch-edit,.ceo-branch-item .ceo-branch-remove{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;min-height:36px;padding:8px 13px;position:relative;z-index:2;visibility:visible!important;opacity:1!important}
+.ceo-branch-item .ceo-branch-edit{order:2;background:#168447!important;border:1px solid #168447!important;color:#fff!important}
+.ceo-branch-item .ceo-branch-remove{order:3}
+.ceo-branch-item-info{order:1;flex:1 1 55%;}
 .ceo-branch-index{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:8px;background:rgba(23,105,170,.1);color:#1769aa;font-size:11px;font-weight:800}
 .ceo-branch-item-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}.ceo-branch-item-info b{font-size:12px;color:#168447}.ceo-branch-item-info span,.ceo-branch-item-info small{font-size:11px;color:#168447;overflow-wrap:anywhere}.ceo-branch-item-info small b{color:#168447}
 .ceo-branch-edit{padding:7px 10px;border:1px solid #168447;border-radius:7px;background:#eaf7ef;color:#168447;font-size:11px;font-weight:800;cursor:pointer}.ceo-branch-remove{padding:7px 10px;border:1px solid #e5b8b8;border-radius:7px;background:transparent;color:#b33a3a;font-size:11px;font-weight:700;cursor:pointer}
@@ -1640,3 +1644,28 @@ tbody tr:hover{background:#f6f9fc}
 }
 .ceo-branch-edit:hover{background:#116b39;color:#fff}
 .ceo-branch-item-info b,.ceo-branch-item-info span,.ceo-branch-item-info small{color:#167344}
+
+
+/* Compact CEO fusion summary opened from the map; full engineering form remains unchanged. */
+.ceo-map-summary-backdrop{position:fixed;inset:0;z-index:10040;background:rgba(5,16,32,.52);display:flex;align-items:center;justify-content:center;padding:18px}
+.ceo-map-summary{width:min(760px,calc(100vw - 28px));max-height:calc(100vh - 36px);overflow:auto;background:#fff;color:#17324d;border:1px solid #b8cadb;border-radius:16px;padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.35)}
+.ceo-map-summary-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.ceo-map-summary-header>div{display:flex;align-items:center;gap:12px;min-width:0}
+.ceo-map-summary-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:10px;background:#e5f7eb;color:#168447;flex:0 0 auto}
+.ceo-map-summary-header h3{margin:0;color:#172b43;font-size:19px}
+.ceo-map-summary-header p{margin:4px 0 0;color:#64748b;font-size:12px}
+.ceo-map-summary-header>button{border:0;background:#f1f5f9;border-radius:8px;width:36px;height:36px;font-size:24px;color:#334155;cursor:pointer}
+.ceo-map-summary-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.ceo-map-summary-meta>div{padding:12px;border:1px solid #dce7ef;border-radius:10px;background:#f8fafc;display:flex;flex-direction:column;gap:5px}
+.ceo-map-summary-meta small{font-size:11px;color:#64748b}.ceo-map-summary-meta b{font-size:15px;color:#17324d}
+.ceo-map-summary-fibers{padding:14px;border:1px solid #b9e5c8;border-radius:12px;background:#f2fbf5}
+.ceo-map-summary-fiber-title{display:flex;justify-content:space-between;gap:10px;margin-bottom:12px;color:#176b43}
+.ceo-map-summary-fiber-title span{font-size:12px;font-weight:700}
+.ceo-map-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ceo-map-summary-fiber{display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid #c5e8d0;border-radius:8px;background:#fff}
+.ceo-map-summary-fiber i{width:10px;height:10px;border-radius:50%;border:1px solid #0002;flex:0 0 auto}
+.ceo-map-summary-fiber b{color:#176b43}.ceo-map-summary-fiber span{margin-left:auto;font-size:12px;font-weight:700}
+.ceo-map-summary-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.ceo-map-summary-actions button{min-height:42px;padding:10px 16px;border:1px solid #168447;border-radius:9px;background:#168447;color:white;font-weight:750;cursor:pointer}
+.ceo-map-summary-actions .ceo-map-summary-secondary{background:#fff;color:#1458b8;border-color:#9dbce9}
+@media(max-width:600px){.ceo-map-summary{padding:14px}.ceo-map-summary-header h3{font-size:16px}.ceo-map-summary-grid{grid-template-columns:1fr}.ceo-map-summary-meta{gap:6px}.ceo-map-summary-meta>div{padding:9px}.ceo-map-summary-meta b{font-size:13px}}
