@@ -1227,7 +1227,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
       </div>
       {selectedCeoId&&<section className="ceo-branch-panel">
         <div className="ceo-branch-title"><span className="ceo-step">1</span><div><h4>Distribuição dos cabos</h4><p>Informe para onde cada grupo de fibras do cabo principal será direcionado.</p></div></div>
-        <div className="ceo-branch-example"><b>Exemplo de configuração</b><span>Cabo principal 72 FO → Norte 12 FO · Sul 12 FO · Leste 12 FO</span><small>Você define as fibras de entrada e de saída. Nenhuma fusão é criada automaticamente.</small></div>
+        <div className="ceo-branch-example"><b>Emenda direta — cabo de 12 fibras para cabo de 12 fibras</b><span>Entrada FO 1–12 → Saída FO 1–12</span><small>Para uma emenda direta, cadastre um único grupo com início 1 na entrada, início 1 na saída e quantidade 12. Depois identifique cada fusão no diagrama abaixo.</small></div>
         <div className="ceo-branch-form">
           <label>Nome da região / derivação<input id="ceo-branch-name" placeholder="Ex.: Região Norte"/></label>
           <label>Código do cabo de saída<input id="ceo-branch-cable" placeholder="Ex.: FO-NORTE-12F"/></label>
