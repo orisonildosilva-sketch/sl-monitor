@@ -1606,3 +1606,37 @@ tbody tr:hover{background:#f6f9fc}
 .sl-kpi small{font-size:10px;color:#a8bdcf}
 .sl-kpi-online{border-left:3px solid #38b879}.sl-kpi-fault{border-left:3px solid #ef716b}.sl-kpi-pop{border-left:3px solid #5ca7e8}.sl-kpi-links{border-left:3px solid #a78bfa}
 @media(max-width:700px){.sl-backbone-dashboard{padding:14px;margin:8px 0}.sl-backbone-heading h3{font-size:17px}.sl-backbone-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sl-kpi{padding:11px}.sl-kpi strong{font-size:23px}}
+
+
+/* CEO — leitura técnica das fibras em verde e edição visível */
+.ceo-fusion-diagram .ceo-fiber-cell{
+  background:#f1fbf5;
+  border:1px solid #b8e2c7;
+}
+.ceo-fusion-diagram .ceo-fiber-identity b,
+.ceo-fusion-diagram .ceo-fiber-identity small{
+  color:#167344;
+}
+.ceo-fusion-diagram .ceo-field-heading{
+  color:#167344;
+}
+.ceo-fusion-diagram .ceo-fiber-cell label{
+  color:#176b43;
+}
+.ceo-fusion-diagram .ceo-fiber-cell input,
+.ceo-fusion-diagram .ceo-fiber-cell select{
+  border-color:#b9ddc6;
+}
+.ceo-fusion-diagram .ceo-fiber-cell input:focus,
+.ceo-fusion-diagram .ceo-fiber-cell select:focus{
+  border-color:#168447;
+  box-shadow:0 0 0 3px rgba(22,132,71,.12);
+}
+.ceo-branch-edit{
+  min-height:34px;
+  padding:8px 13px;
+  background:#168447;
+  color:#fff;
+}
+.ceo-branch-edit:hover{background:#116b39;color:#fff}
+.ceo-branch-item-info b,.ceo-branch-item-info span,.ceo-branch-item-info small{color:#167344}
