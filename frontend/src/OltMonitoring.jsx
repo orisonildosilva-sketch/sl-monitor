@@ -58,7 +58,6 @@ export default function OltMonitoring(){
    {expanded[o.hostid]&&<div className="olt-device-body">
     <div className="monitoring-summary"><div><b>{o.counts.boards}</b><span>ITENS DE PLACA/CPU</span></div><div><b>{o.counts.pon_items}</b><span>ITENS PON</span></div><div><b>{o.counts.onu_items}</b><span>ITENS ONU</span></div></div>
 
-    {renderItems('Regras de descoberta',o.discovery_rules.map(r=>({itemid:r.itemid,name:r.name,key:r.key_,value:r.delay,units:'intervalo'})))}
     {renderItems('Placas e CPU',o.boards)}{renderItems('Portas e métricas PON',o.pon_items)}
     <div className="olt-detail-group">
      <h4>ONUs e clientes <small>({o.onu_items.length} itens recebidos)</small></h4>
@@ -71,6 +70,7 @@ export default function OltMonitoring(){
       </div>)}</div>:<p className="module-message">Nenhum item encontrado para esse estado.</p>;
      })()}
     </div>
+    {renderItems('Regras de descoberta',o.discovery_rules.map(r=>({itemid:r.itemid,name:r.name,key:r.key_,value:r.delay,units:'intervalo'})))}
    </div>}
   </article>):<div className="module-message" style={{padding:22,textAlign:'center'}}><RadioTower size={28}/><p>{loading?'Carregando...':'Nenhuma OLT identificada com esse filtro nos dados recebidos.'}</p><small>O conector precisa enviar o novo snapshot com regras LLD.</small></div>}
   <p className="module-message" style={{marginTop:18}}>Os filtros separam os estados identificáveis nos itens recebidos. Contagens não identificadas permanecem em “Sem estado”; nenhum cliente é contado como online/offline por suposição.</p>
