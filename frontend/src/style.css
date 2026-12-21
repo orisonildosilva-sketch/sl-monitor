@@ -1734,3 +1734,19 @@ tbody tr:hover{background:#f6f9fc}
 .olt-onu-quick-counts b{font-size:20px}.olt-onu-quick-counts span{font-size:10px;opacity:.72;font-weight:700}
 .olt-onu-quick-filter .filter-box{min-width:210px}
 @media(max-width:700px){.olt-onu-quick-filter{align-items:stretch;flex-direction:column}.olt-onu-quick-filter .filter-box{width:100%}}
+
+
+/* Indicadores de estado ONU: cores operacionais distintas */
+.olt-onu-quick-counts .onu-status-tile{
+  min-width:104px;min-height:76px;justify-content:center;gap:7px;
+  padding:10px 14px;border:1px solid transparent;border-radius:10px;
+  box-shadow:0 1px 3px rgba(15,23,42,.05);
+}
+.olt-onu-quick-counts .onu-status-tile>b{font-size:25px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.olt-onu-quick-counts .onu-status-tile>span{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.35px}
+.olt-onu-quick-counts .onu-status-tile i{width:8px;height:8px;border-radius:50%;display:inline-block;background:currentColor}
+.olt-onu-quick-counts .onu-status-online{background:#e8f8ee;border-color:#b7e5c7;color:#16743d}
+.olt-onu-quick-counts .onu-status-offline{background:#fff0f0;border-color:#f4c2c2;color:#b4232f}
+.olt-onu-quick-counts .onu-status-los{background:#ffe8e8;border-color:#eeaaaa;color:#a30d20}
+.olt-onu-quick-counts .onu-status-dying{background:#fff5df;border-color:#f2d28b;color:#a65b00}
+@media(max-width:700px){.olt-onu-quick-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.olt-onu-quick-counts .onu-status-tile{min-width:0}}
