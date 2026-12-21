@@ -54,7 +54,7 @@ export default function OltMonitoring(){
      const totals=Object.fromEntries(ONU_FILTERS.slice(1).map(k=>[k,states.filter(x=>x.state===k).length]));
      const selected=onuFilter[o.hostid]||'TODOS';
      return <div className="olt-onu-quick-filter"><div className="olt-onu-quick-counts">
-      <div><b>{totals.ONLINE}</b><span>ONLINE</span></div><div><b>{totals.OFFLINE}</b><span>OFFLINE</span></div><div><b>{totals.LOS}</b><span>LOS</span></div><div><b>{totals.DYING_GASP}</b><span>DYING GASP</span></div>
+      <div className="onu-status-tile onu-status-online"><b>{totals.ONLINE}</b><span><i/>ONLINE</span></div><div className="onu-status-tile onu-status-offline"><b>{totals.OFFLINE}</b><span><i/>OFFLINE</span></div><div className="onu-status-tile onu-status-los"><b>{totals.LOS}</b><span><i/>LOS</span></div><div className="onu-status-tile onu-status-dying"><b>{totals.DYING_GASP}</b><span><i/>DYING GASP</span></div>
      </div><label className="filter-box"><span>Filtrar clientes por estado</span><select value={selected} onChange={e=>setOnuFilter(v=>({...v,[o.hostid]:e.target.value}))}>{ONU_FILTERS.map(k=><option key={k} value={k}>{k==='TODOS'?'Todos os estados':stateLabel(k)}</option>)}</select></label></div>;
     })()}
 
