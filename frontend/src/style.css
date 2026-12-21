@@ -1687,3 +1687,16 @@ tbody tr:hover{background:#f6f9fc}
   }
 }
 
+
+
+/* Monitoramento de OLT */
+.olt-device-card{border:1px solid var(--border-color,rgba(128,128,128,.22));border-radius:12px;margin:10px 0;overflow:hidden;background:var(--panel-bg,transparent)}
+.olt-device-head{width:100%;display:flex;align-items:center;gap:12px;padding:15px 16px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.olt-device-head span:nth-child(3){display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+.olt-device-head small{opacity:.7;overflow-wrap:anywhere}
+.olt-device-count{font-size:12px;opacity:.75;white-space:nowrap}
+.olt-device-body{padding:4px 16px 18px;border-top:1px solid var(--border-color,rgba(128,128,128,.18))}
+.olt-detail-group{margin-top:16px}
+.olt-detail-group h4{margin:0 0 8px}
+.olt-detail-group h4 small{opacity:.65;font-weight:400}
+@media(max-width:700px){.olt-device-head{align-items:flex-start;flex-wrap:wrap}.olt-device-count{margin-left:30px}}
