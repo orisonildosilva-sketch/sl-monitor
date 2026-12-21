@@ -1669,3 +1669,20 @@ tbody tr:hover{background:#f6f9fc}
 .ceo-map-summary-actions button{min-height:42px;padding:10px 16px;border:1px solid #168447;border-radius:9px;background:#168447;color:white;font-weight:750;cursor:pointer}
 .ceo-map-summary-actions .ceo-map-summary-secondary{background:#fff;color:#1458b8;border-color:#9dbce9}
 @media(max-width:600px){.ceo-map-summary{padding:14px}.ceo-map-summary-header h3{font-size:16px}.ceo-map-summary-grid{grid-template-columns:1fr}.ceo-map-summary-meta{gap:6px}.ceo-map-summary-meta>div{padding:9px}.ceo-map-summary-meta b{font-size:13px}}
+
+
+/* Keep SL Monitor controls clear of Google Maps / Street View back navigation. */
+@media(min-width:721px){
+  .engineering-map-area .fiberdocs-top-tools.map-tools-vertical{
+    top:14px!important;
+    right:14px!important;
+    left:auto!important;
+  }
+}
+@media(max-width:720px){
+  .engineering-map-area .fiberdocs-top-tools.map-tools-vertical{
+    top:68px!important;
+    right:8px!important;
+    left:auto!important;
+  }
+}
