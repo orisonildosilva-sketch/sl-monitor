@@ -4,11 +4,26 @@ import { RefreshCw, Server, RadioTower, Search, AlertTriangle, ChevronDown, Chev
 
 const API=(import.meta.env.VITE_API_URL||'https://sl-monitor-development.up.railway.app').replace(/\/$/,'');
 const BRANDS=['Todas','ZTE','Huawei','FiberHome'];
+const ONU_FILTERS=['TODOS','ONLINE','OFFLINE','LOS','DYING_GASP','SEM ESTADO'];
+function onuState(item){
+ const label=(String(item.name||'')+' '+String(item.key||'')).toLowerCase();
+ const value=String(item.value??'').trim().toLowerCase();
+ if(/dying.?gasp|dgi/.test(label)) return 'DYING_GASP';
+ if(/(^|[^a-z])los(i)?([^a-z]|$)|loss.?of.?signal/.test(label)) return 'LOS';
+ if(/offline|last_offline_reason|lastoffline/.test(label)) return 'OFFLINE';
+ if(/online/.test(label)) return 'ONLINE';
+ if(/onu.*(status|state)|(status|state).*onu|phase_state/.test(label)){
+  if(['1','up','online','active','ativo','working'].includes(value)) return 'ONLINE';
+  if(['0','2','down','offline','inactive','inativo','los'].includes(value)) return 'OFFLINE';
+ }
+ return 'SEM ESTADO';
+}
+function stateLabel(state){return ({ONLINE:'ONLINE',OFFLINE:'OFFLINE',LOS:'LOS',DYING_GASP:'DYING GASP','SEM ESTADO':'SEM ESTADO'})[state]||state;}
 
 export default function OltMonitoring(){
  const [olts,setOlts]=useState([]),[brand,setBrand]=useState('Todas'),[search,setSearch]=useState('');
  const [loading,setLoading]=useState(false),[error,setError]=useState(''),[connected,setConnected]=useState(false);
- const [lastSeen,setLastSeen]=useState(null),[expanded,setExpanded]=useState({});
+ const [lastSeen,setLastSeen]=useState(null),[expanded,setExpanded]=useState({}),[onuFilter,setOnuFilter]=useState({});
  const load=useCallback(async()=>{
   setLoading(true);setError('');
   try{
@@ -35,10 +50,36 @@ export default function OltMonitoring(){
    {expanded[o.hostid]&&<div className="olt-device-body">
     <div className="monitoring-summary"><div><b>{o.counts.boards}</b><span>ITENS DE PLACA/CPU</span></div><div><b>{o.counts.pon_items}</b><span>ITENS PON</span></div><div><b>{o.counts.onu_items}</b><span>ITENS ONU</span></div></div>
     {renderItems('Regras de descoberta',o.discovery_rules.map(r=>({itemid:r.itemid,name:r.name,key:r.key_,value:r.delay,units:'intervalo'})))}
-    {renderItems('Placas e CPU',o.boards)}{renderItems('Portas e métricas PON',o.pon_items)}{renderItems('ONUs e clientes',o.onu_items)}
+    {renderItems('Placas e CPU',o.boards)}{renderItems('Portas e métricas PON',o.pon_items)}
+    <div className="olt-detail-group">
+     <h4>ONUs e clientes <small>({o.onu_items.length} itens recebidos)</small></h4>
+     {(()=>{
+      const states=o.onu_items.map(item=>({item,state:onuState(item)}));
+      const totals=Object.fromEntries(ONU_FILTERS.slice(1).map(k=>[k,states.filter(x=>x.state===k).length]));
+      const selected=onuFilter[o.hostid]||'TODOS';
+      const filtered=states.filter(x=>selected==='TODOS'||x.state===selected);
+      return <>
+       <div className="monitoring-summary olt-onu-summary">
+        <div><b>{totals.ONLINE}</b><span>ONLINE IDENTIFICADOS</span></div>
+        <div><b>{totals.OFFLINE}</b><span>OFFLINE IDENTIFICADOS</span></div>
+        <div><b>{totals.LOS}</b><span>LOS</span></div>
+        <div><b>{totals.DYING_GASP}</b><span>DYING GASP</span></div>
+       </div>
+       <div className="engineering-toolbar olt-onu-filters">
+        <label className="filter-box"><span>Estado do cliente</span><select value={selected} onChange={e=>setOnuFilter(v=>({...v,[o.hostid]:e.target.value}))}>{ONU_FILTERS.map(k=><option key={k} value={k}>{k==='TODOS'?'Todos os estados':stateLabel(k)}</option>)}</select></label>
+        <small>{filtered.length} de {states.length} itens</small>
+       </div>
+       {filtered.length?<div className="module-list">{filtered.map(({item,state},i)=><div className="module-row" key={item.itemid||item.key||i}>
+        <div><b>{item.name||item.key||'ONU sem identificação'}</b><small style={{display:'block',opacity:.7}}>{item.key||''}</small></div>
+        <span><b className={'olt-onu-state state-'+state.toLowerCase().replace('_','-')}>{stateLabel(state)}</b> · {item.value??'Sem valor'} {item.units||''}</span>
+       </div>)}</div>:<p className="module-message">Nenhum item encontrado para esse estado.</p>}
+       <p className="module-message">A classificação usa somente o nome, a chave e o último valor dos itens recebidos do Zabbix. “Sem estado” significa que o item não informa claramente a condição individual da ONU.</p>
+      </>;
+     })()}
+    </div>
    </div>}
   </article>):<div className="module-message" style={{padding:22,textAlign:'center'}}><RadioTower size={28}/><p>{loading?'Carregando...':'Nenhuma OLT identificada com esse filtro nos dados recebidos.'}</p><small>O conector precisa enviar o novo snapshot com regras LLD.</small></div>}
-  <p className="module-message" style={{marginTop:18}}>Os dados exibidos são lidos do Zabbix, sem comandos de alteração. Online/offline e níveis RX serão apresentados quando os itens descobertos correspondentes estiverem no snapshot.</p>
+  <p className="module-message" style={{marginTop:18}}>Os filtros separam os estados identificáveis nos itens recebidos. Contagens não identificadas permanecem em “Sem estado”; nenhum cliente é contado como online/offline por suposição.</p>
   <small className="module-message">Última comunicação do conector: {lastSeen?new Date(lastSeen).toLocaleString('pt-BR'):'não informada'}</small>
  </section>;
 }
