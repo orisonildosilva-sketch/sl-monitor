@@ -41,6 +41,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   const [ceoConfigOverlay,setCeoConfigOverlay]=useState(false);
   const ceoConfigOverlayRef=useRef(false);
   const [ceoPlan,setCeoPlan]=useState({fiber_count:12,tray_count:1,notes:'',branches:[],fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
+  const [editingCeoBranchId,setEditingCeoBranchId]=useState('');
   const [fiberTab,setFiberTab]=useState('topologia');
   const [topologyConnections,setTopologyConnections]=useState([]);
   const [traceFrom,setTraceFrom]=useState('');
@@ -1226,7 +1227,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
       </div>
       {selectedCeoId&&<section className="ceo-branch-panel">
         <div className="ceo-branch-title"><span className="ceo-step">1</span><div><h4>Distribuição dos cabos</h4><p>Informe para onde cada grupo de fibras do cabo principal será direcionado.</p></div></div>
-        <div className="ceo-branch-example"><b>Exemplo de configuração</b><span>Cabo principal 72 FO → Norte 12 FO · Sul 12 FO · Leste 12 FO</span><small>Você define as fibras de entrada e de saída. Nenhuma fusão é criada automaticamente.</small></div>
+        <div className="ceo-branch-example"><b>Emenda direta — cabo de 12 fibras para cabo de 12 fibras</b><span>Entrada FO 1–12 → Saída FO 1–12</span><small>Para uma emenda direta, cadastre um único grupo com início 1 na entrada, início 1 na saída e quantidade 12. Depois identifique cada fusão no diagrama abaixo.</small></div>
         <div className="ceo-branch-form">
           <label>Nome da região / derivação<input id="ceo-branch-name" placeholder="Ex.: Região Norte"/></label>
           <label>Código do cabo de saída<input id="ceo-branch-cable" placeholder="Ex.: FO-NORTE-12F"/></label>
@@ -1247,20 +1248,21 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
           setError('');
           if(inputStart+count-1>ceoPlan.fiber_count){setError('A faixa de entrada ultrapassa a capacidade do cabo principal.');return;}
           if(outputStart+count-1>12){setError('A faixa de saída ultrapassa as 12 fibras do cabo derivado.');return;}
-          const overlap=(ceoPlan.branches||[]).some(b=>inputStart<=b.input_start+b.fiber_count-1&&inputStart+count-1>=b.input_start);
+          const overlap=(ceoPlan.branches||[]).some(b=>b.id!==editingCeoBranchId&&inputStart<=b.input_start+b.fiber_count-1&&inputStart+count-1>=b.input_start);
           if(overlap){setError('Uma ou mais fibras de entrada já estão atribuídas a outro grupo.');return;}
-          const branch={id:'BR-'+Date.now(),name,cable_code:cable,input_start:inputStart,output_start:outputStart,fiber_count:count};
-          setCeoPlan(old=>({...old,branches:[...(old.branches||[]),branch]}));
+          const branch={id:editingCeoBranchId||'BR-'+Date.now(),name,cable_code:cable,input_start:inputStart,output_start:outputStart,fiber_count:count};
+          setCeoPlan(old=>({...old,branches:editingCeoBranchId?(old.branches||[]).map(item=>item.id===editingCeoBranchId?branch:item):[...(old.branches||[]),branch]}));
+          setEditingCeoBranchId('');
           fields.forEach(el=>{if(el){el.classList.remove('ceo-field-invalid');el.setAttribute('aria-invalid','false');}});
           ['ceo-branch-name','ceo-branch-cable'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
-          setMessage('Derivação adicionada à configuração: '+name+' | '+cable+' | Entrada FO '+inputStart+'–'+(inputStart+count-1)+' → Saída FO '+outputStart+'–'+(outputStart+count-1)+' | '+count+' fibras. Ainda falta salvar o plano para gravar no banco de dados.');
-        }}>+ Adicionar derivação</button>
+          setMessage((editingCeoBranchId?'Derivação atualizada: ':'Derivação adicionada à configuração: ')+name+' | '+cable+' | Entrada FO '+inputStart+'–'+(inputStart+count-1)+' → Saída FO '+outputStart+'–'+(outputStart+count-1)+' | '+count+' fibras. Ainda falta salvar o plano para gravar no banco de dados.');
+        }}>{editingCeoBranchId?'Salvar edição':' + Adicionar derivação'}</button>
         <div className="ceo-branch-list">
           <div className="ceo-branch-list-head"><b>Derivações cadastradas</b><span>{(ceoPlan.branches||[]).length} grupo(s)</span></div>
           {(ceoPlan.branches||[]).length===0?<div className="ceo-branch-empty">Nenhuma derivação cadastrada. Preencha os campos acima para começar.</div>:(ceoPlan.branches||[]).map((branch,index)=><div key={branch.id} className="ceo-branch-item">
             <span className="ceo-branch-index">{String(index+1).padStart(2,'0')}</span>
             <div className="ceo-branch-item-info"><b>{branch.name}</b><span>{branch.cable_code}</span><small>Entrada FO {branch.input_start}–{branch.input_start+branch.fiber_count-1} <b>→</b> Saída FO {branch.output_start}–{branch.output_start+branch.fiber_count-1} · {branch.fiber_count} fibras</small></div>
-            <button type="button" className="ceo-branch-remove" onClick={()=>setCeoPlan(old=>({...old,branches:old.branches.filter(x=>x.id!==branch.id)}))}>Remover</button>
+            <button type="button" className="ceo-branch-edit" onClick={()=>{setEditingCeoBranchId(branch.id);const values={'ceo-branch-name':branch.name,'ceo-branch-cable':branch.cable_code,'ceo-branch-in':branch.input_start,'ceo-branch-out':branch.output_start,'ceo-branch-count':branch.fiber_count};Object.entries(values).forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.value=String(value??'');});document.getElementById('ceo-branch-name')?.focus();setMessage('Editando derivação: '+branch.name+'. Altere os campos e clique em Salvar edição.');}}>Editar</button><button type="button" className="ceo-branch-remove" onClick={()=>{setCeoPlan(old=>({...old,branches:old.branches.filter(x=>x.id!==branch.id)}));if(editingCeoBranchId===branch.id)setEditingCeoBranchId('');}}>Remover</button>
           </div>)}
         </div>
         <div className="ceo-branch-next"><div><b>Próxima etapa: identificar cada fusão</b><span>Depois de cadastrar os grupos, confira as fibras individualmente no diagrama abaixo.</span></div>
