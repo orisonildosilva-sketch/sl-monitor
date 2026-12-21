@@ -39,6 +39,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   const [dioSwitchPorts,setDioSwitchPorts]=useState([]);
   const [selectedCeoId,setSelectedCeoId]=useState('');
   const [ceoConfigOverlay,setCeoConfigOverlay]=useState(false);
+  const [ceoMapSummaryOpen,setCeoMapSummaryOpen]=useState(false);
   const ceoConfigOverlayRef=useRef(false);
   const [ceoPlan,setCeoPlan]=useState({fiber_count:12,tray_count:1,notes:'',branches:[],fibers:Array.from({length:12},(_,i)=>({number:i+1,status:'UNKNOWN'}))});
   const [editingCeoBranchId,setEditingCeoBranchId]=useState('');
@@ -273,10 +274,10 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
                 const ceoPlanButton=document.getElementById('ceo-plan-'+assetKey);
                 if(ceoPlanButton)ceoPlanButton.onclick=()=>{
                   selectCeo(item.id);
-                  ceoConfigOverlayRef.current=true;
-                  setCeoConfigOverlay(true);
+                  ceoMapSummaryOpen&&setCeoMapSummaryOpen(false);
                   info.close();
-                  setMessage('Configuração da CEO '+(item.code||item.name)+' aberta sobre o mapa.');
+                  setCeoMapSummaryOpen(true);
+                  setMessage('Resumo da caixa '+(item.code||item.name)+' aberto no mapa.');
                 };
                 if(move)move.onclick=()=>{
                   info.close();marker.setDraggable(true);
@@ -1204,6 +1205,16 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
       <div className="engineering-records">{docs.filter(d=>d.document_type==='BACKBONE'&&d.data?.kind==='BACKBONE_ROUTE'&&d.title.toLowerCase().includes(routeSearch.toLowerCase())).map(d=><div key={d.id}><b>{d.title}</b><span>{(d.data.stops||[]).map(s=>s.name+' ('+(s.hostname||'host não informado')+')').join(' → ')} · {new Date(d.updated_at).toLocaleString('pt-BR')}</span></div>)}{!docs.some(d=>d.document_type==='BACKBONE'&&d.data?.kind==='BACKBONE_ROUTE')&&<p>Nenhuma rota de backbone salva ainda.</p>}</div>
     </section>
 
+    {ceoMapSummaryOpen&&selectedCeoId&&<div className="ceo-map-summary-backdrop" role="presentation" onClick={()=>setCeoMapSummaryOpen(false)}>
+      <section className="ceo-map-summary" role="dialog" aria-modal="true" aria-label="Resumo da caixa de emenda" onClick={event=>event.stopPropagation()}>
+        <header className="ceo-map-summary-header"><div><span className="ceo-map-summary-icon"><Cable size={22}/></span><div><h3>{ceoAssets.find(c=>c.id===selectedCeoId)?.code||'Caixa'} — {ceoAssets.find(c=>c.id===selectedCeoId)?.name||'Emenda'}</h3><p>Resumo técnico da caixa selecionada no mapa</p></div></div><button type="button" onClick={()=>setCeoMapSummaryOpen(false)} aria-label="Fechar resumo">×</button></header>
+        <div className="ceo-map-summary-meta"><div><small>Tipo</small><b>Caixa de emenda</b></div><div><small>Bandejas</small><b>{ceoPlan.tray_count}</b></div><div><small>Fibras</small><b>{ceoPlan.fiber_count}</b></div></div>
+        <div className="ceo-map-summary-fibers"><div className="ceo-map-summary-fiber-title"><b>Estado das fibras</b><span>{ceoPlan.fibers.filter(f=>f.status==='CONNECTED').length} conectadas de {ceoPlan.fiber_count}</span></div>
+          <div className="ceo-map-summary-grid">{ceoPlan.fibers.map(f=>{const status=ceoStatuses.find(x=>x[0]===f.status)||ceoStatuses[4];return <div key={f.number} className="ceo-map-summary-fiber"><i style={{background:fiberColors[(f.number-1)%12]}}/><b>FO {f.number}</b><span style={{color:status[2]}}>{status[1]}</span></div>})}</div>
+        </div>
+        <div className="ceo-map-summary-actions"><button type="button" onClick={()=>{setCeoMapSummaryOpen(false);ceoConfigOverlayRef.current=true;setCeoConfigOverlay(true);}}>✎ Editar fusões</button><button type="button" className="ceo-map-summary-secondary" onClick={()=>{setCeoMapSummaryOpen(false);document.getElementById('ceo-fusion-plans')?.scrollIntoView({behavior:'smooth',block:'start'});}}>Abrir cadastro completo</button></div>
+      </section>
+    </div>}
     <section className={"engineering-card fiber-tools"+(ceoConfigOverlay?" ceo-config-overlay-open":"")} id="ceo-fusion-plans" style={{scrollMarginTop:80}}>
       <h3><Cable size={17}/> Plano de fusão das caixas de emenda {ceoConfigOverlay&&<button type="button" className="ceo-config-close" onClick={()=>{ceoConfigOverlayRef.current=false;setCeoConfigOverlay(false);}} aria-label="Fechar configuração da CEO">× Fechar</button>}</h3>
       <p>Diagrama técnico por caixa. Cada fibra pode receber ID editável, perda de fusão em dB e leituras TX/RX do SFP em dBm. Perda de fusão (dB) e potência óptica (dBm) são medidas diferentes.</p>
