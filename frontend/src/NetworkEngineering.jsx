@@ -78,33 +78,38 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   const toolbarDrag=useRef(null);
   useEffect(()=>{try{localStorage.setItem('sl-map-toolbar-position',JSON.stringify(toolbarPosition));}catch{}},[toolbarPosition]);
   useEffect(()=>{try{localStorage.setItem('sl-map-element-search-position',JSON.stringify(elementSearchPosition));}catch{}},[elementSearchPosition]);
-  useEffect(()=>{
-    const move=(event)=>{
-      if(!elementSearchDrag.current)return;
-      const area=document.querySelector('.engineering-map-area');
-      if(!area)return;
-      const rect=area.getBoundingClientRect(), button=elementSearchDrag.current.button;
-      const width=button?.offsetWidth||44,height=button?.offsetHeight||44;
-      setElementSearchPosition({
-        left:Math.max(4,Math.min(rect.width-width-4,event.clientX-rect.left-elementSearchDrag.current.offsetX)),
-        top:Math.max(4,Math.min(rect.height-height-4,event.clientY-rect.top-elementSearchDrag.current.offsetY))
-      });
-      elementSearchMoved.current=true;
-    };
-    const stop=()=>{elementSearchDrag.current=null;};
-    window.addEventListener('pointermove',move);
-    window.addEventListener('pointerup',stop);
-    window.addEventListener('pointercancel',stop);
-    return()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',stop);window.removeEventListener('pointercancel',stop);};
-  },[]);
   const beginElementSearchDrag=(event)=>{
     if(event.button!==0)return;
-    const button=event.currentTarget,area=document.querySelector('.engineering-map-area');
+    const area=document.querySelector('.engineering-map-area');
     if(!area)return;
-    const rect=button.getBoundingClientRect();
-    elementSearchDrag.current={button,offsetX:event.clientX-rect.left,offsetY:event.clientY-rect.top};
+    elementSearchDrag.current={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,startLeft:elementSearchPosition.left,startTop:elementSearchPosition.top,moved:false};
     elementSearchMoved.current=false;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     event.preventDefault();
+  };
+  const moveElementSearchDrag=(event)=>{
+    const drag=elementSearchDrag.current;
+    if(!drag||drag.pointerId!==event.pointerId)return;
+    const dx=event.clientX-drag.startX,dy=event.clientY-drag.startY;
+    if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;
+    if(!drag.moved)return;
+    const area=document.querySelector('.engineering-map-area');
+    if(!area)return;
+    const rect=area.getBoundingClientRect(),button=event.currentTarget;
+    const width=button.offsetWidth||44,height=button.offsetHeight||44;
+    setElementSearchPosition({
+      left:Math.max(4,Math.min(rect.width-width-4,drag.startLeft+dx)),
+      top:Math.max(4,Math.min(rect.height-height-4,drag.startTop+dy))
+    });
+    elementSearchMoved.current=true;
+    event.preventDefault();
+  };
+  const endElementSearchDrag=(event)=>{
+    const drag=elementSearchDrag.current;
+    if(drag?.pointerId===event.pointerId){
+      elementSearchMoved.current=drag.moved;
+      elementSearchDrag.current=null;
+    }
   };
   useEffect(()=>{
     const move=(event)=>{
@@ -1154,7 +1159,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   {mapMode==="desenhar"&&<div className="sl-map-draw-actions"><span>{TYPES.find(t=>t[0]===kind)?.[1]||"Elemento"}{drawCount>0?" · "+drawCount+" pontos":""}</span>{drawCount>0&&<><button type="button" onClick={undoLastVertex}>↶ Desfazer ponto</button><button type="button" onClick={cancelDrawing}>Cancelar</button>{TYPES.find(t=>t[0]===kind)?.[2]==="line"&&<button type="button" className="finish-drawing" onClick={finishLine}><Check size={15}/> Concluir</button>}</>}</div>}
 </div>
 <div className="fiberdocs-top-tools map-tools-vertical sl-map-legacy-tools sl-map-element-search" aria-label="Ferramentas adicionais do mapa" style={{"--sl-search-left":elementSearchPosition.left+"px","--sl-search-top":elementSearchPosition.top+"px",right:"auto",transform:"none",touchAction:"none"}}>
-<button type="button" title="Arraste para mover; clique para buscar elemento" aria-label="Mover ou buscar elemento cadastrado" onPointerDown={beginElementSearchDrag} onClick={()=>{if(elementSearchMoved.current){elementSearchMoved.current=false;return;}setToolPanel("Buscar elemento");}} style={{cursor:"move",touchAction:"none"}}><Search size={18}/></button>
+<button type="button" title="Arraste para mover; clique para buscar elemento" aria-label="Mover ou buscar elemento cadastrado" onPointerDown={beginElementSearchDrag} onPointerMove={moveElementSearchDrag} onPointerUp={endElementSearchDrag} onPointerCancel={endElementSearchDrag} onClick={()=>{if(elementSearchMoved.current){elementSearchMoved.current=false;return;}setToolPanel("Buscar elemento");}} style={{cursor:"move",touchAction:"none"}}><Search size={18}/></button>
 </div><div className="engineering-map" ref={mapRef}/>
 {mapFormOpen&&geometry&&(geometry.type==="LineString"||geometry.type==="Point")&&<div className="sl-map-draw-form" style={{left:mapFormPosition.left,top:mapFormPosition.top}} role="dialog" aria-label="Cadastrar fibra no mapa">
   <header><div><b><MapPin size={16}/> Cadastro no mapa</b><small>{drawSubtype||TYPES.find(t=>t[0]===kind)?.[1]||"Elemento"} · Preencha sem sair do mapa</small></div><button type="button" aria-label="Fechar formulário" onClick={()=>setMapFormOpen(false)}>×</button></header>
