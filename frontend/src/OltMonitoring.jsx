@@ -29,11 +29,14 @@ function ponState(item){
 }
 function getPonName(item){const s=String(item.name||item.key||'');const m=s.match(/(?:gpon|epon|pon)[^0-9]{0,8}(\\d+\\s*[/:]\\s*\\d+(?:\\s*[/:]\\s*\\d+)?)/i)||s.match(/(\\d+\\s*\/\\s*\\d+)/);return m?('PON '+m[1].replace(/\\s/g,'')):s.slice(0,34)||'PON sem identificação';}
 function Dashboard({olt}){
+ const [ponFilter,setPonFilter]=useState('TODOS');
  const boards=olt.boards||[],pons=olt.pon_items||[],onus=olt.onu_items||[];
  const states=onus.map(onuState),online=states.filter(s=>s==='ONLINE').length,offline=states.filter(s=>s==='OFFLINE').length,los=states.filter(s=>s==='LOS').length,dying=states.filter(s=>s==='DYING_GASP').length;
  const all=[...boards,...pons,...onus],cpu=all.filter(x=>/cpu/i.test(String(x.name)+' '+String(x.key))).slice(0,4),temps=all.filter(x=>/temp|temperatura/i.test(String(x.name)+' '+String(x.key))).slice(0,4);
- const ponMap=new Map();for(const item of pons){const name=getPonName(item);if(!ponMap.has(name))ponMap.set(name,{name,state:ponState(item),items:1});else{const p=ponMap.get(name);p.items++;const st=ponState(item);if(st==='down'||(st==='up'&&p.state==='unknown'))p.state=st;}}
+ const ponMap=new Map();for(const item of pons){const name=getPonName(item);if(!ponMap.has(name))ponMap.set(name,{name,state:ponState(item),items:1,onlineOnus:0});else{const p=ponMap.get(name);p.items++;const st=ponState(item);if(st==='down'||(st==='up'&&p.state==='unknown'))p.state=st;}}
+ for(const item of onus){const name=getPonName(item);const pon=ponMap.get(name);if(pon&&onuState(item)==='ONLINE')pon.onlineOnus++;}
  const ponTiles=[...ponMap.values()];
+ const visiblePonTiles=ponTiles.filter(p=>ponFilter==='TODOS'||(ponFilter==='VERDE'&&p.state==='up')||(ponFilter==='VERMELHO'&&p.state==='down'));
  return <div className="olt-status-dashboard">
   <style>{css}</style>
   <div className="olt-status-top">
@@ -42,7 +45,7 @@ function Dashboard({olt}){
    <div className="olt-status-metric"><span>ONU OFFLINE*</span><strong className="olt-status-offline">{offline}</strong><small>Estado identificado</small></div>
    <div className="olt-status-metric"><span>LOS / DYING GASP*</span><strong>{los+dying}</strong><small>{los} LOS · {dying} Dying Gasp</small></div>
   </div>
-  <div className="olt-status-section"><h3>STATUS PORTA PON</h3>{ponTiles.length?<div className="olt-status-pon-grid">{ponTiles.map((p,i)=><div className={'olt-status-pon '+p.state} key={p.name+'-'+i}><b>{p.name}</b><strong>{p.state==='up'?'UP':p.state==='down'?'DOWN':p.state==='empty'?'VAZIA':'SEM DADO'}</strong></div>)}</div>:<p className="module-message">O Zabbix ainda não enviou itens suficientes para identificar as portas PON.</p>}<p className="olt-status-note">Estado exibido somente quando identificável nos itens recebidos. Uma porta pode gerar vários itens; a identificação física será refinada com os dados LLD.</p></div>
+  <div className="olt-status-section"><h3>STATUS PORTA PON</h3><div className="olt-onu-quick-counts"><button className={'onu-status-tile onu-status-online '+(ponFilter==='VERDE'?'selected':'')} onClick={()=>setPonFilter(v=>v==='VERDE'?'TODOS':'VERDE')}><b>{ponTiles.filter(p=>p.state==='up').length}</b><span><i/>PAINÉIS VERDES · PON UP</span></button><button className={'onu-status-tile onu-status-offline '+(ponFilter==='VERMELHO'?'selected':'')} onClick={()=>setPonFilter(v=>v==='VERMELHO'?'TODOS':'VERMELHO')}><b>{ponTiles.filter(p=>p.state==='down').length}</b><span><i/>PAINÉIS VERMELHOS · PON DOWN</span></button><button className={'onu-status-tile '+(ponFilter==='TODOS'?'selected':'')} onClick={()=>setPonFilter('TODOS')}><b>{ponTiles.length}</b><span>TODAS AS PONs</span></button></div><p className="olt-status-note">Clique nos painéis verdes ou vermelhos para filtrar as portas PON.</p>{visiblePonTiles.length?<div className="olt-status-pon-grid">{visiblePonTiles.map((p,i)=><div className={'olt-status-pon '+p.state} key={p.name+'-'+i}><b>{p.name}</b><strong>{p.state==='up'?'UP':p.state==='down'?'DOWN':p.state==='empty'?'VAZIA':'SEM DADO'}</strong><small style={{display:'block',marginTop:5}}>{p.onlineOnus} ONU online*</small></div>)}</div>:<p className="module-message">Nenhuma PON corresponde ao filtro selecionado.</p>}<p className="olt-status-note">* A contagem por PON só é preenchida quando o nome/chave dos itens ONU e PON permitem associar a mesma porta. Caso contrário, o total pode ficar zero; não é estimado.</p></div>
   <div className="olt-status-section"><h3>STATUS DO EQUIPAMENTO</h3><div className="olt-status-hardware">
    <div><span><Cpu size={12} style={{display:'inline',marginRight:5}}/>CPU / SLOTS</span><b>{cpu.length?cpu.map(x=>x.value+' '+(x.units||'')).join(' · '):'Sem dado'}</b></div>
    <div><span><Thermometer size={12} style={{display:'inline',marginRight:5}}/>TEMPERATURA</span><b>{temps.length?temps.map(x=>x.value+' '+(x.units||'')).join(' · '):'Sem dado'}</b></div>
@@ -75,12 +78,6 @@ export default function OltMonitoring(){
    <button className="olt-device-head" onClick={()=>toggle(o.hostid)}>{expanded[o.hostid]?<ChevronDown size={18}/>:<ChevronRight size={18}/>}<Server size={18}/><span><b>{o.name}</b><small>{o.brand} • {(o.management_ips||[]).join(', ')||'IP não informado'} • Host ID {o.hostid}</small></span><span className="olt-device-count">{o.counts?.discovery_rules||0} regras LLD</span></button>
    {expanded[o.hostid]&&<div className="olt-device-body"><Dashboard olt={o}/>
     {(()=>{const states=(o.onu_items||[]).map(item=>({item,state:onuState(item)}));const totals=Object.fromEntries(ONU_FILTERS.slice(1).map(k=>[k,states.filter(x=>x.state===k).length]));const selected=onuFilter[o.hostid]||'TODOS';const filtered=states.filter(x=>selected==='TODOS'||(selected==='VERDE'?x.state==='ONLINE':selected==='VERMELHO'?['OFFLINE','LOS','DYING_GASP'].includes(x.state):x.state===selected));const greenCount=states.filter(x=>x.state==='ONLINE').length,redCount=states.filter(x=>['OFFLINE','LOS','DYING_GASP'].includes(x.state)).length;return <div className="olt-detail-group">
-     <h4>FILTRO DO PAINEL POR COR</h4>
-     <div className="olt-onu-quick-counts">
-      <button className={'onu-status-tile onu-status-online '+(selected==='VERDE'?'selected':'')} aria-pressed={selected==='VERDE'} onClick={()=>setOnuFilter(v=>({...v,[o.hostid]:selected==='VERDE'?'TODOS':'VERDE'}))}><b>{greenCount}</b><span><i/>PAINÉIS VERDES · ONLINE</span></button>
-      <button className={'onu-status-tile onu-status-offline '+(selected==='VERMELHO'?'selected':'')} aria-pressed={selected==='VERMELHO'} onClick={()=>setOnuFilter(v=>({...v,[o.hostid]:selected==='VERMELHO'?'TODOS':'VERMELHO'}))}><b>{redCount}</b><span><i/>PAINÉIS VERMELHOS · FALHAS</span></button>
-     </div>
-     <p className="olt-status-note">Verde mostra ONUs online. Vermelho reúne offline, LOS e Dying Gasp. Clique novamente para limpar o filtro.</p>
      <h4>FILTRO RÁPIDO DE ONUs</h4>
      <div className="olt-onu-quick-counts">
       <button className="onu-status-tile onu-status-online" onClick={()=>setOnuFilter(v=>({...v,[o.hostid]:'ONLINE'}))}><b>{totals.ONLINE}</b><span><i/>ONLINE</span></button>
