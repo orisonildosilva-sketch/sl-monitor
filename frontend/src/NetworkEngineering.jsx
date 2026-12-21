@@ -1153,7 +1153,7 @@ export default function NetworkEngineering({ onBack, onOpenRacks }) {
   </div>}
   {mapMode==="desenhar"&&<div className="sl-map-draw-actions"><span>{TYPES.find(t=>t[0]===kind)?.[1]||"Elemento"}{drawCount>0?" · "+drawCount+" pontos":""}</span>{drawCount>0&&<><button type="button" onClick={undoLastVertex}>↶ Desfazer ponto</button><button type="button" onClick={cancelDrawing}>Cancelar</button>{TYPES.find(t=>t[0]===kind)?.[2]==="line"&&<button type="button" className="finish-drawing" onClick={finishLine}><Check size={15}/> Concluir</button>}</>}</div>}
 </div>
-<div className="fiberdocs-top-tools map-tools-vertical sl-map-legacy-tools sl-map-element-search" aria-label="Ferramentas adicionais do mapa" style={{left:elementSearchPosition.left,top:elementSearchPosition.top,right:"auto",transform:"none",touchAction:"none"}}>
+<div className="fiberdocs-top-tools map-tools-vertical sl-map-legacy-tools sl-map-element-search" aria-label="Ferramentas adicionais do mapa" style={{"--sl-search-left":elementSearchPosition.left+"px","--sl-search-top":elementSearchPosition.top+"px",right:"auto",transform:"none",touchAction:"none"}}>
 <button type="button" title="Arraste para mover; clique para buscar elemento" aria-label="Mover ou buscar elemento cadastrado" onPointerDown={beginElementSearchDrag} onClick={()=>{if(elementSearchMoved.current){elementSearchMoved.current=false;return;}setToolPanel("Buscar elemento");}} style={{cursor:"move",touchAction:"none"}}><Search size={18}/></button>
 </div><div className="engineering-map" ref={mapRef}/>
 {mapFormOpen&&geometry&&(geometry.type==="LineString"||geometry.type==="Point")&&<div className="sl-map-draw-form" style={{left:mapFormPosition.left,top:mapFormPosition.top}} role="dialog" aria-label="Cadastrar fibra no mapa">
