@@ -1687,17 +1687,3 @@ tbody tr:hover{background:#f6f9fc}
   }
 }
 
-
-/* Draggable element-search shortcut on the engineering map. */
-.engineering-map-area .sl-map-element-search{
-  left:var(--sl-search-left,8px)!important;
-  top:var(--sl-search-top,68px)!important;
-  right:auto!important;
-  transform:none!important;
-  touch-action:none;
-  cursor:move;
-}
-.engineering-map-area .sl-map-element-search>button{
-  cursor:move!important;
-  touch-action:none!important;
-}
