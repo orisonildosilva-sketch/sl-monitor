@@ -49,32 +49,25 @@ export default function OltMonitoring(){
    <button className="olt-device-head" onClick={()=>toggle(o.hostid)}>{expanded[o.hostid]?<ChevronDown size={18}/>:<ChevronRight size={18}/>}<Server size={18}/><span><b>{o.name}</b><small>{o.brand} • {o.management_ips.join(', ')||'IP não informado'} • Host ID {o.hostid}</small></span><span className="olt-device-count">{o.counts.discovery_rules} regras LLD</span></button>
    {expanded[o.hostid]&&<div className="olt-device-body">
     <div className="monitoring-summary"><div><b>{o.counts.boards}</b><span>ITENS DE PLACA/CPU</span></div><div><b>{o.counts.pon_items}</b><span>ITENS PON</span></div><div><b>{o.counts.onu_items}</b><span>ITENS ONU</span></div></div>
+    {(()=>{
+     const states=o.onu_items.map(item=>({item,state:onuState(item)}));
+     const totals=Object.fromEntries(ONU_FILTERS.slice(1).map(k=>[k,states.filter(x=>x.state===k).length]));
+     const selected=onuFilter[o.hostid]||'TODOS';
+     return <div className="olt-onu-quick-filter"><div className="olt-onu-quick-counts">
+      <div><b>{totals.ONLINE}</b><span>ONLINE</span></div><div><b>{totals.OFFLINE}</b><span>OFFLINE</span></div><div><b>{totals.LOS}</b><span>LOS</span></div><div><b>{totals.DYING_GASP}</b><span>DYING GASP</span></div>
+     </div><label className="filter-box"><span>Filtrar clientes por estado</span><select value={selected} onChange={e=>setOnuFilter(v=>({...v,[o.hostid]:e.target.value}))}>{ONU_FILTERS.map(k=><option key={k} value={k}>{k==='TODOS'?'Todos os estados':stateLabel(k)}</option>)}</select></label></div>;
+    })()}
     {renderItems('Regras de descoberta',o.discovery_rules.map(r=>({itemid:r.itemid,name:r.name,key:r.key_,value:r.delay,units:'intervalo'})))}
     {renderItems('Placas e CPU',o.boards)}{renderItems('Portas e métricas PON',o.pon_items)}
     <div className="olt-detail-group">
      <h4>ONUs e clientes <small>({o.onu_items.length} itens recebidos)</small></h4>
      {(()=>{
-      const states=o.onu_items.map(item=>({item,state:onuState(item)}));
-      const totals=Object.fromEntries(ONU_FILTERS.slice(1).map(k=>[k,states.filter(x=>x.state===k).length]));
       const selected=onuFilter[o.hostid]||'TODOS';
-      const filtered=states.filter(x=>selected==='TODOS'||x.state===selected);
-      return <>
-       <div className="monitoring-summary olt-onu-summary">
-        <div><b>{totals.ONLINE}</b><span>ONLINE IDENTIFICADOS</span></div>
-        <div><b>{totals.OFFLINE}</b><span>OFFLINE IDENTIFICADOS</span></div>
-        <div><b>{totals.LOS}</b><span>LOS</span></div>
-        <div><b>{totals.DYING_GASP}</b><span>DYING GASP</span></div>
-       </div>
-       <div className="engineering-toolbar olt-onu-filters">
-        <label className="filter-box"><span>Estado do cliente</span><select value={selected} onChange={e=>setOnuFilter(v=>({...v,[o.hostid]:e.target.value}))}>{ONU_FILTERS.map(k=><option key={k} value={k}>{k==='TODOS'?'Todos os estados':stateLabel(k)}</option>)}</select></label>
-        <small>{filtered.length} de {states.length} itens</small>
-       </div>
-       {filtered.length?<div className="module-list">{filtered.map(({item,state},i)=><div className="module-row" key={item.itemid||item.key||i}>
-        <div><b>{item.name||item.key||'ONU sem identificação'}</b><small style={{display:'block',opacity:.7}}>{item.key||''}</small></div>
-        <span><b className={'olt-onu-state state-'+state.toLowerCase().replace('_','-')}>{stateLabel(state)}</b> · {item.value??'Sem valor'} {item.units||''}</span>
-       </div>)}</div>:<p className="module-message">Nenhum item encontrado para esse estado.</p>}
-       <p className="module-message">A classificação usa somente o nome, a chave e o último valor dos itens recebidos do Zabbix. “Sem estado” significa que o item não informa claramente a condição individual da ONU.</p>
-      </>;
+      const filtered=o.onu_items.map(item=>({item,state:onuState(item)})).filter(x=>selected==='TODOS'||x.state===selected);
+      return filtered.length?<div className="module-list">{filtered.map(({item,state},i)=><div className="module-row" key={item.itemid||item.key||i}>
+       <div><b>{item.name||item.key||'ONU sem identificação'}</b><small style={{display:'block',opacity:.7}}>{item.key||''}</small></div>
+       <span><b className={'olt-onu-state state-'+state.toLowerCase().replace('_','-')}>{stateLabel(state)}</b> · {item.value??'Sem valor'} {item.units||''}</span>
+      </div>)}</div>:<p className="module-message">Nenhum item encontrado para esse estado.</p>;
      })()}
     </div>
    </div>}
