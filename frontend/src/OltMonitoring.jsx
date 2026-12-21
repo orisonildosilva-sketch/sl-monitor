@@ -74,7 +74,13 @@ export default function OltMonitoring(){
   {loading&&!olts.length?<p className="module-message">Consultando dados do Zabbix...</p>:shown.length?shown.map(o=><article className="olt-device-card" key={o.hostid}>
    <button className="olt-device-head" onClick={()=>toggle(o.hostid)}>{expanded[o.hostid]?<ChevronDown size={18}/>:<ChevronRight size={18}/>}<Server size={18}/><span><b>{o.name}</b><small>{o.brand} • {(o.management_ips||[]).join(', ')||'IP não informado'} • Host ID {o.hostid}</small></span><span className="olt-device-count">{o.counts?.discovery_rules||0} regras LLD</span></button>
    {expanded[o.hostid]&&<div className="olt-device-body"><Dashboard olt={o}/>
-    {(()=>{const states=(o.onu_items||[]).map(item=>({item,state:onuState(item)}));const totals=Object.fromEntries(ONU_FILTERS.slice(1).map(k=>[k,states.filter(x=>x.state===k).length]));const selected=onuFilter[o.hostid]||'TODOS';const filtered=states.filter(x=>selected==='TODOS'||x.state===selected);return <div className="olt-detail-group">
+    {(()=>{const states=(o.onu_items||[]).map(item=>({item,state:onuState(item)}));const totals=Object.fromEntries(ONU_FILTERS.slice(1).map(k=>[k,states.filter(x=>x.state===k).length]));const selected=onuFilter[o.hostid]||'TODOS';const filtered=states.filter(x=>selected==='TODOS'||(selected==='VERDE'?x.state==='ONLINE':selected==='VERMELHO'?['OFFLINE','LOS','DYING_GASP'].includes(x.state):x.state===selected));const greenCount=states.filter(x=>x.state==='ONLINE').length,redCount=states.filter(x=>['OFFLINE','LOS','DYING_GASP'].includes(x.state)).length;return <div className="olt-detail-group">
+     <h4>FILTRO DO PAINEL POR COR</h4>
+     <div className="olt-onu-quick-counts">
+      <button className={'onu-status-tile onu-status-online '+(selected==='VERDE'?'selected':'')} aria-pressed={selected==='VERDE'} onClick={()=>setOnuFilter(v=>({...v,[o.hostid]:selected==='VERDE'?'TODOS':'VERDE'}))}><b>{greenCount}</b><span><i/>PAINÉIS VERDES · ONLINE</span></button>
+      <button className={'onu-status-tile onu-status-offline '+(selected==='VERMELHO'?'selected':'')} aria-pressed={selected==='VERMELHO'} onClick={()=>setOnuFilter(v=>({...v,[o.hostid]:selected==='VERMELHO'?'TODOS':'VERMELHO'}))}><b>{redCount}</b><span><i/>PAINÉIS VERMELHOS · FALHAS</span></button>
+     </div>
+     <p className="olt-status-note">Verde mostra ONUs online. Vermelho reúne offline, LOS e Dying Gasp. Clique novamente para limpar o filtro.</p>
      <h4>FILTRO RÁPIDO DE ONUs</h4>
      <div className="olt-onu-quick-counts">
       <button className="onu-status-tile onu-status-online" onClick={()=>setOnuFilter(v=>({...v,[o.hostid]:'ONLINE'}))}><b>{totals.ONLINE}</b><span><i/>ONLINE</span></button>
@@ -82,7 +88,7 @@ export default function OltMonitoring(){
       <button className="onu-status-tile onu-status-los" onClick={()=>setOnuFilter(v=>({...v,[o.hostid]:'LOS'}))}><b>{totals.LOS}</b><span><i/>LOS</span></button>
       <button className="onu-status-tile onu-status-dying" onClick={()=>setOnuFilter(v=>({...v,[o.hostid]:'DYING_GASP'}))}><b>{totals.DYING_GASP}</b><span><i/>DYING GASP</span></button>
      </div>
-     <label className="filter-box"><span>Filtrar clientes por estado</span><select value={selected} onChange={e=>setOnuFilter(v=>({...v,[o.hostid]:e.target.value}))}>{ONU_FILTERS.map(k=><option key={k} value={k}>{k==='TODOS'?'Todos os estados':stateLabel(k)}</option>)}</select></label>
+     <label className="filter-box"><span>Filtrar clientes por estado</span><select value={['VERDE','VERMELHO'].includes(selected)?'TODOS':selected} onChange={e=>setOnuFilter(v=>({...v,[o.hostid]:e.target.value}))}>{ONU_FILTERS.map(k=><option key={k} value={k}>{k==='TODOS'?'Todos os estados':stateLabel(k)}</option>)}</select></label>
      <h4>ONUs E CLIENTES <small>({filtered.length} de {states.length} itens)</small></h4>
      {filtered.length?<div className="module-list">{filtered.map(({item,state},i)=><div className="module-row" key={item.itemid||item.key||i}><div><b>{item.name||item.key||'ONU sem identificação'}</b><small style={{display:'block',opacity:.7}}>{item.key||''}</small></div><span><b className={'olt-onu-state state-'+state.toLowerCase().replace('_','-')}>{stateLabel(state)}</b> · {item.value??'Sem valor'} {item.units||''}</span></div>)}</div>:<p className="module-message">Nenhuma ONU encontrada nesse estado.</p>}
     </div>;})()}
