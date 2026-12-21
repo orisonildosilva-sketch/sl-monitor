@@ -1726,3 +1726,11 @@ tbody tr:hover{background:#f6f9fc}
 .olt-onu-state.state-offline{background:#fee2e2;color:#991b1b}
 .olt-onu-state.state-los,.olt-onu-state.state-dying-gasp{background:#ffedd5;color:#9a3412}
 .olt-onu-state.state-sem-estado{background:#e2e8f0;color:#334155}
+
+/* Filtro rápido de estado ONU no topo do cartão da OLT */
+.olt-onu-quick-filter{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:14px 0 18px;padding:14px;border:1px solid var(--border-color,rgba(128,128,128,.22));border-radius:10px;background:var(--panel-bg,transparent)}
+.olt-onu-quick-counts{display:flex;gap:10px;flex-wrap:wrap}
+.olt-onu-quick-counts>div{display:flex;flex-direction:column;min-width:82px;padding:8px 12px;border-radius:8px;background:rgba(128,128,128,.08)}
+.olt-onu-quick-counts b{font-size:20px}.olt-onu-quick-counts span{font-size:10px;opacity:.72;font-weight:700}
+.olt-onu-quick-filter .filter-box{min-width:210px}
+@media(max-width:700px){.olt-onu-quick-filter{align-items:stretch;flex-direction:column}.olt-onu-quick-filter .filter-box{width:100%}}
