@@ -140,3 +140,31 @@ No detalhe do cabo, mostrar as 12 fibras e distinguir fibra ativa/reserva de fib
 ## 11. Limites desta fase
 
 Esta fase usa Zabbix para detectar indisponibilidade e degradação dos enlaces monitorados. Ela não mede a posição física do rompimento ao longo dos 40 km/30 km. Localização precisa exige OTDR ou outro sistema de teste óptico com distância e referência de rota.
+
+
+## 12. Compatibilidade obrigatória com Zabbix 4.4
+
+A instalação do usuário utiliza Zabbix 4.4. Toda a implementação deve ser compatível com essa versão, sem exigir atualização do servidor Zabbix.
+
+- API JSON-RPC via endpoint `api_jsonrpc.php`, usando métodos e parâmetros disponíveis no Zabbix 4.4.
+- Autenticação por sessão obtida com `user.login`; não depender de API tokens introduzidos em versões posteriores.
+- Consultas de hosts, itens, triggers e eventos devem usar `host.get`, `item.get`, `trigger.get` e `event.get` conforme o schema 4.4.
+- Não usar recursos de API, campos ou filtros documentados apenas para Zabbix 5.x/6.x/7.x.
+- Criar conta de integração dedicada com privilégio mínimo de leitura dos hosts/grupos necessários.
+- Validar a resposta da API e a versão do servidor durante o diagnóstico inicial; apresentar erro de compatibilidade de forma explícita.
+- Reutilizar a conexão Zabbix existente do SL Monitor quando disponível; não duplicar credenciais nem criar uma segunda configuração paralela.
+- RX/TX Huawei devem vir dos itens já descobertos/coletados por SNMP no Zabbix 4.4. A existência desses itens depende do modelo, firmware, MIB/OID e template aplicados.
+- Eventos devem ser correlacionados com os campos e formatos efetivamente retornados pela API 4.4; testar abertura e recuperação de evento nessa versão.
+- Não usar webhooks ou media types como requisito para a primeira fase; a leitura pela API deve ser suficiente para o MVP.
+
+### Testes específicos Zabbix 4.4
+
+1. Autenticar via `user.login` e encerrar sessão de forma segura quando aplicável.
+2. Listar os dois hosts Huawei e confirmar hostid.
+3. Listar interfaces e itens SNMP e mapear itemid/ifIndex.
+4. Ler estado de porta e RX/TX quando disponíveis.
+5. Consultar triggers e eventos ativos e validar recuperação.
+6. Simular respostas ausentes, permissão negada, timeout e item sem histórico.
+7. Confirmar que nenhum endpoint ou método exclusivo de versões posteriores é chamado.
+
+**Regra de implementação:** Zabbix 4.4 é a versão de referência e compatibilidade mínima/real do projeto atual. Não atualizar nem alterar o Zabbix de produção como parte deste módulo.
