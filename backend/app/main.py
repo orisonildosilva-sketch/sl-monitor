@@ -728,6 +728,57 @@ def device_interface_traffic(device_id: str, hours: int = Query(default=24, ge=1
             "notice": "Mbps só aparece quando dois contadores SNMP consecutivos permitem calcular delta e intervalo válidos. Primeira leitura, reset ou coleta atrasada ficam sem taxa."}
 
 
+@app.get("/api/v1/integrations/zabbix/olts", tags=["integrations"])
+def zabbix_olts():
+    """Hierarquia OLT/placa/PON/ONU derivada exclusivamente dos itens e regras LLD recebidos do Zabbix."""
+    report = _latest_connector_report or {}
+    hosts = report.get("hosts", [])
+    items = report.get("items", [])
+    rules = report.get("discovery_rules", [])
+    brands = (("ZTE", ("zte",)), ("Huawei", ("huawei", "ma5800")),
+              ("FiberHome", ("fiberhome", "an5516", "fd")),)
+    result = []
+    for host in hosts:
+        host_id = str(host.get("hostid") or "")
+        host_text = " ".join(str(v or "") for v in
+            (host.get("name"), host.get("host"), host.get("description"))).lower()
+        group_names = " ".join(str(g.get("name", "")) for g in
+            (host.get("groups") or []) if isinstance(g, dict)).lower()
+        text = host_text + " " + group_names
+        brand = next((name for name, tokens in brands if any(t in text for t in tokens)), None)
+        if not brand or not any(token in text for token in ("olt", "gpon", "epon", "pon")):
+            continue
+        host_items = [x for x in items if str(x.get("hostid") or "") == host_id]
+        host_rules = [x for x in rules if str(x.get("hostid") or "") == host_id]
+        pon_items, onu_items, board_items = [], [], []
+        for item in host_items:
+            label = (str(item.get("name") or "") + " " + str(item.get("key_") or "")).lower()
+            entry = {"itemid": item.get("itemid"), "name": item.get("name"),
+                     "key": item.get("key_"), "value": item.get("lastvalue"),
+                     "units": item.get("units"), "lastclock": item.get("lastclock")}
+            if "onu" in label or "ont" in label or "cliente dedicado" in label:
+                onu_items.append(entry)
+            elif any(t in label for t in ("pon", "gpon", "epon")):
+                pon_items.append(entry)
+            elif any(t in label for t in ("placa", "board", "slot", "cpu")):
+                board_items.append(entry)
+        result.append({
+            "hostid": host_id, "name": host.get("name") or host.get("host"),
+            "host": host.get("host"), "brand": brand,
+            "management_ips": [str(i.get("ip")) for i in (host.get("interfaces") or [])
+                               if i.get("ip") and i.get("ip") != "0.0.0.0"],
+            "discovery_rules": host_rules, "boards": board_items,
+            "pon_items": pon_items, "onu_items": onu_items,
+            "counts": {"discovery_rules": len(host_rules), "boards": len(board_items),
+                       "pon_items": len(pon_items), "onu_items": len(onu_items)},
+            "data_confirmed": bool(host_items or host_rules)
+        })
+    return {"olts": result, "count": len(result), "zabbix_version": report.get("zabbix_version", "unknown"),
+            "last_connector_seen": report.get("received_at"), "connected": bool(report),
+            "source": "zabbix-local-connector", "read_only": True,
+            "note": "Os itens são apresentados conforme os nomes e valores efetivamente recebidos do Zabbix; contagens de ONUs online/offline só serão calculadas quando o item de estado estiver disponível."}
+
+
 @app.post("/api/v1/connector/report", tags=["connector"])
 def connector_report(payload: dict, x_connector_key: str | None = Header(default=None)):
     global _latest_connector_report
@@ -739,11 +790,12 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
     items = payload.get("items", [])[:20000]
     triggers = payload.get("triggers", []) if isinstance(payload.get("triggers"), list) else []
     events = payload.get("events", []) if isinstance(payload.get("events"), list) else []
+    discovery_rules = payload.get("discovery_rules", []) if isinstance(payload.get("discovery_rules"), list) else []
     triggers = triggers[:10000]
     events = events[:5000]
     _latest_connector_report = {"agent_version": str(payload["agent_version"])[:40],
         "zabbix_version": str(payload.get("zabbix_version", "unknown"))[:40],
-        "hosts": hosts, "items": items, "triggers": triggers, "events": events,
+        "hosts": hosts, "items": items, "discovery_rules": discovery_rules[:10000], "triggers": triggers, "events": events,
         "received_at": received_at.isoformat()}
     # Persist connector heartbeat and current snapshot so API restarts do not erase monitoring state.
     if os.getenv("DATABASE_URL"):

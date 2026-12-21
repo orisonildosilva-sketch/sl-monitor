@@ -52,6 +52,7 @@ sealed class ConnectorWorker : BackgroundService
                         if (host.TryGetProperty("hostid", out var hostId) && hostId.ValueKind == JsonValueKind.String)
                             hostIds.Add(hostId.GetString()!);
                 JsonElement items = JsonDocument.Parse("[]").RootElement;
+                JsonElement discoveryRules = JsonDocument.Parse("[]").RootElement;
                 if (hostIds.Count > 0)
                 {
                     var itemResult = await Rpc("item.get", new {
@@ -63,6 +64,22 @@ sealed class ConnectorWorker : BackgroundService
                     }, auth?.GetString(), zabbixUrl, stoppingToken);
                     if (itemResult is JsonElement itemArray && itemArray.ValueKind == JsonValueKind.Array)
                         items = itemArray.Clone();
+                    // Regras LLD do Zabbix 4.4: identifica descoberta de placas, PONs e ONUs.
+                    try
+                    {
+                        var discoveryResult = await Rpc("discoveryrule.get", new {
+                            output = new[] { "itemid", "hostid", "name", "key_", "status", "delay", "type" },
+                            hostids = hostIds,
+                            sortfield = "name",
+                            limit = 10000
+                        }, auth?.GetString(), zabbixUrl, stoppingToken);
+                        if (discoveryResult is JsonElement discoveryArray && discoveryArray.ValueKind == JsonValueKind.Array)
+                            discoveryRules = discoveryArray.Clone();
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning("Falha ao coletar regras de descoberta LLD do Zabbix ({Type}).", ex.GetType().Name);
+                    }
                 }
 
                 JsonElement triggers = JsonDocument.Parse("[]").RootElement;
@@ -151,7 +168,7 @@ sealed class ConnectorWorker : BackgroundService
                 }
 
                 var report = new { agent_version = "0.3.0", zabbix_version = version?.GetString() ?? "unknown",
-                    hosts = hosts ?? JsonDocument.Parse("[]").RootElement, items, triggers, events };
+                    hosts = hosts ?? JsonDocument.Parse("[]").RootElement, items, discovery_rules = discoveryRules, triggers, events };
                 using var request = new HttpRequestMessage(HttpMethod.Post, apiBase + "/api/v1/connector/report");
                 request.Headers.Add("X-Connector-Key", connectorKey);
                 request.Content = JsonContent.Create(report);
