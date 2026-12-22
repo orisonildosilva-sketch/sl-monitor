@@ -755,7 +755,9 @@ def zabbix_olts():
             label = (str(item.get("name") or "") + " " + str(item.get("key_") or "")).lower()
             entry = {"itemid": item.get("itemid"), "name": item.get("name"),
                      "key": item.get("key_"), "value": item.get("lastvalue"),
-                     "units": item.get("units"), "lastclock": item.get("lastclock")}
+                     "units": item.get("units"), "lastclock": item.get("lastclock"),
+                     "flags": item.get("flags"),
+                     "item_discovery": item.get("itemDiscovery") or item.get("itemdiscovery")}
             if "onu" in label or "ont" in label or "cliente dedicado" in label:
                 onu_items.append(entry)
             elif any(t in label for t in ("pon", "gpon", "epon")):
