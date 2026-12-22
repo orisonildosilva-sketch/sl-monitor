@@ -1,7 +1,7 @@
 import { apiFetch } from './api.js';
 import React, { useEffect, useMemo, useState } from 'react';
 import { RACK_EQUIPMENT_CATALOG } from './rackEquipmentCatalog';
-import { Plus, Save, Trash2, Cable, Server, Network, Boxes, RefreshCw, X, Pencil, Link2, CheckCircle2 } from 'lucide-react';
+import { Plus, Save, Trash2, Cable, Server, Network, Boxes, RefreshCw, X, Pencil, Link2, CheckCircle2, LayoutDashboard, ChevronRight } from 'lucide-react';
 
 const API=(import.meta.env.VITE_API_URL||'https://sl-monitor-development.up.railway.app').replace(/\/$/,'');
 const TYPES=[...RACK_EQUIPMENT_CATALOG.map(x=>x.label),'Switch Huawei S6730','OLT'];
@@ -179,7 +179,17 @@ export default function RackDocumentation(){
   <div className="rackdoc-toolbar"><div className="rackdoc-count"><Boxes size={19}/><b>{items.length}</b> racks documentados</div><button className="rackdoc-primary" onClick={startNew}><Plus size={17}/> Novo rack</button></div>
   {error&&<div className="error-banner">{error}</div>}{notice&&<div className="rackdoc-notice"><CheckCircle2 size={16}/>{notice}</div>}
   <div className="rackdoc-layout">
-   <aside className="rackdoc-list"><h3>Racks cadastrados</h3>{loading?<p>Carregando...</p>:items.length===0?<p className="muted">Nenhum rack cadastrado.</p>:items.map(x=><button key={x.id} className={'rackdoc-list-item '+(selected===x.id?'active':'')} onClick={()=>open(x)}><Server size={17}/><span><b>{x.title}</b><small>{x.data?.site||'Local não informado'} · {x.data?.rack_code||'Sem código'}</small></span></button>)}</aside>
+   <aside className="rackdoc-list">
+    <div className="rackdoc-sidebar-brand"><div className="rackdoc-brand-mark"><Network size={19}/></div><div><b>SEM LIMITE</b><small>NETWORK OPERATIONS</small></div></div>
+    <div className="rackdoc-sidebar-label">MENU PRINCIPAL</div>
+    <button className={'rackdoc-nav-item '+(!selected&&!editing?'active':'')} onClick={()=>{setSelected('');setEditing(false);setTab('rack');}}><LayoutDashboard size={17}/><span>Painel geral</span><ChevronRight size={14}/></button>
+    <button className={'rackdoc-nav-item '+(tab==='rack'&&(selected||editing)?'active':'')} onClick={()=>setTab('rack')}><Server size={17}/><span>Documentação de racks</span><b>{items.length}</b></button>
+    <button className={'rackdoc-nav-item '+(tab==='connections'&&(selected||editing)?'active':'')} onClick={()=>{if(selected||editing)setTab('connections');}}><Cable size={17}/><span>Ligações e patch cords</span><b>{rack.connections.length}</b></button>
+    <div className="rackdoc-sidebar-divider"/>
+    <div className="rackdoc-sidebar-section"><h3>RACKS CADASTRADOS</h3><button className="rackdoc-sidebar-add" onClick={startNew}><Plus size={14}/> Novo rack</button></div>
+    <div className="rackdoc-sidebar-racks">{loading?<p>Carregando...</p>:items.length===0?<p className="muted">Nenhum rack cadastrado.</p>:items.map(x=><button key={x.id} className={'rackdoc-list-item '+(selected===x.id?'active':'')} onClick={()=>open(x)}><Server size={16}/><span><b>{x.title}</b><small>{x.data?.site||'Local não informado'} · {x.data?.rack_code||'Sem código'}</small></span></button>)}</div>
+    <div className="rackdoc-sidebar-footer"><span className="rackdoc-status-dot"/> Ambiente DEV · SL Monitor</div>
+   </aside>
    <div className="rackdoc-work">
     {!editing&&!selected?<div className="rackdoc-empty"><Boxes size={38}/><h3>Documente seu primeiro rack</h3><p>Cadastre o POP, identifique o rack, posicione os equipamentos em unidades U e registre cada ligação entre portas.</p><button className="rackdoc-primary" onClick={startNew}><Plus size={17}/> Cadastrar rack</button></div>:<>
      <div className="rackdoc-editor-head"><div><h3>{editing?(selected?'Editar rack':'Novo rack'):rack.title}</h3><small>{rack.site||'Local não informado'} {rack.rack_code?'· '+rack.rack_code:''}</small></div><div className="rackdoc-actions">{selected&&!editing&&<button className="refresh" onClick={()=>setEditing(true)}><Pencil size={15}/> Editar</button>}{selected&&!editing&&<button className="rackdoc-danger" onClick={remove}><Trash2 size={15}/></button>}</div></div>
