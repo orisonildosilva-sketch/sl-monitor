@@ -31,7 +31,7 @@ function ponState(item){
  if(['0','down','offline','2','los'].includes(v))return 'down';
  return 'unknown';
 }
-function getOnuIdentity(item){const raw=String(item.name||'')+' '+String(item.key||'');const m=raw.match(/(?:onu|ont)[^0-9]{0,12}(\\d+(?:[/:]\\d+){1,4})/i);return m?m[1].replace(/\\s/g,''):null;}
+function getOnuIdentity(item){const raw=String(item.name||'')+' '+String(item.key||'');const m=raw.match(/(?:onu|ont)[^0-9]{0,12}(\d+(?:[/:]\d+){1,4})/i);return m?m[1].replace(/\s/g,''):null;}
 function getPonName(item){const s=String(item.name||'')+' '+String(item.key||'');const m=s.match(/(?:gpon|epon|pon)[^0-9]{0,12}(\d+(?:[/:]\d+){1,3})/i)||s.match(/(\d+(?:[/:]\d+){1,3})/);return m?('PON '+m[1].replace(/\s/g,'')):s.trim().slice(0,34)||'PON sem identificação';}
 function Dashboard({olt}){
  const [ponFilter,setPonFilter]=useState('TODOS');
