@@ -195,6 +195,7 @@ function TrafficHistoryPanel() {
 
 function EventsPanel() {
   const [status,setStatus]=useState('ACTIVE');
+  const [scope,setScope]=useState('BACKBONE');
   const [items,setItems]=useState([]);
   const [totals,setTotals]=useState({open:0,acknowledged:0,resolved:0});
   const [loading,setLoading]=useState(false);
@@ -210,7 +211,7 @@ function EventsPanel() {
     async function load(){
       setLoading(true);setError('');
       try{
-        const response=await apiFetch(API+'/api/v1/network/events?status='+encodeURIComponent(status)+'&limit=500');
+        const response=await apiFetch(API+'/api/v1/network/events?status='+encodeURIComponent(status)+'&scope='+encodeURIComponent(scope)+'&limit=500');
         const payload=await response.json();
         if(!response.ok)throw new Error(payload.detail||'Não foi possível consultar os alarmes do NOC.');
         if(!cancelled){setItems(Array.isArray(payload.items)?payload.items:[]);setTotals(payload.totals||{open:0,acknowledged:0,resolved:0});setUpdated(new Date());}
@@ -219,18 +220,19 @@ function EventsPanel() {
     }
     load();
     return ()=>{cancelled=true;};
-  },[status,reload]);
+  },[status,scope,reload]);
   const severityLabel=value=>value==='CRITICAL'?'CRÍTICO':value==='WARNING'?'ATENÇÃO':'INFORMATIVO';
   const statusLabel=value=>value==='OPEN'?'ABERTO':value==='ACKNOWLEDGED'?'RECONHECIDO':value==='RESOLVED'?'RESOLVIDO':value||'—';
   return <section className="panel module-view">
-    <div className="panel-head"><div><h2>Alarmes e eventos do NOC</h2><p>Problemas, reconhecimentos e recuperações recebidos do Zabbix pelo conector local.</p></div><span className="tag">EVENTOS ZABBIX</span></div>
+    <div className="panel-head"><div><h2>Alarmes do Backbone</h2><p>Eventos confirmados dos equipamentos PE do grupo MPLS e falhas dos enlaces ópticos cadastrados.</p></div><span className="tag">EVENTOS ZABBIX</span></div>
     <div className="monitoring-summary">
       <div className="monitoring-down"><b>{totals.open??0}</b><span>ABERTOS</span></div>
       <div><b>{totals.acknowledged??0}</b><span>RECONHECIDOS</span></div>
       <div><b>{totals.resolved??0}</b><span>RESOLVIDOS</span></div>
     </div>
     <div className="import-tool">
-      <label className="import-field">Exibir<select value={status} onChange={e=>setStatus(e.target.value)}><option value="ACTIVE">Ativos (abertos + reconhecidos)</option><option value="OPEN">Somente abertos</option><option value="ACKNOWLEDGED">Reconhecidos</option><option value="RESOLVED">Resolvidos</option><option value="ALL">Todos os eventos</option></select></label>
+      <label className="import-field">Origem<select value={scope} onChange={e=>setScope(e.target.value)}><option value="BACKBONE">Somente backbone</option><option value="ALL">Todos os eventos</option></select></label>
+      <label className="import-field">Status<select value={status} onChange={e=>setStatus(e.target.value)}><option value="ACTIVE">Ativos (abertos + reconhecidos)</option><option value="OPEN">Somente abertos</option><option value="ACKNOWLEDGED">Reconhecidos</option><option value="RESOLVED">Resolvidos</option><option value="ALL">Todos os eventos</option></select></label>
       <button className="refresh import-button" type="button" onClick={()=>setReload(value=>value+1)} disabled={loading}><RefreshCw size={15} className={loading?'spin':''}/> Atualizar</button>
       <span className="module-message">{updated?'Atualizado em '+updated.toLocaleString('pt-BR'):'Aguardando consulta'}</span>
     </div>
