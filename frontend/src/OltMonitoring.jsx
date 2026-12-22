@@ -31,6 +31,7 @@ function ponState(item){
  if(['0','down','offline','2','los'].includes(v))return 'down';
  return 'unknown';
 }
+function getOnuIdentity(item){const raw=String(item.name||'')+' '+String(item.key||'');const m=raw.match(/(?:onu|ont)[^0-9]{0,12}(\\d+(?:[/:]\\d+){1,4})/i);return m?m[1].replace(/\\s/g,''):null;}
 function getPonName(item){const s=String(item.name||'')+' '+String(item.key||'');const m=s.match(/(?:gpon|epon|pon)[^0-9]{0,12}(\d+(?:[/:]\d+){1,3})/i)||s.match(/(\d+(?:[/:]\d+){1,3})/);return m?('PON '+m[1].replace(/\s/g,'')):s.trim().slice(0,34)||'PON sem identificação';}
 function Dashboard({olt}){
  const [ponFilter,setPonFilter]=useState('TODOS');
@@ -39,7 +40,7 @@ function Dashboard({olt}){
  const all=[...boards,...pons,...onus],cpu=all.filter(x=>/cpu/i.test(String(x.name)+' '+String(x.key))).slice(0,4),temps=all.filter(x=>/temp|temperatura/i.test(String(x.name)+' '+String(x.key))).slice(0,4);
  const ponMap=new Map();for(const item of pons){const name=getPonName(item);if(!ponMap.has(name))ponMap.set(name,{name,state:'unknown',items:0,totalOnus:0,onlineOnus:0,offlineOnus:0,statusItems:[]});const p=ponMap.get(name);p.items++;const st=ponState(item);if(st!=='unknown')p.statusItems.push(st);}
  for(const p of ponMap.values()){const explicit=p.statusItems;if(explicit.includes('down'))p.state='down';else if(explicit.includes('up'))p.state='up';else if(explicit.includes('empty'))p.state='empty';}
- for(const item of onus){const name=getPonName(item);const pon=ponMap.get(name);if(!pon)continue;const state=onuState(item);if(state==='ONLINE')pon.onlineOnus++;else if(state==='OFFLINE'||state==='LOS'||state==='DYING_GASP')pon.offlineOnus++;pon.totalOnus++;}
+ const seenOnus=new Map();for(const item of onus){const name=getPonName(item);const pon=ponMap.get(name);const identity=getOnuIdentity(item);if(!pon||!identity)continue;const state=onuState(item);const key=name+'|'+identity;const previous=seenOnus.get(key);if(!previous||previous==='SEM ESTADO'||state!=='SEM ESTADO')seenOnus.set(key,state);}for(const [key,state] of seenOnus){const name=key.split('|')[0],pon=ponMap.get(name);if(!pon)continue;pon.totalOnus++;if(state==='ONLINE')pon.onlineOnus++;else if(state==='OFFLINE'||state==='LOS'||state==='DYING_GASP')pon.offlineOnus++;}
  const ponTiles=[...ponMap.values()];
  const visiblePonTiles=ponTiles.filter(p=>ponFilter==='TODOS'||(ponFilter==='VERDE'&&p.state==='up')||(ponFilter==='VERMELHO'&&p.state==='down'));
  return <div className="olt-status-dashboard">
