@@ -1010,11 +1010,14 @@ def connector_report(payload: dict, x_connector_key: str | None = Header(default
                     sample_rows.append((device_id, str(item.get("key_") or item.get("name") or "zabbix_item")[:100],
                         numeric_value, str(item.get("units") or "")[:20], observed_at, None))
                 if sample_rows:
-                    conn.executemany("""INSERT INTO monitoring_samples
-                        (device_id, metric_key, metric_value, unit, observed_at, source, port_id)
-                        VALUES (%s,%s,%s,%s,%s,'ZABBIX',%s)""", sample_rows)
+                    # Psycopg 3 expõe executemany no Cursor, não em Connection.
+                    # Mantém inserção em lote e evita descartar o histórico recebido.
+                    with conn.cursor() as cursor:
+                        cursor.executemany("""INSERT INTO monitoring_samples
+                            (device_id, metric_key, metric_value, unit, observed_at, source, port_id)
+                            VALUES (%s,%s,%s,%s,%s,'ZABBIX',%s)""", sample_rows)
         except Exception as exc:
-            # Do not reject a valid connector heartbeat because historical persistence failed.
+            # O heartbeat já foi recebido; falha no histórico fica registrada para diagnóstico.
             logger.exception("Falha ao persistir amostras do Zabbix: %s", type(exc).__name__)
     return {"accepted": True, "received_at": _latest_connector_report["received_at"]}
 
