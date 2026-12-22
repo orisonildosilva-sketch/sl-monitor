@@ -196,13 +196,12 @@ function TrafficHistoryPanel() {
 function EventsPanel() {
   const [status,setStatus]=useState('ACTIVE');
   const [items,setItems]=useState([]);
-  const [totals,setTotals]=useState({open:0,acknowledged:0,resolved:0});
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState('');
   const [updated,setUpdated]=useState(null);
   const [reload,setReload]=useState(0);
   useEffect(()=>{
-    const timer=setInterval(()=>setReload(value=>value+1),60000);
+    const timer=setInterval(()=>setReload(value=>value+1),30000);
     return ()=>clearInterval(timer);
   },[]);
   useEffect(()=>{
@@ -213,33 +212,49 @@ function EventsPanel() {
         const response=await apiFetch(API+'/api/v1/network/events?status='+encodeURIComponent(status)+'&limit=500');
         const payload=await response.json();
         if(!response.ok)throw new Error(payload.detail||'Não foi possível consultar os alarmes do NOC.');
-        if(!cancelled){setItems(Array.isArray(payload.items)?payload.items:[]);setTotals(payload.totals||{open:0,acknowledged:0,resolved:0});setUpdated(new Date());}
+        if(!cancelled){setItems(Array.isArray(payload.items)?payload.items:[]);setUpdated(new Date());}
       }catch(err){if(!cancelled)setError(err.message||'Falha ao carregar alarmes.');}
       finally{if(!cancelled)setLoading(false);}
     }
     load();
     return ()=>{cancelled=true;};
   },[status,reload]);
-  const severityLabel=value=>value==='CRITICAL'?'CRÍTICO':value==='WARNING'?'ATENÇÃO':'INFORMATIVO';
+  const isBackboneEvent=event=>{
+    const text=[event.title,event.device_name,event.hostname,event.optical_link_name,event.port_name,event.details]
+      .filter(Boolean).join(' ').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase();
+    return /\\b(backbone|mpls|bgp|transit|core|agregacao|aggregation|uplink|pop|ponto de presenca|peer|peering|rota troncal|anel optico)\\b/.test(text);
+  };
+  const backboneItems=items.filter(isBackboneEvent).sort((a,b)=>{
+    const rank={CRITICAL:0,WARNING:1,AVERAGE:1,INFO:2,INFORMATION:2};
+    return (rank[a.severity]??3)-(rank[b.severity]??3) ||
+      new Date(b.occurred_at||0)-new Date(a.occurred_at||0);
+  });
+  const totals={
+    open:backboneItems.filter(e=>e.event_status==='OPEN').length,
+    acknowledged:backboneItems.filter(e=>e.event_status==='ACKNOWLEDGED').length,
+    resolved:backboneItems.filter(e=>e.event_status==='RESOLVED').length
+  };
+  const severityLabel=value=>value==='CRITICAL'?'CRÍTICO':value==='WARNING'||value==='AVERAGE'?'ATENÇÃO':'INFORMATIVO';
   const statusLabel=value=>value==='OPEN'?'ABERTO':value==='ACKNOWLEDGED'?'RECONHECIDO':value==='RESOLVED'?'RESOLVIDO':value||'—';
+  const severityClass=value=>value==='CRITICAL'?'disabled':value==='WARNING'||value==='AVERAGE'?'warning':'enabled';
   return <section className="panel module-view">
-    <div className="panel-head"><div><h2>Alarmes e eventos do NOC</h2><p>Problemas, reconhecimentos e recuperações recebidos do Zabbix pelo conector local.</p></div><span className="tag">EVENTOS ZABBIX</span></div>
+    <div className="panel-head"><div><h2>Alarmes do Backbone</h2><p>Somente eventos identificados como backbone: MPLS, BGP, trânsito IP, core, uplinks, POPs e rotas troncais.</p></div><span className="tag">BACKBONE • ZABBIX</span></div>
     <div className="monitoring-summary">
-      <div className="monitoring-down"><b>{totals.open??0}</b><span>ABERTOS</span></div>
-      <div><b>{totals.acknowledged??0}</b><span>RECONHECIDOS</span></div>
-      <div><b>{totals.resolved??0}</b><span>RESOLVIDOS</span></div>
+      <div className="monitoring-down"><b>{totals.open}</b><span>ABERTOS</span></div>
+      <div><b>{totals.acknowledged}</b><span>RECONHECIDOS</span></div>
+      <div><b>{totals.resolved}</b><span>RESOLVIDOS</span></div>
     </div>
     <div className="import-tool">
       <label className="import-field">Exibir<select value={status} onChange={e=>setStatus(e.target.value)}><option value="ACTIVE">Ativos (abertos + reconhecidos)</option><option value="OPEN">Somente abertos</option><option value="ACKNOWLEDGED">Reconhecidos</option><option value="RESOLVED">Resolvidos</option><option value="ALL">Todos os eventos</option></select></label>
       <button className="refresh import-button" type="button" onClick={()=>setReload(value=>value+1)} disabled={loading}><RefreshCw size={15} className={loading?'spin':''}/> Atualizar</button>
-      <span className="module-message">{updated?'Atualizado em '+updated.toLocaleString('pt-BR'):'Aguardando consulta'}</span>
+      <span className="module-message">{updated?'Atualizado em '+updated.toLocaleString('pt-BR'):'Aguardando consulta'} • atualização automática a cada 30s</span>
     </div>
     {error&&<div className="error-banner"><AlertTriangle size={16}/>{error}</div>}
-    {loading&&<p className="module-message">Consultando eventos do Zabbix...</p>}
-    {!loading&&!error&&!items.length&&<p className="module-message">Nenhum evento encontrado para este filtro. Sem dados recebidos, o SL Monitor não cria alarmes fictícios.</p>}
-    {!loading&&!error&&items.length>0&&<div className="module-list">
-      {items.map(event=><article className="module-row" key={event.id||event.zabbix_eventid} style={{alignItems:'flex-start',gap:12}}>
-        <span className={'state-pill '+(event.severity==='CRITICAL'?'disabled':event.severity==='WARNING'?'disabled':'enabled')}>{severityLabel(event.severity)}</span>
+    {loading&&<p className="module-message">Consultando alarmes do backbone...</p>}
+    {!loading&&!error&&!backboneItems.length&&<p className="module-message">Nenhum alarme de backbone identificado neste filtro. Eventos sem identificação clara de backbone são ocultados para evitar misturar alarmes de clientes.</p>}
+    {!loading&&!error&&backboneItems.length>0&&<div className="module-list">
+      {backboneItems.map(event=><article className="module-row" key={event.id||event.zabbix_eventid} style={{alignItems:'flex-start',gap:12}}>
+        <span className={'state-pill '+severityClass(event.severity)}>{severityLabel(event.severity)}</span>
         <div style={{flex:1,minWidth:0}}>
           <b>{event.title||'Evento Zabbix sem descrição'}</b>
           <small style={{display:'block',opacity:.75,marginTop:4}}>{event.device_name||event.hostname||event.optical_link_name||'Equipamento não associado'}{event.port_name?' • '+event.port_name:''}</small>
@@ -249,7 +264,7 @@ function EventsPanel() {
         <span className="state-pill">{statusLabel(event.event_status)}</span>
       </article>)}
     </div>}
-    <p className="module-message">O reconhecimento exibido é o estado recebido do Zabbix. O SL Monitor não envia comandos nem altera triggers no Zabbix.</p>
+    <p className="module-message">Filtro conservador por identificação textual. Se algum equipamento de backbone não tiver termos como MPLS, BGP, POP, core ou uplink no nome/alarme, ele poderá ficar oculto. O SL Monitor permanece somente leitura no Zabbix.</p>
   </section>;
 }
 
