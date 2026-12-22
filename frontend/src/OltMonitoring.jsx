@@ -37,7 +37,7 @@ function Dashboard({olt}){
  const boards=olt.boards||[],pons=olt.pon_items||[],onus=olt.onu_items||[];
  const states=onus.map(onuState),online=states.filter(s=>s==='ONLINE').length,offline=states.filter(s=>s==='OFFLINE').length,los=states.filter(s=>s==='LOS').length,dying=states.filter(s=>s==='DYING_GASP').length;
  const all=[...boards,...pons,...onus],cpu=all.filter(x=>/cpu/i.test(String(x.name)+' '+String(x.key))).slice(0,4),temps=all.filter(x=>/temp|temperatura/i.test(String(x.name)+' '+String(x.key))).slice(0,4);
- const ponMap=new Map();for(const item of pons){const name=getPonName(item);if(!ponMap.has(name))ponMap.set(name,{name,state:'unknown',items:0,statusItems:[]});const p=ponMap.get(name);p.items++;const st=ponState(item);if(st!=='unknown')p.statusItems.push(st);}
+ const ponMap=new Map();for(const item of pons){const name=getPonName(item);if(!ponMap.has(name))ponMap.set(name,{name,state:'unknown',items:0,onlineOnus:0,statusItems:[]});const p=ponMap.get(name);p.items++;const st=ponState(item);if(st!=='unknown')p.statusItems.push(st);}
  for(const p of ponMap.values()){const explicit=p.statusItems;if(explicit.includes('down'))p.state='down';else if(explicit.includes('up'))p.state='up';else if(explicit.includes('empty'))p.state='empty';}
  for(const item of onus){const name=getPonName(item);const pon=ponMap.get(name);if(pon&&onuState(item)==='ONLINE')pon.onlineOnus++;}
  const ponTiles=[...ponMap.values()];
