@@ -22,8 +22,12 @@ function valueOf(item){return String(item?.value??'').trim().toLowerCase();}
 function metricNumber(item){const n=Number.parseFloat(String(item?.value??'').replace(',','.'));return Number.isFinite(n)?n:null;}
 function ponState(item){
  const label=(String(item.name||'')+' '+String(item.key||'')).toLowerCase(),v=valueOf(item);
+ // Alarmes/contadores LOS e Dying Gasp não representam, isoladamente, o estado administrativo/operacional da porta.
+ if(/los|dying.?gasp|alert|alarm|offline.?onu|online.?onu|onu.?count|onu.?number/.test(label))return 'unknown';
+ const isStatus=/(^|[^a-z])(operational.?status|oper.?status|pon.?status|status.?pon|port.?status|interface.?status|state)([^a-z]|$)/.test(label)||/(status|state)/.test(label);
+ if(!isStatus)return 'unknown';
  if(/empty|vazia|no.?onu|zero.?onu/.test(label+' '+v)||v==='empty')return 'empty';
- if(['1','up','online','1.0','working','active'].includes(v)||/status.*pon/.test(label)&&v==='1')return 'up';
+ if(['1','up','online','1.0','working','active'].includes(v))return 'up';
  if(['0','down','offline','2','los'].includes(v))return 'down';
  return 'unknown';
 }
@@ -33,7 +37,8 @@ function Dashboard({olt}){
  const boards=olt.boards||[],pons=olt.pon_items||[],onus=olt.onu_items||[];
  const states=onus.map(onuState),online=states.filter(s=>s==='ONLINE').length,offline=states.filter(s=>s==='OFFLINE').length,los=states.filter(s=>s==='LOS').length,dying=states.filter(s=>s==='DYING_GASP').length;
  const all=[...boards,...pons,...onus],cpu=all.filter(x=>/cpu/i.test(String(x.name)+' '+String(x.key))).slice(0,4),temps=all.filter(x=>/temp|temperatura/i.test(String(x.name)+' '+String(x.key))).slice(0,4);
- const ponMap=new Map();for(const item of pons){const name=getPonName(item);if(!ponMap.has(name))ponMap.set(name,{name,state:ponState(item),items:1,onlineOnus:0});else{const p=ponMap.get(name);p.items++;const st=ponState(item);if(st==='down'||(st==='up'&&p.state==='unknown'))p.state=st;}}
+ const ponMap=new Map();for(const item of pons){const name=getPonName(item);if(!ponMap.has(name))ponMap.set(name,{name,state:'unknown',items:0,statusItems:[]});const p=ponMap.get(name);p.items++;const st=ponState(item);if(st!=='unknown')p.statusItems.push(st);}
+ for(const p of ponMap.values()){const explicit=p.statusItems;if(explicit.includes('down'))p.state='down';else if(explicit.includes('up'))p.state='up';else if(explicit.includes('empty'))p.state='empty';}
  for(const item of onus){const name=getPonName(item);const pon=ponMap.get(name);if(pon&&onuState(item)==='ONLINE')pon.onlineOnus++;}
  const ponTiles=[...ponMap.values()];
  const visiblePonTiles=ponTiles.filter(p=>ponFilter==='TODOS'||(ponFilter==='VERDE'&&p.state==='up')||(ponFilter==='VERMELHO'&&p.state==='down'));
