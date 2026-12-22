@@ -65,7 +65,7 @@ def list_network_events(
             f.reason AS details,f.started_at AS occurred_at,f.resolved_at AS recovered_at,
             f.started_at AS created_at,
             NULL::uuid AS device_id,NULL::text AS device_name,NULL::text AS hostname,
-            NULL::uuid AS port_id,NULL::text AS port_name,
+            NULL::text AS zabbix_hostid,NULL::uuid AS port_id,NULL::text AS port_name,
             l.name AS optical_link_name,'OPTICAL_LINK'::text AS source_type
         FROM fiber_fault_events f
         LEFT JOIN fiber_optical_links l ON l.id=f.optical_link_id
