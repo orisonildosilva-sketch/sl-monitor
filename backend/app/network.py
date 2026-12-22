@@ -45,13 +45,14 @@ def list_network_events(
     status: str = Query(default="ACTIVE", pattern="^(ACTIVE|OPEN|ACKNOWLEDGED|RESOLVED|ALL)$"),
     severity: str | None = Query(default=None, pattern="^(INFO|WARNING|CRITICAL)$"),
     limit: int = Query(default=200, ge=1, le=1000),
+    scope: str = Query(default="BACKBONE", pattern="^(BACKBONE|ALL)$"),
 ):
-    """Lista alarmes Zabbix e falhas ópticas persistidas no SL Monitor."""
+    """Lista alarmes gerais ou somente eventos confirmados do backbone."""
     db_guard()
     query = """SELECT * FROM (
         SELECT e.id,e.zabbix_eventid,e.zabbix_triggerid,e.severity,e.event_status,
             e.title,e.details,e.occurred_at,e.recovered_at,e.created_at,
-            d.id AS device_id,d.display_name AS device_name,d.hostname,
+            d.id AS device_id,d.display_name AS device_name,d.hostname,d.zabbix_hostid,
             p.id AS port_id,p.port_name,
             NULL::text AS optical_link_name,'ZABBIX'::text AS source_type
         FROM network_events e
@@ -93,9 +94,23 @@ def list_network_events(
                 UNION ALL
                 SELECT event_status FROM fiber_fault_events
             ) all_events""").fetchone()
-    return {"items": [dict(row) for row in rows], "count": len(rows),
-            "totals": dict(totals), "status_filter": status,
-            "notice": "Eventos Zabbix e falhas ópticas reais. Sem dados recebidos, nenhum alarme é inventado."}
+    items = [dict(row) for row in rows]
+    if scope == "BACKBONE":
+        # Classificação positiva: falhas dos enlaces ópticos cadastrados ou hosts
+        # PE efetivamente pertencentes ao grupo MPLS recebido do Zabbix.
+        import app.main as main_module
+        report = main_module._latest_connector_report or {}
+        mpls_pe_hostids = {
+            str(host.get("hostid")) for host in report.get("hosts", [])
+            if host.get("hostid") and main_module._mpls_pe_host(host)
+        }
+        items = [event for event in items if
+                 event.get("source_type") == "OPTICAL_LINK" or
+                 (event.get("zabbix_hostid") and str(event["zabbix_hostid"]) in mpls_pe_hostids)]
+    return {"items": items, "count": len(items),
+            "totals": dict(totals), "status_filter": status, "scope": scope,
+            "classification": "MPLS + PE confirmado pelo grupo do Zabbix; falhas de enlaces ópticos cadastrados.",
+            "notice": "Somente eventos confirmados como backbone são exibidos. Eventos sem associação confiável permanecem fora deste filtro; selecione Todos para consultá-los."}
 
 
 @router.get("/monitoring/history")
