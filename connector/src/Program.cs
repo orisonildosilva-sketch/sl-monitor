@@ -56,7 +56,8 @@ sealed class ConnectorWorker : BackgroundService
                 if (hostIds.Count > 0)
                 {
                     var itemResult = await Rpc("item.get", new {
-                        output = new[] { "itemid", "hostid", "interfaceid", "name", "key_", "lastvalue", "units", "lastclock", "value_type", "status" },
+                        output = new[] { "itemid", "hostid", "interfaceid", "name", "key_", "lastvalue", "units", "lastclock", "value_type", "status", "flags" },
+                        selectItemDiscovery = "extend",
                         hostids = hostIds,
                         monitored = true,
                         sortfield = "name",
