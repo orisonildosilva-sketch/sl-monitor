@@ -1958,3 +1958,38 @@ tbody tr:hover{background:#f6f9fc}
 .rackdoc-delete-btn:hover{background:#4a252d;border-color:#94424d;color:#ffc2c8}
 @media(max-width:900px){.rackdoc-layout{grid-template-columns:1fr}.rackdoc-list{order:0}.rackdoc-list:before{margin-bottom:12px}.rackdoc-list-item{display:inline-flex;width:min(100%,340px);vertical-align:top;margin:3px}.rackdoc-racktab{grid-template-columns:1fr}}
 @media(max-width:600px){.rackdoc-heading{align-items:flex-start;flex-direction:column}.rackdoc-heading h2{font-size:22px}.rackdoc-work{padding:13px}.rackdoc-list{padding:12px}.rackdoc-list-item{width:100%}.rackdoc-toolbar{gap:8px;flex-wrap:wrap}}
+
+
+/* Rack NOC Premium — sidebar real, hierarchy de navegação e painel */
+.rackdoc-layout{grid-template-columns:274px minmax(0,1fr)!important;gap:18px!important;align-items:stretch}
+.rackdoc-list{display:flex;flex-direction:column;min-height:680px;padding:18px 13px!important}
+.rackdoc-sidebar-brand{display:flex;align-items:center;gap:11px;padding:5px 7px 19px;margin-bottom:19px;border-bottom:1px solid #30465b}
+.rackdoc-brand-mark{width:40px;height:40px;display:grid;place-items:center;border:1px solid #2874a8;border-radius:12px;background:linear-gradient(145deg,#15517a,#17344e);color:#7bceff;box-shadow:0 5px 15px #07132166}
+.rackdoc-sidebar-brand>div:last-child{display:flex;flex-direction:column;gap:4px}
+.rackdoc-sidebar-brand b{font-size:13px;letter-spacing:1px;color:#f4f8fc}
+.rackdoc-sidebar-brand small{font-size:9px;letter-spacing:1.1px;color:#8da9c2}
+.rackdoc-sidebar-label,.rackdoc-sidebar-section h3{margin:0 7px 9px;color:#7f9ab3;font-size:9px;font-weight:850;letter-spacing:1.35px}
+.rackdoc-nav-item{display:flex;align-items:center;gap:11px;width:100%;min-height:43px;margin:3px 0;padding:0 10px;border:1px solid transparent;border-radius:9px;background:transparent;color:#b7c9da;text-align:left;font-size:11px;font-weight:700;cursor:pointer;transition:.15s}
+.rackdoc-nav-item>span{flex:1}
+.rackdoc-nav-item>svg:first-child{color:#7cbce9}
+.rackdoc-nav-item>svg:last-child{opacity:.45}
+.rackdoc-nav-item>b{display:grid;place-items:center;min-width:22px;height:21px;padding:0 6px;border-radius:6px;background:#263f56;color:#a9c7df;font-size:10px}
+.rackdoc-nav-item:hover{background:#1d3851;color:#fff}
+.rackdoc-nav-item.active{background:linear-gradient(100deg,#174b73,#1a3b58);border-color:#2a638b;box-shadow:inset 3px 0 #48b7ff;color:#fff}
+.rackdoc-nav-item.active>svg:first-child{color:#8bd2ff}
+.rackdoc-sidebar-divider{height:1px;margin:17px 5px 16px;background:#30465b}
+.rackdoc-sidebar-section{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.rackdoc-sidebar-section h3{margin:0 0 0 7px}
+.rackdoc-sidebar-add{display:flex;align-items:center;gap:5px;padding:6px 8px;border:1px solid #32648a;border-radius:7px;background:#183d5b;color:#a9dcff;font-size:10px;font-weight:800;cursor:pointer}
+.rackdoc-sidebar-add:hover{background:#20577d;color:#fff}
+.rackdoc-sidebar-racks{display:flex;flex-direction:column;gap:3px;overflow:auto;max-height:390px}
+.rackdoc-sidebar-racks>p{padding:10px 8px;color:#8fa8be;font-size:11px}
+.rackdoc-list-item{display:flex;align-items:center;gap:9px;width:100%;margin:2px 0;padding:10px 9px!important;text-align:left}
+.rackdoc-list-item>svg{color:#79bce9}
+.rackdoc-list-item span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.rackdoc-list-item b{color:#eaf3fc;font-size:11px}
+.rackdoc-list-item small{color:#91a9bf;font-size:9px}
+.rackdoc-sidebar-footer{display:flex;align-items:center;gap:8px;margin-top:auto;padding:16px 7px 3px;border-top:1px solid #30465b;color:#8ea8bf;font-size:9px;font-weight:700;letter-spacing:.2px}
+.rackdoc-status-dot{width:7px;height:7px;border-radius:50%;background:#28c783;box-shadow:0 0 0 3px #28c78322}
+.rackdoc-work{min-height:680px}
+@media(max-width:900px){.rackdoc-layout{grid-template-columns:1fr!important}.rackdoc-list{min-height:0}.rackdoc-sidebar-racks{max-height:180px}.rackdoc-sidebar-footer{margin-top:15px}.rackdoc-nav-item{width:100%}}
