@@ -1750,3 +1750,75 @@ tbody tr:hover{background:#f6f9fc}
 .olt-onu-quick-counts .onu-status-los{background:#ffe8e8;border-color:#eeaaaa;color:#a30d20}
 .olt-onu-quick-counts .onu-status-dying{background:#fff5df;border-color:#f2d28b;color:#a65b00}
 @media(max-width:700px){.olt-onu-quick-counts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.olt-onu-quick-counts .onu-status-tile{min-width:0}}
+
+
+/* SL Monitor · Rack Documentation — Modern NOC workspace */
+.rackdoc-page{gap:18px;color:#24364b}
+.rackdoc-heading{padding:4px 2px 8px}
+.rackdoc-heading .eyebrow{font-size:10px;letter-spacing:1.25px;font-weight:850;color:#1676b8}
+.rackdoc-heading h2{font-size:26px;letter-spacing:-.65px;color:#142b43}
+.rackdoc-heading p{font-size:13px;line-height:1.55;color:#718398}
+.rackdoc-toolbar{border:1px solid #dce6ef;border-radius:14px;background:linear-gradient(115deg,#fff 0%,#f7fbff 100%);box-shadow:0 5px 18px rgba(20,49,76,.045);padding:14px 17px}
+.rackdoc-count{color:#526b83}
+.rackdoc-count svg{color:#1478b9}
+.rackdoc-count b{display:inline-grid;place-items:center;min-width:28px;height:26px;padding:0 7px;border-radius:8px;background:#e8f3fc;color:#1268a7;font-size:13px}
+.rackdoc-primary{background:linear-gradient(135deg,#1479b9,#0e5d98);border-radius:9px;padding:10px 15px;box-shadow:0 3px 8px rgba(13,91,148,.16);transition:transform .15s ease,box-shadow .15s ease}
+.rackdoc-primary:hover{background:linear-gradient(135deg,#1687cb,#0d639f);transform:translateY(-1px);box-shadow:0 5px 13px rgba(13,91,148,.2)}
+.rackdoc-layout{grid-template-columns:270px minmax(0,1fr);gap:18px}
+.rackdoc-list,.rackdoc-work{border:1px solid #dce5ed;border-radius:14px;box-shadow:0 5px 20px rgba(20,49,76,.045)}
+.rackdoc-list{padding:16px;background:#fbfdff}
+.rackdoc-list h3{font-size:12px;letter-spacing:.35px;text-transform:uppercase;color:#6c8196;margin:2px 0 12px}
+.rackdoc-list-item{padding:12px 10px;border:1px solid transparent;border-radius:10px;transition:background .15s,border-color .15s}
+.rackdoc-list-item:hover{background:#f1f7fc;border-color:#e1edf6}
+.rackdoc-list-item.active{background:#eaf4fc;border-color:#c9e1f3;color:#1267a5;box-shadow:inset 3px 0 #1681c2}
+.rackdoc-list-item>svg{flex:0 0 auto}
+.rackdoc-list-item b{font-size:12px;color:#233e57}
+.rackdoc-list-item small{line-height:1.4}
+.rackdoc-work{padding:19px;background:#fff}
+.rackdoc-editor-head{padding-bottom:15px;margin-bottom:15px;border-bottom:1px solid #e9eff4}
+.rackdoc-editor-head h3{font-size:17px;letter-spacing:-.2px;color:#19334d}
+.rackdoc-editor-head small{font-size:11px}
+.rackdoc-tabs{gap:7px;border-bottom:1px solid #e5edf3;margin:16px 0}
+.rackdoc-tabs button{padding:12px 15px;border-radius:8px 8px 0 0;font-size:12px;transition:background .15s,color .15s}
+.rackdoc-tabs button:hover{background:#f3f8fc;color:#176fa9}
+.rackdoc-tabs button.active{background:#edf6fc;color:#1267a5;border-bottom:2px solid #1680bf}
+.rackdoc-racktab{grid-template-columns:minmax(300px,.95fr) minmax(280px,1.05fr);gap:18px}
+.rackdoc-visual{padding:15px;background:linear-gradient(180deg,#f7fafc,#eef3f7);border:1px solid #dce6ed;border-radius:12px}
+.rackdoc-visual-title{margin-bottom:13px}
+.rackdoc-visual-title b{font-size:13px;color:#1c3a55}
+.rackdoc-visual-title span{padding:5px 8px;border:1px solid #dce7ef;border-radius:7px;background:#fff;color:#62798e;font-weight:750}
+.rackdoc-frame{padding:8px;background:linear-gradient(90deg,#243746,#354c5d 7%,#1d2d3b 93%,#142431);border:5px solid #425a6c;border-radius:10px;box-shadow:inset 0 0 0 1px #718494,0 8px 18px rgba(15,35,52,.14)}
+.rackdoc-unit{height:30px;grid-template-columns:34px 1fr;gap:7px;border-bottom:1px solid rgba(191,211,225,.2)}
+.rackdoc-unit>span{color:#c0d0dc;font-size:9px}
+.rackdoc-unit>div{height:26px;border-radius:4px;background:rgba(230,239,246,.94);color:#8293a2}
+.rackdoc-unit>div.occupied{background:transparent!important}
+.rackdoc-rack-device{border:1px solid #718596;border-radius:4px;overflow:hidden;box-shadow:0 2px 5px #08172455}
+.rackdoc-rack-device>img{background:linear-gradient(180deg,#354a5c,#142331)}
+.rackdoc-rack-device-generic{background:linear-gradient(180deg,#354d60,#172a3b);color:#e9f2f8;border:1px solid #8193a2;font-size:10px;font-weight:800;letter-spacing:.2px}
+.rackdoc-equipment h4,.rackdoc-add-card h4,.rackdoc-connections h4{font-size:13px;color:#203d58}
+.rackdoc-equipment-row{align-items:flex-start;gap:10px;padding:12px 4px;border-bottom:1px solid #edf2f6}
+.rackdoc-equipment-row>svg{margin-top:3px;color:#1877b5;flex:0 0 auto}
+.rackdoc-equipment-row>b,.rackdoc-equipment-row span>b{font-size:12px;color:#263f58}
+.rackdoc-equipment-row small{font-size:10px;line-height:1.45}
+.rackdoc-device-panel{background:#f1f5f8;border-color:#d8e3eb;border-radius:10px;padding:10px}
+.rackdoc-add-card{margin-top:17px;padding:16px;background:#f8fafc;border:1px solid #dce6ee;border-radius:12px}
+.rackdoc-form-grid{gap:13px;margin:14px 0}
+.rack-field>span{font-size:11px;color:#536b81}
+.rack-field input,.rack-field select,.rack-field textarea{border:1px solid #d4e0e9;border-radius:8px;background:#fff;padding:10px 11px;color:#243d55;transition:border-color .15s,box-shadow .15s}
+.rack-field input:focus,.rack-field select:focus,.rack-field textarea:focus{outline:0;border-color:#4b9bd0;box-shadow:0 0 0 3px rgba(42,139,198,.12)}
+.rackdoc-savebar{padding-top:16px;border-color:#e7eef4}
+.rackdoc-link-visual{border-color:#dce6ed;border-radius:12px;background:linear-gradient(120deg,#f8fbfd,#f1f6fa);box-shadow:0 3px 10px rgba(20,49,76,.035)}
+.rackdoc-link-device{background:#fff;border-color:#d6e1e9;border-radius:10px;color:#23435e}
+.rackdoc-link-device b{color:#203e58}
+.rackdoc-link-cable b{color:#29465f}
+.rackdoc-empty{min-height:420px}
+.rackdoc-empty>svg{color:#2385bd}
+.rackdoc-empty h3{font-size:18px}
+.rackdoc-notice{border-radius:10px;padding:11px 14px}
+.rackdoc-danger,.rackdoc-icon-btn{border-radius:8px}
+.rackdoc-icon-btn{width:34px;height:34px;border-color:#dce5ed;background:#f8fafc;color:#526c83}
+.rackdoc-icon-btn:hover{background:#eaf4fb;border-color:#b9d8ec;color:#126ba8}
+.rackdoc-delete-btn:hover{background:#fff1f0;border-color:#f0c7c3;color:#b42318}
+@media(max-width:1050px){.rackdoc-racktab{grid-template-columns:1fr 1fr}.rackdoc-layout{grid-template-columns:240px minmax(0,1fr)}}
+@media(max-width:900px){.rackdoc-layout{grid-template-columns:1fr}.rackdoc-list{order:0}.rackdoc-racktab{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.rackdoc-heading h2{font-size:22px}.rackdoc-toolbar{gap:8px;flex-wrap:wrap}.rackdoc-work{padding:13px}.rackdoc-racktab{grid-template-columns:1fr}.rackdoc-visual{padding:10px}.rackdoc-frame{padding:5px}.rackdoc-tabs{overflow-x:auto}.rackdoc-tabs button{white-space:nowrap}.rackdoc-add-card{padding:12px}.rackdoc-link-visual{padding:13px 38px 13px 12px}}
