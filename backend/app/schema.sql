@@ -728,3 +728,11 @@ CREATE TABLE IF NOT EXISTS network_asset_attachments (
 );
 CREATE INDEX IF NOT EXISTS ix_network_asset_attachments_asset_time
  ON network_asset_attachments(asset_id, created_at DESC);
+
+
+-- SL Condomínios: CRM nativo do SL Monitor, com tabelas isoladas.
+CREATE TABLE IF NOT EXISTS sl_condominiums (
+ id bigserial PRIMARY KEY,name varchar(180) NOT NULL,document varchar(30),manager_name varchar(140),manager_phone varchar(40),manager_email varchar(180),address text,neighborhood varchar(120),city varchar(100) NOT NULL DEFAULT 'Guarulhos',state char(2) NOT NULL DEFAULT 'SP',latitude double precision CHECK(latitude IS NULL OR latitude BETWEEN -90 AND 90),longitude double precision CHECK(longitude IS NULL OR longitude BETWEEN -180 AND 180),units_count integer CHECK(units_count IS NULL OR units_count>=0),stage varchar(30) NOT NULL DEFAULT 'LEAD' CHECK(stage IN ('LEAD','CONTACTED','MEETING','PROPOSAL','NEGOTIATION','CUSTOMER','LOST')),interest varchar(30) NOT NULL DEFAULT 'INTERNET' CHECK(interest IN ('INTERNET','DEDICATED','CCTV','WIFI','FTTH','MULTIPLE','OTHER')),monthly_value numeric(12,2) CHECK(monthly_value IS NULL OR monthly_value>=0),notes text,assigned_to varchar(100),created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS ix_sl_condominiums_stage ON sl_condominiums(stage,updated_at DESC);
+CREATE TABLE IF NOT EXISTS sl_condominium_activities (id bigserial PRIMARY KEY,condominium_id bigint NOT NULL REFERENCES sl_condominiums(id) ON DELETE CASCADE,activity_type varchar(30) NOT NULL DEFAULT 'NOTE' CHECK(activity_type IN ('NOTE','CALL','MEETING','EMAIL','WHATSAPP','STAGE_CHANGE')),description text NOT NULL,created_by varchar(100) NOT NULL DEFAULT 'SL Monitor',created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX IF NOT EXISTS ix_sl_condo_activities_time ON sl_condominium_activities(condominium_id,created_at DESC);
